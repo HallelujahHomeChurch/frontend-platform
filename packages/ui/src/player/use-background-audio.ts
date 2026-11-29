@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type RefObject} from 'react';
 import {attachAudioSource} from './audio-source.js';
 
 export type ForegroundFailure='foreground-return'|'foreground-rebuild';
-export type BackgroundControls={play:()=>void;pause:()=>void;seek:(time:number)=>void;hold:(time:number)=>void;stop:()=>void;snapshot:()=>{time:number;paused:boolean;rate:number};settings:(value:{muted?:boolean;volume?:number;rate?:number})=>void};
+export type BackgroundControls={play:()=>void;pause:()=>void;seek:(time:number)=>void;hold:(time:number)=>void;reloadLiveVideo:()=>void;stop:()=>void;snapshot:()=>{time:number;paused:boolean;rate:number};settings:(value:{muted?:boolean;volume?:number;rate?:number})=>void};
 type Options={audioRef:RefObject<HTMLAudioElement|null>;videoRef:RefObject<HTMLVideoElement|null>;mediaRef:RefObject<HTMLMediaElement|null>;externalRef?:RefObject<HTMLMediaElement|null>;pauseRef?:RefObject<(()=>void)|null>;url:string|undefined;videoUrl:string;mode?:'vod'|'live';onPosition?:(time:number)=>void;pausedIntent:RefObject<boolean>;onError:()=>void;recoverForeground?:boolean;onReturnFailure?:(reason:ForegroundFailure)=>void;returnTarget?:(time:number,ranges:TimeRanges)=>number|null;onChange:()=>void;onBlocked:()=>void};
 export function useBackgroundAudio(options:Options){
  const callbacks=useRef(options);callbacks.current=options;
@@ -120,6 +120,12 @@ export function useBackgroundAudio(options:Options){
    },
    pause:()=>{clearReturn();++generation;if(pending)pending.token=generation;pausedIntent.current=true;interrupted=false;reconcile();publish();},
    seek:time=>{++generation;if(pending)pending={...pending,token:generation,target:time};if(audioStart!==null)audioStart=time;position(owner(),time);if(phase==='foreground'&&!lazyLive)position(audio,time);publish();ready();},
+   reloadLiveVideo:()=>{
+    if(!isLive||phase!=='foreground'||!wanted(video))return;
+    // Keep the media elements activated by the viewer and clamp DVR time to the new playlist.
+    ++generation;phase='returning';pending={token:generation,target:video.currentTime,unlock:true};
+    reconcile();boundReturn();video.load();
+   },
    hold:time=>{if(phase==='background')return;clearReturn();++generation;phase='returning';pending={token:generation,target:time,unlock:false};reconcile();publish();},
    settings:value=>{if(value.muted!==undefined)userMuted=value.muted;if(value.volume!==undefined)volume=value.volume;if(value.rate!==undefined)rate=value.rate;reconcile();publish();},
    snapshot:()=>({time:pending?.target??audioStart??owner().currentTime,paused:pausedIntent.current||interrupted,rate}),

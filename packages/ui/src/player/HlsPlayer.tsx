@@ -148,12 +148,17 @@ export function HlsPlayer({recoverForeground=false,backgroundAudioUrl,playbackMe
       if(Hls.isSupported()&&!nativeCompanion) {
         diagnosticBackend.current={url:playbackUrl,backend:'hls'};diagnostics.current?.setBackend('hls');
         const LatencyController=Hls.DefaultConfig.latencyController!;
+        const playlistPolicy=Hls.DefaultConfig.playlistLoadPolicy.default;
         const hls=new Hls({
           enableWorker:true, debug:false, maxBufferLength:60, maxMaxBufferLength:120,
           ...(audioUrl?{autoStartLoad:false}:{}),
           // HLS levels are sorted by resolution; start low without disabling ABR.
           startLevel:qualityRef.current==='auto'?0:undefined,
           ...(playbackMode==='live'?{
+            // A short upstream outage can outlast both default retries even while video is buffered.
+            playlistLoadPolicy:{default:{...playlistPolicy,errorRetry:playlistPolicy.errorRetry && {
+              ...playlistPolicy.errorRetry,maxNumRetry:4,
+            }}},
             backBufferLength:120,lowLatencyMode:false,liveSyncDuration:LIVE_HOLDBACK_SECONDS,liveMaxLatencyDuration:Infinity,maxLiveSyncPlaybackRate:1,
             // This player owns positioning; hls.js outside-window sync can rewind an audio-tail overrun.
             latencyController:class extends LatencyController {override get liveSyncPosition():number|null{return null;}},
@@ -190,6 +195,7 @@ export function HlsPlayer({recoverForeground=false,backgroundAudioUrl,playbackMe
     };
   },[playbackUrl,videoRef,handleError,handleMediaError,playbackMode,clearHeldFrame,finishRebuild,audioUrl,recoverForeground]);
 
+  const updateLivePosition=useRef<(()=>void)|null>(null);
   useEffect(()=>{
     const video=playbackMode==='live'?mediaRef.current:videoRef.current;if(!video)return;
     const position=()=>{
@@ -210,6 +216,59 @@ export function HlsPlayer({recoverForeground=false,backgroundAudioUrl,playbackMe
         automaticSeek.current=window.edge;video.currentTime=window.edge;remember();
       }
     };
+    // A sliding playlist can evict an entire interval during an outage. The decoder
+    // then waits at the old range even after later segments are buffered.
+    let gapTimer:number|undefined;
+    let nativeProbe:AbortController|undefined,nextProbeAt=0;
+    const clearGapTimer=()=>{
+      window.clearInterval(gapTimer);gapTimer=undefined;
+      nativeProbe?.abort();nativeProbe=undefined;
+    };
+    const recoverGap=()=>{
+      const state=currentLive.current;
+      if(document.hidden||!state?.canFollow||video.paused||video.seeking||
+        video.readyState>2||(!video.played.length&&!positioned.current)||video.playbackRate!==1||failed.current||closing.current||qualityPosition.current)return;
+      const ranges=video.buffered,time=video.currentTime;
+      // Keep a DVR position while its segment can still be fetched.
+      // Native HLS exposes the available playlist window through the media element.
+      const nativeWindow=!engine.current?liveWindow(video.seekable,state.verifiedEnd):null;
+      if(nativeWindow&&nativeWindow.start>time+.1&&nativeWindow.end>nativeWindow.start+.1){
+        automaticSeek.current=nativeWindow.start+.05;video.currentTime=automaticSeek.current;
+        positioned.current=true;clearGapTimer();return;
+      }
+      if(!engine.current&&!video.seekable.length&&ranges.length&&ranges.end(ranges.length-1)-time<.25){
+        // WebKit can retain only the exhausted buffer and stop refreshing its native playlist.
+        if(nativeProbe||Date.now()<nextProbeAt||!errorCallback.current)return;
+        const request=new AbortController();nativeProbe=request;nextProbeAt=Date.now()+5000;
+        const deadline=window.setTimeout(()=>request.abort(),4000);
+        void fetch(new URL('480p/index.m3u8',playbackUrl),{credentials:'include',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:request.signal})
+          .then(async response=>{
+            if(!response.ok||!(await response.text()).startsWith('#EXTM3U')||request.signal.aborted)return;
+            if(video.paused||video.seeking||document.hidden||video.seekable.length||video.readyState>2||
+              Math.abs(video.currentTime-time)>=.1||video!==mediaRef.current||failed.current||closing.current)return;
+            const controls=handoff.controls.current;
+            if(video===videoRef.current&&controls){
+              if(controls.snapshot().paused)return;
+              controls.reloadLiveVideo();
+            }else handleError('foreground-return');
+          }).catch(()=>{}).finally(()=>{window.clearTimeout(deadline);if(nativeProbe===request)nativeProbe=undefined;});
+        return;
+      }
+      const playlistStart=engine.current?.latestLevelDetails?.fragmentStart;
+      if(intent.current==='dvr'&&(playlistStart===undefined||time>=playlistStart))return;
+      for(let i=0;i<ranges.length;i++){
+        const start=ranges.start(i),end=Math.min(ranges.end(i),state.verifiedEnd);
+        if(time>=start&&time<end-.1)return;
+        if(start>time+.1&&end>start+.1){
+          automaticSeek.current=start+.05;video.currentTime=automaticSeek.current;
+          positioned.current=true;clearGapTimer();return;
+        }
+      }
+    };
+    const waiting=()=>{
+      if(playbackMode!=='live'||video.paused||gapTimer!==undefined)return;
+      nextProbeAt=Date.now()+4000;gapTimer=window.setInterval(recoverGap,500);
+    };
     const seeking=()=>{if(video!==mediaRef.current||!positioned.current||closing.current||qualityPosition.current||automaticSeek.current!==null)return;dvr();};
     const revealFrame=()=>{
       if(!qualityPosition.current&&!video.seeking&&video.readyState>=2&&!video.error){finishRebuild();clearHeldFrame();}
@@ -218,12 +277,16 @@ export function HlsPlayer({recoverForeground=false,backgroundAudioUrl,playbackMe
     const resolution=()=>{if(video===videoRef.current&&!engine.current)setActiveHeight(videoRef.current.videoHeight>0?videoRef.current.videoHeight:null);};
     const paused=()=>{if(!audioUrl&&video.paused&&!closing.current&&!failed.current&&!video.error&&positioned.current&&!qualityPosition.current){pausedIntent.current=true;dvr();}};
     const online=()=>position();
-    const events:[string,()=>void][]=[['loadedmetadata',position],['progress',position],['durationchange',position],['canplay',position],['seeking',seeking],['seeked',seeked],['loadeddata',revealFrame],['canplay',revealFrame],['playing',revealFrame],['pause',paused],['timeupdate',position],['timeupdate',remember],['ratechange',remember],['play',remember],['loadedmetadata',resolution],['resize',resolution]];
+    const events:[string,()=>void][]=[['loadedmetadata',position],['progress',position],['durationchange',position],['canplay',position],['seeking',seeking],['seeked',seeked],['loadeddata',revealFrame],['canplay',revealFrame],['playing',revealFrame],['waiting',waiting],['playing',clearGapTimer],['pause',clearGapTimer],['error',clearGapTimer],['ended',clearGapTimer],['pause',paused],['timeupdate',position],['timeupdate',remember],['ratechange',remember],['play',remember],['loadedmetadata',resolution],['resize',resolution]];
     for(const [event,handler] of events)video.addEventListener(event,handler);
     window.addEventListener('online',online);
-    if(playbackMode==='live')position();
-    return()=>{for(const [event,handler] of events)video.removeEventListener(event,handler);window.removeEventListener('online',online);};
-  },[playbackUrl,playbackMode,videoRef,remember,dvr,live?.verifiedEnd,live?.canFollow,live?.ended,clearHeldFrame,finishRebuild,waitingForLiveReserve,playbackMode==='live'?handoff.owner:0]);
+    updateLivePosition.current=position;
+    if(playbackMode==='live'){position();if(!video.paused&&video.readyState<=2)waiting();}
+    return()=>{updateLivePosition.current=null;clearGapTimer();for(const [event,handler] of events)video.removeEventListener(event,handler);window.removeEventListener('online',online);};
+  },[playbackUrl,playbackMode,videoRef,remember,dvr,clearHeldFrame,finishRebuild,handleError,waitingForLiveReserve,playbackMode==='live'?handoff.owner:0]);
+
+  // Projection updates must not abort an in-flight probe or restart its offline backoff.
+  useEffect(()=>{if(playbackMode==='live')updateLivePosition.current?.();},[playbackMode,live?.verifiedEnd,live?.canFollow,live?.ended]);
 
   const changeQuality=(next:Quality)=>{
     const video=videoRef.current;
