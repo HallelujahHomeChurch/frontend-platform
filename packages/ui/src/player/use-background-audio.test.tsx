@@ -22,6 +22,17 @@ function setup(pauseEvents?:Array<()=>void>,pauseRef?:{current:(()=>void)|null})
  const play=()=>act(()=>hook.result.current.controls.current!.play());
  return {v,a,hook,mediaRef,pausedIntent,visibility,play,options};
 }
+it.skipIf(mode!=='live').each([false,true])('reloads the active element and honors pause during recovery=%s',paused=>{
+ const t=setup();t.play();t.v.element.currentTime=31;
+ const reload=vi.spyOn(t.v.element,'load').mockImplementation(()=>t.v.cold());
+ act(()=>t.hook.result.current.controls.current!.reloadLiveVideo());
+ expect(reload).toHaveBeenCalledOnce();expect(t.v.element.paused).toBe(true);
+ if(paused)act(()=>t.hook.result.current.controls.current!.pause());
+ act(()=>t.v.ready());
+ expect(t.mediaRef.current).toBe(t.v.element);expect(t.v.element.paused).toBe(paused);
+ expect(t.v.element.muted).toBe(false);
+ t.hook.unmount();
+});
 it.skipIf(mode!=='live')('preserves intent when unlocking before background play resolves',async()=>{
  const t=setup();let finish!:()=>void;
  t.a.play.mockImplementation(()=>new Promise<void>(resolve=>{finish=resolve;}));

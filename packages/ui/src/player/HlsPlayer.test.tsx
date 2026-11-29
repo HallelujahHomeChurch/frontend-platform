@@ -379,7 +379,7 @@ it('starts live behind the verified edge and preserves DVR until an explicit ret
  expect(video.currentTime).toBe(60);
  fireEvent.click(screen.getByRole('button',{name:'Back to live'}));
  expect(video.currentTime).toBe(5310);
- expect(engine.instances[0].config).toMatchObject({backBufferLength:120,maxBufferLength:60,maxMaxBufferLength:120,liveMaxLatencyDuration:Infinity,maxLiveSyncPlaybackRate:1});
+ expect(engine.instances[0].config).toMatchObject({playlistLoadPolicy:{default:{errorRetry:{maxNumRetry:4,retryDelayMs:1000,maxRetryDelayMs:8000}}},backBufferLength:120,maxBufferLength:60,maxMaxBufferLength:120,liveMaxLatencyDuration:Infinity,maxLiveSyncPlaybackRate:1});
 });
 
 it.each([false,true])('native=%s resumes follow-live after upstream recovery without a browser online event',async(native)=>{
@@ -409,6 +409,83 @@ it.each([false,true])('native=%s resumes follow-live after upstream recovery wit
  video.currentTime=1100;fireEvent.seeking(video);fireEvent.progress(video);
  expect(video.currentTime).toBe(1100);
  expect(onBookmark).toHaveBeenLastCalledWith(expect.objectContaining({time:1100,intent:'dvr'}));
+});
+
+it('resumes a stalled live viewer only when the next buffered range is verified',async()=>{
+ const p=props(),live={verifiedEnd:35,canFollow:true,label:'Live',backToLive:'Back to live'};
+ const view=render(<HlsPlayer {...p} playbackMode="live" live={live}/>);
+ await waitFor(()=>expect(engine.instances).toHaveLength(1));
+ const video=p.videoRef.current!;
+ Object.defineProperties(video,{
+   paused:{configurable:true,value:false},readyState:{configurable:true,value:2},played:{configurable:true,value:{length:1}},
+   buffered:{configurable:true,value:{length:2,start:(i:number)=>i?40:0,end:(i:number)=>i?50:32}},
+ });
+ video.currentTime=31.98;vi.useFakeTimers();
+ fireEvent.waiting(video);act(()=>vi.advanceTimersByTime(600));expect(video.currentTime).toBe(31.98);
+ view.rerender(<HlsPlayer {...p} playbackMode="live" live={{...live,verifiedEnd:50}}/>);
+ act(()=>vi.advanceTimersByTime(600));expect(video.currentTime).toBeCloseTo(40.05);
+ fireEvent.playing(video);vi.useRealTimers();
+});
+
+it('keeps a DVR stall at a retrievable segment and skips it once it leaves the playlist',async()=>{
+ const p=props(),live={verifiedEnd:100,canFollow:true,label:'Live',backToLive:'Back to live'};
+ render(<HlsPlayer {...p} playbackMode="live" live={live}/>);
+ await waitFor(()=>expect(engine.instances).toHaveLength(1));
+ const video=p.videoRef.current!;
+ const details={fragmentStart:20};
+ Object.assign(engine.instances[0],{latestLevelDetails:details});
+ Object.defineProperties(video,{
+   paused:{configurable:true,value:false},readyState:{configurable:true,value:2},played:{configurable:true,value:{length:1}},
+   seekable:{configurable:true,value:{length:1,start:()=>0,end:()=>100}},
+   buffered:{configurable:true,value:{length:2,start:(i:number)=>i?40:0,end:(i:number)=>i?50:32}},
+ });
+ fireEvent.progress(video);fireEvent.seeked(video);
+ video.currentTime=31.98;fireEvent.seeking(video);fireEvent.seeked(video);
+ vi.useFakeTimers();fireEvent.waiting(video);act(()=>vi.advanceTimersByTime(600));
+ expect(video.currentTime).toBe(31.98);
+ details.fragmentStart=40;act(()=>vi.advanceTimersByTime(600));expect(video.currentTime).toBeCloseTo(40.05);
+ fireEvent.playing(video);vi.useRealTimers();
+});
+
+it('seeks a stalled native stream into its verified seekable window when the old position expires',async()=>{
+ engine.supported=false;vi.spyOn(HTMLMediaElement.prototype,'canPlayType').mockReturnValue('probably');
+ const p=props(),live={verifiedEnd:100,canFollow:true,label:'Live',backToLive:'Back to live'};
+ render(<HlsPlayer {...p} playbackMode="live" live={live}/>);
+ await waitFor(()=>expect(p.videoRef.current?.src).toBe(url));
+ const video=p.videoRef.current!;let start=0;
+ Object.defineProperties(video,{
+   paused:{configurable:true,value:false},readyState:{configurable:true,value:2},played:{configurable:true,value:{length:1}},
+   seekable:{configurable:true,value:{length:1,start:()=>start,end:()=>100}},
+ });
+ fireEvent.progress(video);fireEvent.seeked(video);
+ video.currentTime=31.98;fireEvent.seeking(video);fireEvent.seeked(video);
+ vi.useFakeTimers();fireEvent.waiting(video);act(()=>vi.advanceTimersByTime(600));expect(video.currentTime).toBe(31.98);
+ start=40;act(()=>vi.advanceTimersByTime(600));expect(video.currentTime).toBeCloseTo(40.05);
+ fireEvent.playing(video);vi.useRealTimers();
+});
+
+it.each([false,true])('recovers a native empty timeline after connectivity returns, paused=%s',async(manuallyPaused)=>{
+ engine.supported=false;vi.spyOn(HTMLMediaElement.prototype,'canPlayType').mockReturnValue('probably');
+ const p=props(),live={verifiedEnd:140,canFollow:true,label:'Live',backToLive:'Back to live'};
+ const view=render(<HlsPlayer {...p} playbackMode="live" live={live}/>);
+ await waitFor(()=>expect(p.videoRef.current?.src).toBe(url));
+ const video=p.videoRef.current!;let paused=false;
+ Object.defineProperties(video,{paused:{configurable:true,get:()=>paused},played:{configurable:true,value:{length:1}},
+   readyState:{configurable:true,value:2},buffered:{configurable:true,value:{length:1,start:()=>34,end:()=>58}}});
+ Object.defineProperty(video,'seekable',{configurable:true,value:{length:1,start:()=>0,end:()=>140}});
+ fireEvent.play(video);fireEvent.progress(video);fireEvent.seeked(video);
+ Object.defineProperty(video,'seekable',{configurable:true,value:{length:0}});
+ video.currentTime=57.91;
+ const fetcher=vi.spyOn(globalThis,'fetch').mockRejectedValueOnce(new Error('offline')).mockResolvedValue(new Response('#EXTM3U\n'));
+ vi.useFakeTimers();fireEvent.waiting(video);for(let revision=1;revision<=5;revision++){
+   await act(()=>vi.advanceTimersByTimeAsync(900));
+   view.rerender(<HlsPlayer {...p} playbackMode="live" live={{...live,verifiedEnd:140+revision}}/>);
+ }
+ expect(fetcher).toHaveBeenCalledTimes(1);expect(p.onError).not.toHaveBeenCalled();
+ if(manuallyPaused){paused=true;fireEvent.pause(video);}
+ await act(()=>vi.advanceTimersByTimeAsync(5500));
+ if(manuallyPaused)expect(p.onError).not.toHaveBeenCalled();else expect(p.onError).toHaveBeenCalledWith(expect.objectContaining({paused:false,time:57.91}),'foreground-return');
+ vi.useRealTimers();
 });
 
 it.each(['seek','pause','rate'] as const)('preserves explicit %s during upstream recovery',async(command)=>{
