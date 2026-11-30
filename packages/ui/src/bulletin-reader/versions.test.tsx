@@ -30,7 +30,7 @@ const versions = [
 
 it.each(versions)('%s retains its existing capabilities and immutable validators', (version, frozen, digest, usesTemplateSnapshot, fontFamily, fixedTextFamily, composerOwnsCoverSpacing) => {
   const capabilities = UI.getBulletinRendererCapabilities(version);
-  expect(capabilities).toEqual({usesTemplateSnapshot, fontFamily, fixedTextFamily, composerOwnsCoverSpacing});
+  expect(capabilities).toEqual({usesTemplateSnapshot, fontFamily, fixedTextFamily, composerOwnsCoverSpacing, ...(version === 'v11' ? {supportsSourceIllustrations: true} : {})});
   expect(Object.isFrozen(capabilities)).toBe(true);
   for (const templateVersion of ['v1', 'v2'] as const) {
     const manifest: UI.BulletinLayoutManifest = {templateVersion, rendererVersion: version, rendererArtifactSha256: digest, assets: [], pages: []};
