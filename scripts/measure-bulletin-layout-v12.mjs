@@ -105,7 +105,11 @@ async function composeFallbackPages(input, submission, sourcePages, composeFallb
     const fallback = structuredClone(submission);
     const manifest = fallback.document.layoutManifest;
     Object.assign(manifest, {rendererVersion: 'v11', rendererArtifactSha256: BULLETIN_RENDERER_V11_DIGEST});
-    manifest.pages = manifest.pages.map(page => sourcePages.has(page.pageId) ? {pageId: page.pageId, slots: []} : page);
+    manifest.pages = manifest.pages.map(page => {
+      if (sourcePages.has(page.pageId)) return {pageId: page.pageId, slots: []};
+      for (const slot of page.fixedSlots ?? []) delete slot.sourcePosition;
+      return page;
+    });
     for (const component of fallback.document.components) {
       if (component.illustrations) component.illustrations = component.illustrations.filter(picture => !sourcePages.has(picture.pageId));
     }

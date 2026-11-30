@@ -543,6 +543,7 @@ test('retained back panels grow around their text without importing excluded tab
   assert.deepEqual(result.measurement.overflow,[]);
   const page = JSON.parse(result.submissionJSON).document.layoutManifest.pages[0];
   const frame = page.fixedSlots.find(slot=>slot.element==='summaryFrame');
+  if (v12) assert.equal(frame.sourcePosition, undefined);
   assert.ok(frame.box.y <= page.slots[0].box.y);
   assert.ok(frame.box.y+frame.box.height >= page.slots[1].box.y+page.slots[1].box.height);
   assert.deepEqual(JSON.parse(result.submissionJSON).document.components,submission.document.components);
