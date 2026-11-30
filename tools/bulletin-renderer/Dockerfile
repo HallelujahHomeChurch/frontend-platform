@@ -16,6 +16,6 @@ COPY packages ./packages
 COPY scripts ./scripts
 COPY assets ./assets
 COPY LICENSE ./LICENSE
-RUN node scripts/verify-bulletin-renderer-v11.mjs
+RUN node scripts/verify-bulletin-renderer-v12.mjs
 USER 65532:65532
 ENTRYPOINT ["node", "/opt/bulletin-renderer/scripts/measure-bulletin-layout.mjs"]

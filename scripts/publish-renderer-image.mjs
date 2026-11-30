@@ -119,7 +119,7 @@ function docker(args, input) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const {BULLETIN_RENDERER_V11_DIGEST: hash} = await import('../packages/ui/dist/bulletin-reader/v11/artifact.js');
+    const {BULLETIN_RENDERER_V12_DIGEST: hash} = await import('../packages/ui/dist/bulletin-reader/v12/artifact.js');
     const head = process.env.GITHUB_SHA;
     assert.match(hash, /^[a-f0-9]{64}$/);
     assert.match(head ?? '', /^[a-f0-9]{40}$/);

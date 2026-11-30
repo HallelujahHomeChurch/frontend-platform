@@ -1,8 +1,10 @@
 import type {BulletinLayoutManifest, BulletinRenderableDocument} from './BulletinDocumentRenderer.js';
+import {getBulletinRendererCapabilities} from './versions.js';
 import {bulletinBackPanelPresentation} from './backPanelPresentation.js';
 
 /** Presentation-only translation keeps frozen renderer proofs and source-page breaks intact. */
 export function bulletinPaperPresentation(document: BulletinRenderableDocument): BulletinLayoutManifest {
+  if (getBulletinRendererCapabilities(document.layoutManifest.rendererVersion).ownsPaperGeometry) return document.layoutManifest;
   const manifest = bulletinBackPanelPresentation(document);
   return {...manifest, pages: manifest.pages.map(page => {
     const pictures = document.layoutManifest.rendererVersion === 'v11' ? document.components.flatMap(component => component.illustrations ?? []).filter(picture => picture.pageId === page.pageId) : [];

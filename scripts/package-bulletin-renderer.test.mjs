@@ -34,6 +34,7 @@ test('isolated renderer bundle preserves exact bytes and refuses existing output
       assert.deepEqual(await readFile(join(target, file)), await readFile(file));
     }
     for (const file of ['packages/ui/dist/bulletin-reader/v11/artifact.js', 'packages/ui/dist/bulletin-reader/v11/BulletinDocumentRenderer.js', 'packages/ui/dist/bulletin-reader/v11/illustrations.js', 'scripts/measure-bulletin-layout-v11.mjs', 'scripts/compose-body-v11.mjs', 'scripts/verify-bulletin-renderer-v11.mjs']) assert.deepEqual(await readFile(join(target, file)), await readFile(file));
+    for (const file of ['packages/ui/dist/bulletin-reader/v12/artifact.js', 'packages/ui/dist/bulletin-reader/v12/BulletinDocumentRenderer.js', 'scripts/measure-bulletin-layout-v12.mjs', 'scripts/verify-bulletin-renderer-v12.mjs']) assert.deepEqual(await readFile(join(target, file)), await readFile(file));
     assert.equal(manifest.dependencies.react,'19.2.7');
     assert.equal(manifest.devDependencies.playwright,'1.63.0');
     const assets=JSON.parse(await readFile('packages/ui/src/bulletin-reader/template-assets.json','utf8'));

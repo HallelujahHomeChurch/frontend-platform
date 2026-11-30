@@ -6,16 +6,16 @@ import {pathToFileURL} from 'node:url';
 import {loadPlan, smokeCases, validatePlan, verifySmoke} from './renderer-selection.mjs';
 
 // Balance full commands plus release checks using V11 run 40189910007.
-// One container per shard keeps every standalone release shard meaningful.
+// Keep release shards nonempty and preserve the ten-runner concurrency limit.
 export const shards = {
   'balanced-a': {host: ['v10'], container: ['v4']},
   'balanced-b': {host: ['v7'], container: ['v10']},
-  'balanced-c': {host: [], container: ['default']},
+  'balanced-c': {host: ['v12'], container: ['default']},
   'balanced-d': {host: [], container: ['v8']},
   'balanced-e': {host: ['default'], container: ['v7']},
   'balanced-f': {host: ['v6'], container: ['v6']},
   'balanced-g': {host: ['v11'], container: ['v3']},
-  'balanced-h': {host: [], container: ['v11']},
+  'balanced-h': {host: [], container: ['v11', 'v12']},
   'balanced-i': {host: ['v8'], container: ['v5']},
   'balanced-j': {host: ['v9'], container: ['v9']},
 };
@@ -97,7 +97,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     assert.ok(process.env.HHC_BULLETIN_TEMPLATE_DIR, 'verified template assets are required');
     verifyIdentity(identity);
     const env = {...process.env};
-    for (let version = 3; version <= 11; version++) delete env[`HHC_TEST_RENDERER_V${version}`];
+    for (let version = 3; version <= 12; version++) delete env[`HHC_TEST_RENDERER_V${version}`];
     const smoke = {};
     const entries = [];
     for (const {runtime, version, args, env: versionEnv} of rendererCommands(shardOrDirectory, mode, plan)) {
