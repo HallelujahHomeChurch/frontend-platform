@@ -97,7 +97,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     assert.ok(process.env.HHC_BULLETIN_TEMPLATE_DIR, 'verified template assets are required');
     verifyIdentity(identity);
     const env = {...process.env};
-    for (let version = 3; version <= 11; version++) delete env[`HHC_TEST_RENDERER_V${version}`];
+    for (let version = 3; version <= 12; version++) delete env[`HHC_TEST_RENDERER_V${version}`];
     const smoke = {};
     const entries = [];
     for (const {runtime, version, args, env: versionEnv} of rendererCommands(shardOrDirectory, mode, plan)) {

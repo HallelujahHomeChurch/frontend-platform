@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {BulletinDocumentRenderer, bulletinBlocks, requireBulletinRenderer} from '../packages/ui/dist/bulletin-reader/v12/BulletinDocumentRenderer.js';
-import {composeBulletinLayout as composeV11} from './measure-bulletin-layout-v11.mjs';
+import {composeBulletinLayout as composeV11, composeBulletinBodyLayout as composeBodyV11} from './measure-bulletin-layout-v11.mjs';
 import {illustrationOverflow} from './compose-body-v11.mjs';
 import {BULLETIN_RENDERER_V11_DIGEST} from '../packages/ui/dist/bulletin-reader/v11/artifact.js';
 import {BULLETIN_RENDERER_V12_DIGEST} from '../packages/ui/dist/bulletin-reader/v12/artifact.js';
@@ -98,7 +98,7 @@ function encode(input, submission) {
   return {...input, submissionJSON, expectedContentHash: hash(submissionJSON)};
 }
 
-async function composeFallbackPages(input, submission, sourcePages) {
+async function composeFallbackPages(input, submission, sourcePages, composeFallback) {
   const {document} = submission;
   if (sourcePages.size < document.pages.length) {
     const fallback = structuredClone(submission);
@@ -108,7 +108,7 @@ async function composeFallbackPages(input, submission, sourcePages) {
     for (const component of fallback.document.components) {
       if (component.illustrations) component.illustrations = component.illustrations.filter(picture => !sourcePages.has(picture.pageId));
     }
-    const composed = JSON.parse((await composeV11(encode(input, fallback))).submissionJSON).document;
+    const composed = JSON.parse((await composeFallback(encode(input, fallback))).submissionJSON).document;
     const sourceBlocks = new Set([...sourcePages.values()].flatMap(page => page.slots.map(slot => slot.blockId)));
     const composedBlocks = new Map(bulletinBlocks(composed).map(({block}) => [block.id, block]));
     for (const {block} of bulletinBlocks(document)) {
@@ -133,25 +133,28 @@ async function composeFallbackPages(input, submission, sourcePages) {
   return encode(input, submission);
 }
 
-/** Source-bound pages keep their rows. Reflow only pages that need fallback. */
-export async function composeBulletinLayout(input) {
+async function compose(input, composeFallback) {
   if (typeof input.submissionJSON !== 'string' || Buffer.byteLength(input.submissionJSON) > 8 * 1024 * 1024 || hash(input.submissionJSON) !== input.expectedContentHash) throw new Error('stale_content');
   const submission = JSON.parse(input.submissionJSON);
   const {document} = submission;
   requireBulletinRenderer(document.layoutManifest);
   const sourcePages = new Map(document.layoutManifest.pages.filter(page => page.slots.some(slot => slot.sourceLine)).map(page => [page.pageId, page]));
-  let next = await composeFallbackPages(input, structuredClone(submission), sourcePages);
+  let next = await composeFallbackPages(input, structuredClone(submission), sourcePages, composeFallback);
   let measurement = await measureBulletinLayout(next);
   const mixedPages = new Set(measurement.overflow.map(issue => issue.pageId).filter(id =>
     sourcePages.get(id)?.slots.some(slot => !slot.sourceLine)));
   if (mixedPages.size) {
     for (const id of mixedPages) sourcePages.delete(id);
-    next = await composeFallbackPages(input, submission, sourcePages);
+    next = await composeFallbackPages(input, submission, sourcePages, composeFallback);
     measurement = await measureBulletinLayout(next);
   }
   if (measurement.overflow.length) throw new Error('page_requires_edit', {cause: {findings: measurement.overflow}});
   return {submissionJSON: next.submissionJSON, expectedContentHash: next.expectedContentHash, measurement};
 }
+
+// Source-bound pages keep their rows. Only pages needing fallback are reflowed.
+export const composeBulletinLayout = input => compose(input, composeV11);
+export const composeBulletinBodyLayout = input => compose(input, composeBodyV11);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
