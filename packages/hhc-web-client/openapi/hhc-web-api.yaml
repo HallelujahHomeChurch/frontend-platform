@@ -732,7 +732,7 @@ paths:
       x-hhc-visibility: admin
       x-hhc-callers: [api-gateway]
       x-hhc-cache: private, no-store
-      security: [{ daprApiToken: [], daprCallerAppId: [], trustedUserId: [], trustedAuthProvider: [], trustedScopes: [] }]
+      security: [{ daprApiToken: [], daprCallerAppId: [], trustedUserId: [], trustedAuthProvider: [], trustedScopes: [] }, { cmsServiceCaller: [], cmsServiceToken: [], trustedUserId: [], trustedAuthProvider: [], trustedScopes: [] }]
       parameters:
         - name: origin
           in: query
@@ -8157,6 +8157,16 @@ paths:
           $ref: '#/components/responses/Error'
 components:
   securitySchemes:
+    cmsServiceCaller:
+      type: apiKey
+      in: header
+      name: X-HHC-CMS-Service-Caller
+      description: Exact calling service identity on the private HTTPS path.
+    cmsServiceToken:
+      type: apiKey
+      in: header
+      name: X-HHC-CMS-Service-Token
+      description: Credential bound to the named service and approved route.
     daprApiToken:
       type: apiKey
       in: header
