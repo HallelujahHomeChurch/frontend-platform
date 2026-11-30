@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {createHhcWebClient} from './client.js'
+import {createHhcWebClient, HhcWebApiError, type RecordingAnalyticsReport} from './index.js'
 it('preserves comment mutation identities, CAS and metric payload through protected no-store routes',async()=>{
  const requests:Request[]=[]
  const api=createHhcWebClient({baseUrl:'https://www.example/api',getAccessToken:()=> 'member',fetcher:async value=>{requests.push(value as Request);return Response.json({data:{}})}})
@@ -42,4 +42,63 @@ it('opts into threaded pages while keeping the legacy query unchanged',async()=>
  expect(requests[0].cache).toBe('no-store');expect(requests[0].headers.get('Authorization')).toBe('Bearer member')
  await api.listRecordingComments('recording',{parentId:'root'})
  expect(new URL(requests[1].url).searchParams.has('view')).toBe(false)
+})
+
+it('reads the selected recording analytics range and unknown-date pages without a write', async () => {
+  const requests: Request[] = []
+  const makeReport = (filter: RecordingAnalyticsReport['filter']): RecordingAnalyticsReport => ({
+    metricVersion: 'hhc-video-1',
+    measuredAt: '2026-11-30T04:00:00Z',
+    filter,
+    summary: {recordingCount: 0, measuredRecordingCount: 0, totalViews: null, watchSeconds: null},
+    items: [],
+    nextCursor: null,
+  })
+  const range = makeReport({timezone: 'Asia/Taipei', origin: 'live', dateMode: 'range', from: '2026-11-01', to: '2026-11-30'})
+  const unknown = makeReport({timezone: 'Asia/Taipei', origin: 'upload', dateMode: 'unknown'})
+  const api = createHhcWebClient({
+    baseUrl: 'https://admin.example/api',
+    getAccessToken: () => 'reader',
+    fetcher: async value => {
+      requests.push(value as Request)
+      return Response.json({data: requests.length === 1 ? range : unknown, meta: {}, error: null})
+    },
+  })
+  expect(await api.listAdminRecordingAnalytics({origin: 'live', from: '2026-11-01', to: '2026-11-30', limit: 25, cursor: 'next+page'})).toEqual(range)
+  expect(await api.listAdminRecordingAnalytics({origin: 'upload', date: 'unknown'})).toEqual(unknown)
+  expect(requests.map(request => Object.fromEntries(new URL(request.url).searchParams))).toEqual([
+    {origin: 'live', from: '2026-11-01', to: '2026-11-30', limit: '25', cursor: 'next+page'},
+    {origin: 'upload', date: 'unknown'},
+  ])
+  for (const request of requests) {
+    expect(new URL(request.url).pathname).toBe('/api/admin/recordings/analytics')
+    expect(request.method).toBe('GET')
+    expect(request.body).toBeNull()
+    expect(request.cache).toBe('no-store')
+    expect(request.redirect).toBe('error')
+    expect(request.headers.get('Authorization')).toBe('Bearer reader')
+  }
+})
+
+it('propagates analytics cancellation and a typed unavailable response', async () => {
+  const controller = new AbortController()
+  const cancelled = createHhcWebClient({
+    baseUrl: 'https://admin.example/api',
+    getAccessToken: () => 'reader',
+    fetcher: request => new Promise((_, reject) => {
+      const signal = (request as Request).signal
+      signal.addEventListener('abort', () => reject(signal.reason), {once: true})
+      controller.abort()
+    }),
+  })
+  await expect(cancelled.listAdminRecordingAnalytics({date: 'unknown'}, controller.signal)).rejects.toMatchObject({name: 'AbortError'})
+
+  const unavailable = createHhcWebClient({
+    baseUrl: 'https://admin.example/api',
+    getAccessToken: () => 'reader',
+    fetcher: async () => Response.json({error: {code: 'recording_analytics_unavailable', message: 'Unavailable'}}, {status: 503}),
+  })
+  const failure = unavailable.listAdminRecordingAnalytics({date: 'unknown'})
+  await expect(failure).rejects.toBeInstanceOf(HhcWebApiError)
+  await expect(failure).rejects.toMatchObject({status: 503, code: 'recording_analytics_unavailable'})
 })
