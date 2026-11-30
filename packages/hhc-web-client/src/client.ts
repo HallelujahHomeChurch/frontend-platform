@@ -51,6 +51,12 @@ export type BulletinReaderHighlightColor = components['schemas']['ReaderHighligh
 export type MemberRecording = components['schemas']['MemberRecording']
 export type MemberRecordingCard = components['schemas']['MemberRecordingCard']
 export type AdminRecording = components['schemas']['AdminRecording']
+type RecordingAnalyticsParameters = NonNullable<operations['listAdminRecordingAnalytics']['parameters']['query']>
+export type RecordingAnalyticsQuery = Pick<RecordingAnalyticsParameters, 'origin' | 'limit' | 'cursor'> & (
+  | {from: string; to: string; date?: never}
+  | {date: NonNullable<RecordingAnalyticsParameters['date']>; from?: never; to?: never}
+)
+export type RecordingAnalyticsReport = components['schemas']['RecordingAnalyticsReport']
 export type RecordingProcessingProgress = components['schemas']['RecordingProcessingProgress']
 export type RecordingRetentionPolicy = components['schemas']['RecordingRetentionPolicy']
 export type RecordingRetentionPreview = components['schemas']['RecordingRetentionPreview']
@@ -388,6 +394,9 @@ export function createHhcWebClient(options: {
     },
     async getAdminRecordingMetrics(id: string, signal?: AbortSignal) {
       return (await unwrap(client.GET('/admin/recordings/{id}/metrics', {params: {path: {id}}, signal, cache: 'no-store', redirect: 'error'}))).data
+    },
+    async listAdminRecordingAnalytics(query: RecordingAnalyticsQuery, signal?: AbortSignal): Promise<RecordingAnalyticsReport> {
+      return (await unwrap(client.GET('/admin/recordings/analytics', {params: {query}, signal, cache: 'no-store', redirect: 'error'}))).data
     },
     async listRecordingModeration(id: string, options: {cursor?: string; limit?: number; signal?: AbortSignal} = {}) {
       return (await unwrap(client.GET('/admin/recordings/{id}/comments', {params: {path: {id}, query: {cursor: options.cursor, limit: options.limit}}, signal: options.signal, cache: 'no-store', redirect: 'error'}))).data
