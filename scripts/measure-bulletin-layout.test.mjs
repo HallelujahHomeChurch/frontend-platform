@@ -16,6 +16,7 @@ const v5=v6||process.env.HHC_TEST_RENDERER_V5==='1';
 const v4=v5||process.env.HHC_TEST_RENDERER_V4==='1';
 const v3=v4||process.env.HHC_TEST_RENDERER_V3==='1';
 const script=v12?'scripts/measure-bulletin-layout-v12.mjs':v11?'scripts/measure-bulletin-layout-v11.mjs':v10?'scripts/measure-bulletin-layout-v10.mjs':v9?'scripts/measure-bulletin-layout-v9.mjs':v8?'scripts/measure-bulletin-layout-v8.mjs':v7?'scripts/measure-bulletin-layout-v7.mjs':v6?'scripts/measure-bulletin-layout-v6.mjs':v5?'scripts/measure-bulletin-layout-v5.mjs':v4?'scripts/measure-bulletin-layout-v4.mjs':v3?'scripts/measure-bulletin-layout-v3.mjs':'scripts/measure-bulletin-layout.mjs';
+const rendererVersion = v12?'v12':v11?'v11':v10?'v10':v9?'v9':v8?'v8':v7?'v7':v6?'v6':v5?'v5':v4?'v4':v3?'v3':'v1';
 const layoutRunner=await import(`../${script}`);
 const {measureBulletinLayout}=layoutRunner;
 const {BULLETIN_RENDERER_V1_DIGEST:legacyDigest}=await import('../packages/ui/dist/bulletin-reader/artifact.js');
@@ -31,7 +32,7 @@ async function fixture(text = '這是一句測試。') {
     issueId: '00000000-0000-4000-8000-000000000001', series: 'general', contentLocale: 'zh-Hant', schemaVersion: '1', templateVersion: 'v1', sourceAssetChecksum: 'a'.repeat(64), sourcePageCount: 4,
     pages: [{id: 'p', width: 595.32, height: 841.92}],
     components: [{id: 'c', type: 'backSummary', items: [{id: 'i', blocks: [{id: 'b', style: {fontSize: 16, lineHeight: 24, indent: 0, firstLineIndent: 0, spaceBefore: 0, spaceAfter: 0}, sentences: [{id: 's', spans: [{text, fontRole: 'body'}]}]}]}]}],
-    layoutManifest: {templateVersion: 'v1', rendererVersion: v12?'v12':v11?'v11':v10?'v10':v9?'v9':v8?'v8':v7?'v7':v6?'v6':v5?'v5':v4?'v4':v3?'v3':'v1', rendererArtifactSha256: BULLETIN_RENDERER_V1_DIGEST, assets: assets.filter(asset => asset.kind === 'font').map(asset => ({url: asset.url, sha256: asset.sha256, kind: 'font', fontRole: asset.roles[0]})), pages: [{pageId: 'p', slots: [{id: 'slot', componentId: 'c', blockId: 'b', box: {x: .1, y: .1, width: .8, height: .1}, fragments: [{sentenceId: 's', start: 0, end: Array.from(text).length}]}]}]},
+    layoutManifest: {templateVersion: 'v1', rendererVersion, rendererArtifactSha256: BULLETIN_RENDERER_V1_DIGEST, assets: assets.filter(asset => asset.kind === 'font').map(asset => ({url: asset.url, sha256: asset.sha256, kind: 'font', fontRole: asset.roles[0]})), pages: [{pageId: 'p', slots: [{id: 'slot', componentId: 'c', blockId: 'b', box: {x: .1, y: .1, width: .8, height: .1}, fragments: [{sentenceId: 's', start: 0, end: Array.from(text).length}]}]}]},
   };
   if (v9) document.templateSnapshot = {version: 1, visionMission: '遍地華人興起、福音傳到地極', visionFellowship: '共同生活、愛與成全、恩膏傳承', visionCommitment: '宣教主導、靈恩神學、團隊事奉、門徒訓練'};
   const submissionJSON = JSON.stringify({document, canonicalMetadata: {title: '原始主題', subtitle: '', issueNumber: 1739, date: '2026-09-20'}});
@@ -295,7 +296,7 @@ test('controlled full-page diagnostics preserve geometry and surface every unres
   for (const [issue, pageCount, blockCount] of [[1739, 12, 495], [1740, 16, 679]]) {
     const submission = JSON.parse(await readFile(new URL(`./testdata/bulletin/${issue}-typography.json`, import.meta.url), 'utf8'));
     submission.document.layoutManifest.rendererArtifactSha256 = BULLETIN_RENDERER_V1_DIGEST;
-    submission.document.layoutManifest.rendererVersion = v11?'v11':v10?'v10':v9?'v9':v8?'v8':v7?'v7':v6?'v6':v5?'v5':v4?'v4':v3?'v3':'v1';
+    submission.document.layoutManifest.rendererVersion = rendererVersion;
     const baseline = JSON.parse((await fixture()).submissionJSON).document;
     submission.document.layoutManifest.assets = baseline.layoutManifest.assets;
     if (v9) submission.document.templateSnapshot = baseline.templateSnapshot;
