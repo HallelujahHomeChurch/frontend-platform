@@ -16,6 +16,7 @@ const require = createRequire(new URL('../packages/ui/package.json', import.meta
 const {createElement} = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const backFrames = new Set(['summaryFrame', 'announcementsFrame', 'prayersFrame']);
 const profiles = await Promise.all(['v7/','v2/'].map(async path=>{
   const assets=JSON.parse(await readFile(new URL(`../packages/ui/src/bulletin-reader/${path}template-assets.json`,import.meta.url),'utf8'));
   const coverage=JSON.parse(await readFile(new URL(`../packages/ui/src/bulletin-reader/${path}font-coverage.json`,import.meta.url),'utf8'));
@@ -118,12 +119,19 @@ async function composeFallbackPages(input, submission, sourcePages, composeFallb
     document.layoutManifest.pages = composed.layoutManifest.pages.map(page => {
       if (sourcePages.has(page.pageId)) return sourcePages.get(page.pageId);
       const original = originalPages.get(page.pageId);
-      const positions = new Map((original.fixedSlots ?? []).filter(slot => slot.sourcePosition).map(slot => [slot.id, slot]));
+      const fallbackIds = new Set((page.fixedSlots ?? []).map(slot => slot.id));
+      const positions = new Map((original.fixedSlots ?? [])
+        .filter(slot => slot.sourcePosition && (!backFrames.has(slot.element) || fallbackIds.has(slot.id)))
+        .map(slot => [slot.id, slot]));
       if (!positions.size) return page;
       page.fixedSlots = (page.fixedSlots ?? []).map(slot => {
         const position = positions.get(slot.id);
         if (!position) return slot;
         positions.delete(slot.id);
+        // A reflowed panel can outgrow its source frame. Retain the frame
+        // measured around the reflowed text when the source frame is too short.
+        if (backFrames.has(slot.element) &&
+            (position.box.y > slot.box.y || position.box.y + position.box.height < slot.box.y + slot.box.height)) return slot;
         return position;
       });
       page.fixedSlots.push(...positions.values());

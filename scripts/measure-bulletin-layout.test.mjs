@@ -537,6 +537,7 @@ test('retained back panels grow around their text without importing excluded tab
   layout.slots[0].box.height = .03;
   layout.slots.push({id:'ending-slot',componentId:'c',blockId:second.id,box:{x:.1,y:.13,width:.8,height:.03},fragments:[{sentenceId:'ending-sentence',start:0,end:3}]});
   layout.fixedSlots = [{id:'frame',element:'summaryFrame',box:{x:.08,y:.08,width:.84,height:.1},style:{...block.style}}];
+  if (v12) layout.fixedSlots[0].sourcePosition = true;
   const submissionJSON = JSON.stringify(submission);
   const result = await layoutRunner.composeBulletinLayout({...input,submissionJSON,expectedContentHash:hash(submissionJSON)});
   assert.deepEqual(result.measurement.overflow,[]);

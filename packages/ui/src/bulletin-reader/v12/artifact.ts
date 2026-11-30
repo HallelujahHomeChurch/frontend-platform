@@ -1,2 +1,2 @@
 // Generated from V12 source line composition and the verified immutable V11 renderer.
-export const BULLETIN_RENDERER_V12_DIGEST = '4add7d89bb31d3c6f94b61fb1b2976614db2405690b84411a7a51bb74d94311b';
+export const BULLETIN_RENDERER_V12_DIGEST = '415cb3ce4a0d2ad5f106d205d44e3da5c4977c906f602b0872a2f63374a7d060';
