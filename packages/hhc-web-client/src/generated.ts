@@ -276,6 +276,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/recordings/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare cumulative viewing statistics by recording
+         * @description Select recordings by actual broadcast start or first publication date in Asia/Taipei.
+         *     Provide from and to together (inclusive, up to 366 days), or date=unknown without either bound.
+         *     A broadcast retains its recording ID and date through replay. The report excludes deleted
+         *     recordings, unpublished upload drafts and legacy CLI live captures without a Broadcast.
+         *     Each request reads a fresh snapshot. Summary covers all matches, regardless of pagination.
+         *     Metrics are lifetime totals from trackingSince and can include playback after the selected dates.
+         *     Requires a human staff principal. Feature disabled returns recording_analytics_unavailable.
+         */
+        get: operations["listAdminRecordingAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/recordings/{id}/metrics": {
         parameters: {
             query?: never;
@@ -8548,6 +8574,92 @@ export interface components {
             };
             error: null;
         };
+        RecordingAnalyticsEnvelope: {
+            data: components["schemas"]["RecordingAnalyticsReport"];
+            meta: {
+                [key: string]: unknown;
+            };
+            error: null;
+        };
+        RecordingAnalyticsReport: {
+            metricVersion: string;
+            /**
+             * Format: date-time
+             * @description Time of this report read.
+             */
+            measuredAt: string;
+            filter: components["schemas"]["RecordingAnalyticsFilter"];
+            summary: components["schemas"]["RecordingAnalyticsSummary"];
+            items: components["schemas"]["RecordingAnalyticsItem"][];
+            nextCursor: string | null;
+        };
+        RecordingAnalyticsFilter: {
+            /** @enum {string} */
+            timezone: "Asia/Taipei";
+            /** @enum {string} */
+            origin: "all" | "live" | "upload";
+            /** @enum {string} */
+            dateMode: "range" | "unknown";
+            /**
+             * Format: date
+             * @description First local calendar day, present in range mode.
+             */
+            from?: string;
+            /**
+             * Format: date
+             * @description Last local calendar day, present in range mode.
+             */
+            to?: string;
+        };
+        RecordingAnalyticsSummary: {
+            /** Format: int64 */
+            recordingCount: number;
+            /** Format: int64 */
+            measuredRecordingCount: number;
+            /**
+             * Format: int64
+             * @description Sum of visit-union totals across matching recordings, null when none are measured.
+             */
+            totalViews: number | null;
+            /** @description Total credited watch time, null when no matching recording is measured. */
+            watchSeconds: number | null;
+        };
+        RecordingAnalyticsItem: {
+            /** Format: uuid */
+            recordingId: string;
+            title: string;
+            /** @enum {string} */
+            origin: "live" | "upload";
+            /** Format: date-time */
+            reportAt: string | null;
+            /** @enum {string} */
+            dateBasis: "broadcast_start" | "first_publication" | "unknown";
+            /**
+             * Format: date-time
+             * @description Time of the first accepted playback heartbeat.
+             */
+            trackingSince: string | null;
+            /** @enum {string} */
+            metricStatus: "available" | "not_started";
+            /**
+             * Format: int64
+             * @description Null for uploads or when measurement has not begun.
+             */
+            liveViews: number | null;
+            /** Format: int64 */
+            replayViews: number | null;
+            /**
+             * Format: int64
+             * @description Visit-union total, with a qualification threshold independent of live and replay.
+             */
+            totalViews: number | null;
+            watchSeconds: number | null;
+            /**
+             * Format: int64
+             * @description Highest sampled concurrency, which can include replay. Zero means no nonzero sample was observed.
+             */
+            peakConcurrent: number | null;
+        };
         RecordingAdminMetricsEnvelope: {
             data: components["schemas"]["RecordingAdminMetrics"];
             meta: {
@@ -9724,6 +9836,40 @@ export interface operations {
             409: components["responses"]["Error"];
             412: components["responses"]["Error"];
             429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listAdminRecordingAnalytics: {
+        parameters: {
+            query?: {
+                origin?: "all" | "live" | "upload";
+                from?: string;
+                to?: string;
+                date?: "unknown";
+                limit?: number;
+                /** @description Opaque continuation for the same origin and date selection. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current cumulative metrics and a page of matching recordings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingAnalyticsEnvelope"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["Error"];
+            500: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };
     };
