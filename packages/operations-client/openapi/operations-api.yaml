@@ -1215,7 +1215,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservationInput' } } } }
-      responses: { '201': { description: Requested reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Idempotency conflict } }
+      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Overlapping automatic booking or idempotency conflict } }
   /api/operations/me/resource-reservations/{reservationId}:
     get:
       tags: [Operations]
@@ -1252,7 +1252,7 @@ paths:
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' } } } } } }
       responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '400': { description: Invalid or same-state update }, '404': { description: Not found or unauthorized scope }, '412': { description: Version mismatch } }
   /api/admin/operations/resource-reservations:
     get:
@@ -1693,25 +1693,26 @@ components:
         key: { type: string }
         name: { type: string }
         description: { type: string }
-        kind: { type: string, const: venue }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
         churchUnitId: { type: string, format: uuid }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
     Resource:
       type: object
-      required: [id, key, name, kind, churchUnitId, timezone, visibility, reservationEnabled, status, version]
+      required: [id, key, name, kind, churchUnitId, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         description: { type: string }
-        kind: { type: string, const: venue }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
         churchUnitId: { type: string, format: uuid }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
         reservationEnabled: { type: boolean }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
         status: { $ref: '#/components/schemas/OperationStatus' }
         version: { type: integer, minimum: 1 }
     ResourceList:
@@ -2396,15 +2397,24 @@ components:
     ReservationStatus:
       type: string
       enum: [requested, approved, rejected, cancelled]
+    ResourceKind:
+      type: string
+      enum: [venue, vehicle]
+    ApprovalMode:
+      type: string
+      enum: [manual, automatic]
+      description: Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
     ReservableResource:
       type: object
       additionalProperties: false
-      required: [id, key, name, timezone]
+      required: [id, key, name, timezone, kind, approvalMode]
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         timezone: { type: string }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
     BusyInterval:
       type: object
       additionalProperties: false
@@ -2446,10 +2456,11 @@ components:
     ReservationSettings:
       type: object
       additionalProperties: false
-      required: [resourceId, enabled, version]
+      required: [resourceId, enabled, approvalMode, version]
       properties:
         resourceId: { type: string, format: uuid }
         enabled: { type: boolean }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
         version: { type: integer, format: int64, minimum: 1 }
     ResourceMaintenanceInput:
       type: object

@@ -3,6 +3,26 @@ import type {components, paths} from './generated.js';
 import {createOperationsClient} from './client.js';
 
 describe('producer public contract', () => {
+  it('sends an explicit vehicle booking policy through the authenticated resource settings route', async () => {
+    const resource: components['schemas']['ReservableResource'] = {
+      id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
+    };
+    const client = createOperationsClient({
+      baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
+      fetcher: async (input) => {
+        const request = new Request(input);
+        expect(request.headers.get('If-Match')).toBe('"1"');
+        expect(await request.json()).toEqual({enabled: true, approvalMode: 'automatic'});
+        return Response.json({resourceId: resource.id, enabled: true, version: 2, approvalMode: 'automatic'});
+      }
+    });
+    const result = await client.raw.PUT('/api/admin/operations/resources/{resourceId}/reservation-settings', {
+      params: {path: {resourceId: resource.id}, header: {'If-Match': '"1"'}},
+      body: {enabled: true, approvalMode: resource.approvalMode}
+    });
+    expect(result.data?.approvalMode).toBe('automatic');
+  });
+
   it('accepts a privacy-filtered member without email', async () => {
     const member: components['schemas']['ManagedMemberSummary'] = {memberId: 'member', displayName: 'Member'};
     const client = createOperationsClient({baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,

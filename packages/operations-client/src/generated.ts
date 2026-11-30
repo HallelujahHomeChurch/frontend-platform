@@ -1682,8 +1682,7 @@ export interface components {
             key: string;
             name: string;
             description?: string;
-            /** @constant */
-            kind: "venue";
+            kind: components["schemas"]["ResourceKind"];
             /** Format: uuid */
             churchUnitId: string;
             /** Format: uuid */
@@ -1697,8 +1696,7 @@ export interface components {
             key: string;
             name: string;
             description?: string;
-            /** @constant */
-            kind: "venue";
+            kind: components["schemas"]["ResourceKind"];
             /** Format: uuid */
             churchUnitId: string;
             /** Format: uuid */
@@ -1706,6 +1704,7 @@ export interface components {
             timezone: string;
             visibility: components["schemas"]["Visibility"];
             reservationEnabled: boolean;
+            approvalMode: components["schemas"]["ApprovalMode"];
             status: components["schemas"]["OperationStatus"];
             version: number;
         };
@@ -2294,12 +2293,21 @@ export interface components {
         };
         /** @enum {string} */
         ReservationStatus: "requested" | "approved" | "rejected" | "cancelled";
+        /** @enum {string} */
+        ResourceKind: "venue" | "vehicle";
+        /**
+         * @description Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
+         * @enum {string}
+         */
+        ApprovalMode: "manual" | "automatic";
         ReservableResource: {
             /** Format: uuid */
             id: string;
             key: string;
             name: string;
             timezone: string;
+            kind: components["schemas"]["ResourceKind"];
+            approvalMode: components["schemas"]["ApprovalMode"];
         };
         BusyInterval: {
             /** Format: date-time */
@@ -2350,6 +2358,7 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             enabled: boolean;
+            approvalMode: components["schemas"]["ApprovalMode"];
             /** Format: int64 */
             version: number;
         };
@@ -5864,7 +5873,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Requested reservation */
+            /** @description Reservation with status requested (manual) or approved (automatic) */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5887,7 +5896,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Idempotency conflict */
+            /** @description Overlapping automatic booking or idempotency conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6014,6 +6023,7 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled: boolean;
+                    approvalMode?: components["schemas"]["ApprovalMode"];
                 };
             };
         };
