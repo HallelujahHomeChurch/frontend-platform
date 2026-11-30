@@ -1215,7 +1215,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservationInput' } } } }
-      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Overlapping automatic booking or idempotency conflict } }
+      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Overlapping automatic booking or idempotency conflict or changed preview policy } }
   /api/operations/me/resource-reservations/{reservationId}:
     get:
       tags: [Operations]
@@ -2433,6 +2433,7 @@ components:
       required: [resourceId, purpose, startsAt, endsAt]
       properties:
         resourceId: { type: string, format: uuid }
+        expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
         purpose: { type: string, minLength: 1, maxLength: 1000 }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }

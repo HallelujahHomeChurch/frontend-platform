@@ -2321,6 +2321,7 @@ export interface components {
         ResourceReservationInput: {
             /** Format: uuid */
             resourceId: string;
+            expectedApprovalMode?: components["schemas"]["ApprovalMode"];
             purpose: string;
             /** Format: date-time */
             startsAt: string;
@@ -5896,7 +5897,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Overlapping automatic booking or idempotency conflict */
+            /** @description Overlapping automatic booking or idempotency conflict or changed preview policy */
             409: {
                 headers: {
                     [name: string]: unknown;

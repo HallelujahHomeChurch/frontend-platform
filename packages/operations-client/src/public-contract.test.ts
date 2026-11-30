@@ -23,6 +23,21 @@ describe('producer public contract', () => {
     expect(result.data?.approvalMode).toBe('automatic');
   });
 
+  it('sends the approval policy shown to the member with the booking request', async () => {
+    const client = createOperationsClient({
+      baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
+      fetcher: async (input) => {
+        expect(await new Request(input).json()).toMatchObject({expectedApprovalMode: 'manual'});
+        return Response.json({error: 'policy_changed'}, {status: 409});
+      }
+    });
+    const result = await client.raw.POST('/api/operations/me/resource-reservations', {
+      params: {header: {'Idempotency-Key': 'classroom-request'}},
+      body: {resourceId: 'room', purpose: 'Rehearsal', startsAt: '2026-12-12T06:00:00Z', endsAt: '2026-12-12T08:00:00Z', expectedApprovalMode: 'manual'}
+    });
+    expect(result.response.status).toBe(409);
+  });
+
   it('accepts a privacy-filtered member without email', async () => {
     const member: components['schemas']['ManagedMemberSummary'] = {memberId: 'member', displayName: 'Member'};
     const client = createOperationsClient({baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
