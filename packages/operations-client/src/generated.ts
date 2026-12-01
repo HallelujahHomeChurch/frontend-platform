@@ -848,7 +848,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the authenticated person's effective responsibility roots */
+        /**
+         * List responsibility roots and directly joined active small groups
+         * @description Deduplicated roots preserve management scope. Read-only units omit email and parentId and redact policy values to empty arrays and false.
+         */
         get: operations["listManagedRoots"];
         put?: never;
         post?: never;
@@ -865,7 +868,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a responsibility-scoped unit folder */
+        /**
+         * Get a managed unit or directly joined small-group folder
+         * @description Active direct small-group members in the same active church may read their group. Read-only responses have no email or parentId, empty breadcrumb and children, redacted policy values, and false management actions. Member detail and all writes remain responsibility-only.
+         */
         get: operations["getManagedUnitFolder"];
         /** Update the assigned active unit's name and contact Email */
         put: operations["updateManagedUnit"];
@@ -943,8 +949,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List members displayed at one managed unit
-         * @description Excludes the authenticated Account before pagination. Other directly assigned responsible people remain visible. Responsibility filtering uses the existing read scope, not delegation permission.
+         * List members displayed at a managed unit or directly joined small group
+         * @description Requires scoped responsibility or active direct membership in this small group under the same active church. Email is returned only with existing responsibility scope. Read-only search matches only the displayed name and rejects email sorting; filtering precedes pagination. Responsibility holders retain existing name/email search and sorting. Excludes the authenticated Account before pagination. Other directly assigned responsible people remain visible. Responsibility filtering uses the existing read scope, not delegation permission.
          */
         get: operations["listManagedMembers"];
         put?: never;
@@ -1368,9 +1374,32 @@ export interface paths {
         };
         /** Get a maintenance block in an authorized Resource scope */
         get: operations["getResourceMaintenanceBlock"];
-        /** Update a maintenance block in an authorized Resource scope */
+        /**
+         * Update a maintenance block in an authorized Resource scope
+         * @description Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
+         */
         put: operations["updateResourceMaintenanceBlock"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-maintenance-blocks/{blockId}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release one upcoming weekly maintenance occurrence
+         * @description The date is the Asia/Taipei local start date. Repeating an existing exclusion on an active rule returns its current version without another mutation.
+         */
+        post: operations["excludeResourceMaintenanceOccurrence"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1411,6 +1440,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/booking/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List enabled public resources available to visitors */
+        get: operations["listPublicBookingResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/resources/{resourceKey}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return only occupied periods for a public resource */
+        get: operations["getPublicBookingAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/email-challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a single-use booking or visitor recovery challenge */
+        post: operations["issueVisitorBookingChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/email-challenges/{challengeId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange an unexpired email code for a bounded proof */
+        post: operations["verifyVisitorBookingChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/booking-email-challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a booking challenge to the current verified Account email */
+        post: operations["issueAccountBookingChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/booking-email-challenges/{challengeId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange an unexpired email code for a bounded proof */
+        post: operations["verifyAccountBookingChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recover own visitor reservations using a manage proof */
+        get: operations["listVisitorBookings"];
+        put?: never;
+        /** Consume the verified draft proof and submit the reservation */
+        post: operations["submitVisitorBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/reservations/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a versioned change to an owned visitor reservation */
+        post: operations["cancelVisitorBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/reservations/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a versioned change to an owned visitor reservation */
+        post: operations["rescheduleVisitorBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/resource-reservations/{reservationId}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an owned booking or request staff approval while preserving the original interval */
+        post: operations["rescheduleMyResourceReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ready": {
         parameters: {
             query?: never;
@@ -1418,7 +1618,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get dependency readiness */
+        /** Get application readiness */
         get: operations["getReady"];
         put?: never;
         post?: never;
@@ -1679,33 +1879,46 @@ export interface components {
             confirmId: string;
         };
         ResourceInput: {
+            /**
+             * @description Create-only vehicle preset. Existing resources retain their configured policies.
+             * @enum {string}
+             */
+            initialBookingPolicy?: "designated_vehicle";
             key: string;
             name: string;
             description?: string;
-            /** @constant */
-            kind: "venue";
-            /** Format: uuid */
-            churchUnitId: string;
+            kind: components["schemas"]["ResourceKind"];
+            /**
+             * @deprecated
+             * @description Legacy create-only display hint for the inline meeting editor. Confers no resource rights.
+             */
+            churchUnitId?: string;
             /** Format: uuid */
             locationContentId?: string;
             timezone: string;
             visibility: components["schemas"]["Visibility"];
         };
         Resource: {
+            /**
+             * Format: uuid
+             * @deprecated
+             * @description Previous unit or legacy create hint for admin display only.
+             */
+            readonly churchUnitId?: string;
+            /** @description True when this staff member can manage the resource. */
+            readonly canManage?: boolean;
             /** Format: uuid */
             id: string;
             key: string;
             name: string;
             description?: string;
-            /** @constant */
-            kind: "venue";
-            /** Format: uuid */
-            churchUnitId: string;
+            kind: components["schemas"]["ResourceKind"];
             /** Format: uuid */
             locationContentId?: string;
             timezone: string;
             visibility: components["schemas"]["Visibility"];
             reservationEnabled: boolean;
+            approvalMode: components["schemas"]["ApprovalMode"];
             status: components["schemas"]["OperationStatus"];
             version: number;
         };
@@ -2294,12 +2507,24 @@ export interface components {
         };
         /** @enum {string} */
         ReservationStatus: "requested" | "approved" | "rejected" | "cancelled";
+        /** @enum {string} */
+        ResourceKind: "venue" | "vehicle";
+        /**
+         * @description Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
+         * @enum {string}
+         */
+        ApprovalMode: "manual" | "automatic";
         ReservableResource: {
+            /** @enum {string} */
+            audience?: "members" | "designated" | "everyone";
+            requiresEmailVerification?: boolean;
             /** Format: uuid */
             id: string;
             key: string;
             name: string;
             timezone: string;
+            kind: components["schemas"]["ResourceKind"];
+            approvalMode: components["schemas"]["ApprovalMode"];
         };
         BusyInterval: {
             /** Format: date-time */
@@ -2313,6 +2538,7 @@ export interface components {
         ResourceReservationInput: {
             /** Format: uuid */
             resourceId: string;
+            expectedApprovalMode?: components["schemas"]["ApprovalMode"];
             purpose: string;
             /** Format: date-time */
             startsAt: string;
@@ -2323,6 +2549,12 @@ export interface components {
             endsAt: string;
         };
         ResourceReservation: {
+            /** @description True when this staff member can review this reservation. */
+            readonly canReview?: boolean;
+            pendingReschedule?: components["schemas"]["BusyInterval"];
+            hasConflict?: boolean;
+            /** @description Approval is past the original or proposed booking start. Returned on administrative review reads. */
+            reviewExpired?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2347,9 +2579,16 @@ export interface components {
             version: number;
         };
         ReservationSettings: {
+            candidates?: components["schemas"]["BookingMemberOption"][];
+            designatedMembers?: components["schemas"]["BookingMemberOption"][];
+            /** @enum {string} */
+            audience?: "members" | "designated" | "everyone";
+            nonmemberLimit?: number;
+            designatedMemberIds?: string[];
             /** Format: uuid */
             resourceId: string;
             enabled: boolean;
+            approvalMode: components["schemas"]["ApprovalMode"];
             /** Format: int64 */
             version: number;
         };
@@ -2357,6 +2596,11 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             reason: string;
+            /**
+             * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+             * @enum {string}
+             */
+            recurrence?: "" | "weekly";
             /** Format: date-time */
             startsAt: string;
             /**
@@ -2371,6 +2615,13 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             reason: string;
+            /** @description Released weekly occurrences by their Asia/Taipei local start dates. */
+            excludedDates?: string[];
+            /**
+             * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+             * @enum {string}
+             */
+            recurrence?: "" | "weekly";
             /** Format: date-time */
             startsAt: string;
             /** Format: date-time */
@@ -2389,6 +2640,50 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+        };
+        /** @description A reserve challenge requires a complete reservation draft with its expectedApprovalMode. Manage accepts no draft. */
+        VisitorBookingChallengeInput: {
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            action: "reserve" | "manage";
+            reservation?: components["schemas"]["ResourceReservationInput"];
+        };
+        AccountBookingChallengeInput: {
+            /**
+             * Format: email
+             * @description Optional confirmation of the verified Account destination.
+             */
+            email?: string;
+            /** @enum {string} */
+            action: "reserve";
+            reservation: components["schemas"]["ResourceReservationInput"];
+        };
+        BookingVerificationInput: {
+            code: string;
+        };
+        BookingEmailChallenge: {
+            /** Format: uuid */
+            challengeId: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        BookingEmailProof: {
+            proof: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        BookingRescheduleInput: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            expectedApprovalMode: components["schemas"]["ApprovalMode"];
+        };
+        BookingMemberOption: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
         };
         Health: {
             /** @constant */
@@ -5854,6 +6149,7 @@ export interface operations {
             query?: never;
             header: {
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                "X-HHC-Booking-Proof"?: string;
             };
             path?: never;
             cookie?: never;
@@ -5864,7 +6160,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Requested reservation */
+            /** @description Reservation with status requested (manual) or approved (automatic) */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5887,7 +6183,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Idempotency conflict */
+            /** @description Overlapping automatic booking or idempotency conflict or changed preview policy */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5930,6 +6226,8 @@ export interface operations {
             query?: never;
             header: {
                 "If-Match": components["parameters"]["IfMatch"];
+                /** @description Replay the original successful cancellation when the fingerprint matches. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 reservationId: string;
@@ -5972,7 +6270,9 @@ export interface operations {
     };
     getResourceReservationSettings: {
         parameters: {
-            query?: never;
+            query?: {
+                candidateSearch?: string;
+            };
             header?: never;
             path: {
                 resourceId: string;
@@ -6014,6 +6314,11 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled: boolean;
+                    approvalMode?: components["schemas"]["ApprovalMode"];
+                    /** @enum {string} */
+                    audience?: "members" | "designated" | "everyone";
+                    nonmemberLimit?: number;
+                    designatedMemberIds?: string[];
                 };
             };
         };
@@ -6384,6 +6689,58 @@ export interface operations {
             };
         };
     };
+    excludeResourceMaintenanceOccurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated maintenance rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceMaintenanceBlock"];
+                };
+            };
+            /** @description Invalid date or no upcoming weekly occurrence on this date */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing block or unauthorized scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description version_mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cancelResourceMaintenanceBlock: {
         parameters: {
             query?: never;
@@ -6443,6 +6800,496 @@ export interface operations {
             400: components["responses"]["ProtectedHeaderRejected"];
         };
     };
+    listPublicBookingResources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservableResource"][];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicBookingAvailability: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                resourceKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issueVisitorBookingChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitorBookingChallengeInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingEmailChallenge"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Challenge rate limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyVisitorBookingChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challengeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingVerificationInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingEmailProof"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    issueAccountBookingChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountBookingChallengeInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingEmailChallenge"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Challenge rate limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyAccountBookingChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challengeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingVerificationInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingEmailProof"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listVisitorBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"][];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitVisitorBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResourceReservationInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelVisitorBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Booking version changed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rescheduleVisitorBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRescheduleInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid booking input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict or policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Booking version changed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current email verification required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rescheduleMyResourceReservation: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    startsAt: string;
+                    /** Format: date-time */
+                    endsAt: string;
+                    expectedApprovalMode: components["schemas"]["ApprovalMode"];
+                };
+            };
+        };
+        responses: {
+            /** @description Updated reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Occupied interval or changed policy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getReady: {
         parameters: {
             query?: never;
@@ -6452,7 +7299,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description PostgreSQL is reachable. */
+            /** @description Application dependencies are locally initialized; remote reachability is monitored separately. */
             200: {
                 headers: {
                     [name: string]: unknown;

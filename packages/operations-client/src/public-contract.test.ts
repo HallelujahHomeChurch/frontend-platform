@@ -3,6 +3,62 @@ import type {components, paths} from './generated.js';
 import {createOperationsClient} from './client.js';
 
 describe('producer public contract', () => {
+  it('carries the visitor proof without account credentials or a refresh on rejection', async () => {
+    const proof = 'x'.repeat(43);
+    const client = createOperationsClient({
+      baseUrl: '/gateway',
+      getAccessToken: async () => { throw new Error('public visitor route accessed the account session'); },
+      refreshAfterUnauthorized: async () => { throw new Error('public proof attempted to refresh a session'); },
+      fetcher: async (input) => {
+        const request = new Request(input);
+        expect(new URL(request.url).search).toBe('');
+        expect(request.credentials).toBe('omit');
+        expect(request.headers.get('authorization')).toBeNull();
+        expect(request.headers.get('X-HHC-Booking-Proof')).toBe(proof);
+        return Response.json({error: 'invalid_proof'}, {status: 401});
+      },
+    });
+    const result = await client.raw.GET('/api/operations/booking/reservations', {
+      headers: {'X-HHC-Booking-Proof': proof, Authorization: 'Bearer obsolete'},
+    });
+    expect(result.response.status).toBe(401);
+  });
+
+  it('sends an explicit vehicle booking policy through the authenticated resource settings route', async () => {
+    const resource: components['schemas']['ReservableResource'] = {
+      id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
+    };
+    const client = createOperationsClient({
+      baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
+      fetcher: async (input) => {
+        const request = new Request(input);
+        expect(request.headers.get('If-Match')).toBe('"1"');
+        expect(await request.json()).toEqual({enabled: true, approvalMode: 'automatic'});
+        return Response.json({resourceId: resource.id, enabled: true, version: 2, approvalMode: 'automatic'});
+      }
+    });
+    const result = await client.raw.PUT('/api/admin/operations/resources/{resourceId}/reservation-settings', {
+      params: {path: {resourceId: resource.id}, header: {'If-Match': '"1"'}},
+      body: {enabled: true, approvalMode: resource.approvalMode}
+    });
+    expect(result.data?.approvalMode).toBe('automatic');
+  });
+
+  it('sends the approval policy shown to the member with the booking request', async () => {
+    const client = createOperationsClient({
+      baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
+      fetcher: async (input) => {
+        expect(await new Request(input).json()).toMatchObject({expectedApprovalMode: 'manual'});
+        return Response.json({error: 'policy_changed'}, {status: 409});
+      }
+    });
+    const result = await client.raw.POST('/api/operations/me/resource-reservations', {
+      params: {header: {'Idempotency-Key': 'classroom-request'}},
+      body: {resourceId: 'room', purpose: 'Rehearsal', startsAt: '2026-12-12T06:00:00Z', endsAt: '2026-12-12T08:00:00Z', expectedApprovalMode: 'manual'}
+    });
+    expect(result.response.status).toBe(409);
+  });
+
   it('accepts a privacy-filtered member without email', async () => {
     const member: components['schemas']['ManagedMemberSummary'] = {memberId: 'member', displayName: 'Member'};
     const client = createOperationsClient({baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,

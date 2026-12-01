@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 74467d366b0f16659d4cc4c67e392eab62e89d9e
+x-hhc-public-contract-source: 8a1f46d65e26d1addc61c717350381e7c8bdd1fe
 servers:
   - url: /
     description: Direct service probe base.
@@ -897,7 +897,8 @@ paths:
     get:
       tags: [Operations]
       operationId: listManagedRoots
-      summary: List the authenticated person's effective responsibility roots
+      summary: List responsibility roots and directly joined active small groups
+      description: Deduplicated roots preserve management scope. Read-only units omit email and parentId and redact policy values to empty arrays and false.
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       responses:
@@ -908,7 +909,8 @@ paths:
     get:
       tags: [Operations]
       operationId: getManagedUnitFolder
-      summary: Get a responsibility-scoped unit folder
+      summary: Get a managed unit or directly joined small-group folder
+      description: Active direct small-group members in the same active church may read their group. Read-only responses have no email or parentId, empty breadcrumb and children, redacted policy values, and false management actions. Member detail and all writes remain responsibility-only.
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       parameters:
@@ -984,8 +986,8 @@ paths:
     get:
       tags: [Operations]
       operationId: listManagedMembers
-      summary: List members displayed at one managed unit
-      description: Excludes the authenticated Account before pagination. Other directly assigned responsible people remain visible. Responsibility filtering uses the existing read scope, not delegation permission.
+      summary: List members displayed at a managed unit or directly joined small group
+      description: Requires scoped responsibility or active direct membership in this small group under the same active church. Email is returned only with existing responsibility scope. Read-only search matches only the displayed name and rejects email sorting; filtering precedes pagination. Responsibility holders retain existing name/email search and sorting. Excludes the authenticated Account before pagination. Other directly assigned responsible people remain visible. Responsibility filtering uses the existing read scope, not delegation permission.
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       parameters:
@@ -1213,9 +1215,9 @@ paths:
       summary: Request one Resource for a half-open interval
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { name: X-HHC-Booking-Proof, in: header, required: false, schema: { type: string, maxLength: 512 } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservationInput' } } } }
-      responses: { '201': { description: Requested reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Idempotency conflict } }
+      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Overlapping automatic booking or idempotency conflict or changed preview policy } }
   /api/operations/me/resource-reservations/{reservationId}:
     get:
       tags: [Operations]
@@ -1232,7 +1234,7 @@ paths:
       summary: Cancel an owned requested or approved reservation
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }, { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: Replay the original successful cancellation when the fingerprint matches. }]
       responses: { '200': { description: Cancelled reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found }, '412': { description: Version mismatch } }
   /api/admin/operations/resources/{resourceId}/reservation-settings:
     get:
@@ -1242,7 +1244,7 @@ paths:
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:read
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { name: candidateSearch, in: query, required: false, schema: {type: string, minLength: 2, maxLength: 100} }]
       responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '404': { description: Not found or unauthorized scope } }
     put:
       tags: [Operations]
@@ -1252,7 +1254,7 @@ paths:
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' }, audience: { type: string, enum: [members, designated, everyone] }, nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }, designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } } } } } } }
       responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '400': { description: Invalid or same-state update }, '404': { description: Not found or unauthorized scope }, '412': { description: Version mismatch } }
   /api/admin/operations/resource-reservations:
     get:
@@ -1338,12 +1340,37 @@ paths:
       tags: [Operations]
       operationId: updateResourceMaintenanceBlock
       summary: Update a maintenance block in an authorized Resource scope
+      description: Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: blockId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceInput' } } } }
       responses: { '200': { description: Maintenance block, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceBlock' } } } }, '409': { description: resource_time_conflict }, '412': { description: version_mismatch } }
+  /api/admin/operations/resource-maintenance-blocks/{blockId}/exceptions:
+    post:
+      tags: [Operations]
+      operationId: excludeResourceMaintenanceOccurrence
+      summary: Release one upcoming weekly maintenance occurrence
+      description: The date is the Asia/Taipei local start date. Repeating an existing exclusion on an active rule returns its current version without another mutation.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: blockId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [date]
+              properties: { date: {type: string, format: date} }
+      responses:
+        '200': { description: Updated maintenance rule, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceBlock' } } } }
+        '400': { description: Invalid date or no upcoming weekly occurrence on this date }
+        '404': { description: Missing block or unauthorized scope }
+        '412': { description: version_mismatch }
   /api/admin/operations/resource-maintenance-blocks/{blockId}/cancel:
     post:
       tags: [Operations]
@@ -1370,18 +1397,244 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Health' }
         '400': { $ref: '#/components/responses/ProtectedHeaderRejected' }
+  /api/operations/booking/resources:
+    get:
+      tags: [Operations]
+      operationId: listPublicBookingResources
+      summary: List enabled public resources available to visitors
+      x-hhc-visibility: public
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ReservableResource' } }
+        '400': { description: Invalid booking input }
+  /api/operations/booking/resources/{resourceKey}/availability:
+    get:
+      tags: [Operations]
+      operationId: getPublicBookingAvailability
+      summary: Return only occupied periods for a public resource
+      x-hhc-visibility: public
+      security: []
+      parameters:
+        - { name: resourceKey, in: path, required: true, schema: { type: string } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Availability' }
+        '400': { description: Invalid booking input }
+  /api/operations/booking/email-challenges:
+    post:
+      tags: [Operations]
+      operationId: issueVisitorBookingChallenge
+      summary: Issue a single-use booking or visitor recovery challenge
+      x-hhc-visibility: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitorBookingChallengeInput' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingEmailChallenge' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+        '429': { description: Challenge rate limit reached }
+  /api/operations/booking/email-challenges/{challengeId}/verify:
+    post:
+      tags: [Operations]
+      operationId: verifyVisitorBookingChallenge
+      summary: Exchange an unexpired email code for a bounded proof
+      x-hhc-visibility: public
+      security: []
+      parameters:
+        - { name: challengeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingVerificationInput' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingEmailProof' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+  /api/operations/me/booking-email-challenges:
+    post:
+      tags: [Operations]
+      operationId: issueAccountBookingChallenge
+      summary: Issue a booking challenge to the current verified Account email
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountBookingChallengeInput' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingEmailChallenge' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+        '429': { description: Challenge rate limit reached }
+  /api/operations/me/booking-email-challenges/{challengeId}/verify:
+    post:
+      tags: [Operations]
+      operationId: verifyAccountBookingChallenge
+      summary: Exchange an unexpired email code for a bounded proof
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: challengeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingVerificationInput' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingEmailProof' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+  /api/operations/booking/reservations:
+    post:
+      tags: [Operations]
+      operationId: submitVisitorBooking
+      summary: Consume the verified draft proof and submit the reservation
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResourceReservationInput' }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceReservation' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+    get:
+      tags: [Operations]
+      operationId: listVisitorBookings
+      summary: Recover own visitor reservations using a manage proof
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ResourceReservation' } }
+        '400': { description: Invalid booking input }
+        '428': { description: Current email verification required }
+  /api/operations/booking/reservations/{id}/cancel:
+    post:
+      tags: [Operations]
+      operationId: cancelVisitorBooking
+      summary: Confirm a versioned change to an owned visitor reservation
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceReservation' }
+        '400': { description: Invalid booking input }
+        '428': { description: Current email verification required }
+        '412': { description: Booking version changed }
+  /api/operations/booking/reservations/{id}/reschedule:
+    post:
+      tags: [Operations]
+      operationId: rescheduleVisitorBooking
+      summary: Confirm a versioned change to an owned visitor reservation
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRescheduleInput' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceReservation' }
+        '400': { description: Invalid booking input }
+        '409': { description: Conflict or policy changed }
+        '428': { description: Current email verification required }
+        '412': { description: Booking version changed }
+  /api/operations/me/resource-reservations/{reservationId}/reschedule:
+    post:
+      tags: [Operations]
+      operationId: rescheduleMyResourceReservation
+      summary: Move an owned booking or request staff approval while preserving the original interval
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [startsAt, endsAt, expectedApprovalMode]
+              properties:
+                startsAt: { type: string, format: date-time }
+                endsAt: { type: string, format: date-time }
+                expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
+      responses: { '200': { description: Updated reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '409': { description: Occupied interval or changed policy }, '412': { description: Version mismatch } }
   /ready:
     get:
       tags: [Operations]
       operationId: getReady
-      summary: Get dependency readiness
+      summary: Get application readiness
       x-hhc-visibility: operations
       x-hhc-callers: []
       security: []
       servers: [{ url: / }]
       responses:
         '200':
-          description: PostgreSQL is reachable.
+          description: Application dependencies are locally initialized; remote reachability is monitored separately.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Ready' }
@@ -1688,30 +1941,33 @@ components:
     ResourceInput:
       type: object
       additionalProperties: false
-      required: [key, name, kind, churchUnitId, timezone, visibility]
+      required: [key, name, kind, timezone, visibility]
       properties:
+        initialBookingPolicy: { type: string, enum: [designated_vehicle], description: Create-only vehicle preset. Existing resources retain their configured policies. }
         key: { type: string }
         name: { type: string }
         description: { type: string }
-        kind: { type: string, const: venue }
-        churchUnitId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
+        churchUnitId: { type: string, deprecated: true, description: Legacy create-only display hint for the inline meeting editor. Confers no resource rights. }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
     Resource:
       type: object
-      required: [id, key, name, kind, churchUnitId, timezone, visibility, reservationEnabled, status, version]
+      required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
+        churchUnitId: { type: string, format: uuid, readOnly: true, deprecated: true, description: Previous unit or legacy create hint for admin display only. }
+        canManage: { type: boolean, readOnly: true, description: True when this staff member can manage the resource. }
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         description: { type: string }
-        kind: { type: string, const: venue }
-        churchUnitId: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
         reservationEnabled: { type: boolean }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
         status: { $ref: '#/components/schemas/OperationStatus' }
         version: { type: integer, minimum: 1 }
     ResourceList:
@@ -2396,15 +2652,26 @@ components:
     ReservationStatus:
       type: string
       enum: [requested, approved, rejected, cancelled]
+    ResourceKind:
+      type: string
+      enum: [venue, vehicle]
+    ApprovalMode:
+      type: string
+      enum: [manual, automatic]
+      description: Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
     ReservableResource:
       type: object
       additionalProperties: false
-      required: [id, key, name, timezone]
+      required: [id, key, name, timezone, kind, approvalMode]
       properties:
+        audience: { type: string, enum: [members, designated, everyone] }
+        requiresEmailVerification: { type: boolean }
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         timezone: { type: string }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
     BusyInterval:
       type: object
       additionalProperties: false
@@ -2423,7 +2690,8 @@ components:
       required: [resourceId, purpose, startsAt, endsAt]
       properties:
         resourceId: { type: string, format: uuid }
-        purpose: { type: string, minLength: 1, maxLength: 1000 }
+        expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
+        purpose: { type: string, minLength: 1, maxLength: 600 }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     ResourceReservation:
@@ -2431,6 +2699,10 @@ components:
       additionalProperties: false
       required: [id, resourceId, requesterUserId, purpose, startsAt, endsAt, status, createdAt, updatedAt, version]
       properties:
+        canReview: { type: boolean, readOnly: true, description: True when this staff member can review this reservation. }
+        pendingReschedule: { $ref: '#/components/schemas/BusyInterval' }
+        hasConflict: { type: boolean }
+        reviewExpired: { type: boolean, description: Approval is past the original or proposed booking start. Returned on administrative review reads. }
         id: { type: string, format: uuid }
         resourceId: { type: string, format: uuid }
         requesterUserId: { type: string, format: uuid }
@@ -2446,10 +2718,16 @@ components:
     ReservationSettings:
       type: object
       additionalProperties: false
-      required: [resourceId, enabled, version]
+      required: [resourceId, enabled, approvalMode, version]
       properties:
+        candidates: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
+        designatedMembers: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
+        audience: { type: string, enum: [members, designated, everyone] }
+        nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }
+        designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
         resourceId: { type: string, format: uuid }
         enabled: { type: boolean }
+        approvalMode: { $ref: '#/components/schemas/ApprovalMode' }
         version: { type: integer, format: int64, minimum: 1 }
     ResourceMaintenanceInput:
       type: object
@@ -2458,6 +2736,10 @@ components:
       properties:
         resourceId: { type: string, format: uuid }
         reason: { type: string, minLength: 1, maxLength: 1000 }
+        recurrence:
+          type: string
+          enum: ['', weekly]
+          description: Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     ResourceMaintenanceBlock:
@@ -2468,6 +2750,11 @@ components:
         id: { type: string, format: uuid }
         resourceId: { type: string, format: uuid }
         reason: { type: string }
+        excludedDates: { type: array, uniqueItems: true, items: {type: string, format: date}, description: Released weekly occurrences by their Asia/Taipei local start dates. }
+        recurrence:
+          type: string
+          enum: ['', weekly]
+          description: Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         status: { type: string, enum: [active, cancelled] }
@@ -2477,6 +2764,56 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         version: { type: integer, format: int64, minimum: 1 }
+    VisitorBookingChallengeInput:
+      type: object
+      additionalProperties: false
+      required: [email, action]
+      properties:
+        email: { type: string, format: email }
+        action: { type: string, enum: [reserve, manage] }
+        reservation: { $ref: '#/components/schemas/ResourceReservationInput' }
+      description: A reserve challenge requires a complete reservation draft with its expectedApprovalMode. Manage accepts no draft.
+    AccountBookingChallengeInput:
+      type: object
+      additionalProperties: false
+      required: [action, reservation]
+      properties:
+        email: { type: string, format: email, description: Optional confirmation of the verified Account destination. }
+        action: { type: string, enum: [reserve] }
+        reservation: { $ref: '#/components/schemas/ResourceReservationInput' }
+    BookingVerificationInput:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+    BookingEmailChallenge:
+      type: object
+      required: [challengeId, expiresAt]
+      properties:
+        challengeId: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+    BookingEmailProof:
+      type: object
+      required: [proof, expiresAt]
+      properties:
+        proof: { type: string, minLength: 43, maxLength: 43 }
+        expiresAt: { type: string, format: date-time }
+    BookingRescheduleInput:
+      type: object
+      additionalProperties: false
+      required: [startsAt, endsAt, expectedApprovalMode]
+      properties:
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
+    BookingMemberOption:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id: {type: string, format: uuid}
+        displayName: {type: string}
     Health:
       type: object
       required: [status]
@@ -2503,6 +2840,11 @@ components:
       in: header
       name: X-MS-CLIENT-PRINCIPAL
       description: Injected by Azure Container Apps after exact workload identity validation.
+    bookingProof:
+      type: apiKey
+      in: header
+      name: X-HHC-Booking-Proof
+      description: Short-lived visitor proof bound to reserve or manage and a single mailbox.
     gatewayPrincipal:
       type: apiKey
       in: header
