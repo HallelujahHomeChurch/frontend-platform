@@ -1899,6 +1899,8 @@ export interface components {
             visibility: components["schemas"]["Visibility"];
         };
         Resource: {
+            /** @description True when this staff member can manage the resource. */
+            readonly canManage?: boolean;
             /** Format: uuid */
             id: string;
             key: string;
@@ -2541,6 +2543,8 @@ export interface components {
             endsAt: string;
         };
         ResourceReservation: {
+            /** @description True when this staff member can review this reservation. */
+            readonly canReview?: boolean;
             pendingReschedule?: components["schemas"]["BusyInterval"];
             hasConflict?: boolean;
             /** @description Approval is past the original or proposed booking start. Returned on administrative review reads. */

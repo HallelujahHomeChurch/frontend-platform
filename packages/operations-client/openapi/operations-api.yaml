@@ -1956,6 +1956,7 @@ components:
       type: object
       required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
+        canManage: { type: boolean, readOnly: true, description: True when this staff member can manage the resource. }
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
@@ -2697,6 +2698,7 @@ components:
       additionalProperties: false
       required: [id, resourceId, requesterUserId, purpose, startsAt, endsAt, status, createdAt, updatedAt, version]
       properties:
+        canReview: { type: boolean, readOnly: true, description: True when this staff member can review this reservation. }
         pendingReschedule: { $ref: '#/components/schemas/BusyInterval' }
         hasConflict: { type: boolean }
         reviewExpired: { type: boolean, description: Approval is past the original or proposed booking start. Returned on administrative review reads. }
