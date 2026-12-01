@@ -1386,6 +1386,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/resource-maintenance-blocks/{blockId}/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release one upcoming weekly maintenance occurrence
+         * @description The date is the Asia/Taipei local start date. Repeating an existing exclusion on an active rule returns its current version without another mutation.
+         */
+        post: operations["excludeResourceMaintenanceOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/resource-maintenance-blocks/{blockId}/cancel": {
         parameters: {
             query?: never;
@@ -2522,6 +2542,8 @@ export interface components {
         ResourceReservation: {
             pendingReschedule?: components["schemas"]["BusyInterval"];
             hasConflict?: boolean;
+            /** @description Approval is past the original or proposed booking start. Returned on administrative review reads. */
+            reviewExpired?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2582,6 +2604,8 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             reason: string;
+            /** @description Released weekly occurrences by their Asia/Taipei local start dates. */
+            excludedDates?: string[];
             /**
              * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
              * @enum {string}
@@ -6640,6 +6664,58 @@ export interface operations {
             };
             /** @description resource_time_conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description version_mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    excludeResourceMaintenanceOccurrence: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated maintenance rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceMaintenanceBlock"];
+                };
+            };
+            /** @description Invalid date or no upcoming weekly occurrence on this date */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing block or unauthorized scope */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

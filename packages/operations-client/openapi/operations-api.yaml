@@ -1347,6 +1347,30 @@ paths:
       parameters: [{ name: blockId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceInput' } } } }
       responses: { '200': { description: Maintenance block, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceBlock' } } } }, '409': { description: resource_time_conflict }, '412': { description: version_mismatch } }
+  /api/admin/operations/resource-maintenance-blocks/{blockId}/exceptions:
+    post:
+      tags: [Operations]
+      operationId: excludeResourceMaintenanceOccurrence
+      summary: Release one upcoming weekly maintenance occurrence
+      description: The date is the Asia/Taipei local start date. Repeating an existing exclusion on an active rule returns its current version without another mutation.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: blockId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [date]
+              properties: { date: {type: string, format: date} }
+      responses:
+        '200': { description: Updated maintenance rule, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceMaintenanceBlock' } } } }
+        '400': { description: Invalid date or no upcoming weekly occurrence on this date }
+        '404': { description: Missing block or unauthorized scope }
+        '412': { description: version_mismatch }
   /api/admin/operations/resource-maintenance-blocks/{blockId}/cancel:
     post:
       tags: [Operations]
@@ -2666,7 +2690,7 @@ components:
       properties:
         resourceId: { type: string, format: uuid }
         expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
-        purpose: { type: string, minLength: 1, maxLength: 1000 }
+        purpose: { type: string, minLength: 1, maxLength: 600 }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     ResourceReservation:
@@ -2676,6 +2700,7 @@ components:
       properties:
         pendingReschedule: { $ref: '#/components/schemas/BusyInterval' }
         hasConflict: { type: boolean }
+        reviewExpired: { type: boolean, description: Approval is past the original or proposed booking start. Returned on administrative review reads. }
         id: { type: string, format: uuid }
         resourceId: { type: string, format: uuid }
         requesterUserId: { type: string, format: uuid }
@@ -2723,6 +2748,7 @@ components:
         id: { type: string, format: uuid }
         resourceId: { type: string, format: uuid }
         reason: { type: string }
+        excludedDates: { type: array, uniqueItems: true, items: {type: string, format: date}, description: Released weekly occurrences by their Asia/Taipei local start dates. }
         recurrence:
           type: string
           enum: ['', weekly]
