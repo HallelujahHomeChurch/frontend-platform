@@ -1374,7 +1374,10 @@ export interface paths {
         };
         /** Get a maintenance block in an authorized Resource scope */
         get: operations["getResourceMaintenanceBlock"];
-        /** Update a maintenance block in an authorized Resource scope */
+        /**
+         * Update a maintenance block in an authorized Resource scope
+         * @description Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
+         */
         put: operations["updateResourceMaintenanceBlock"];
         post?: never;
         delete?: never;

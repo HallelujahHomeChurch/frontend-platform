@@ -1340,6 +1340,7 @@ paths:
       tags: [Operations]
       operationId: updateResourceMaintenanceBlock
       summary: Update a maintenance block in an authorized Resource scope
+      description: Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
