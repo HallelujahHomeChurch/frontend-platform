@@ -1941,27 +1941,26 @@ components:
     ResourceInput:
       type: object
       additionalProperties: false
-      required: [key, name, kind, churchUnitId, timezone, visibility]
+      required: [key, name, kind, timezone, visibility]
       properties:
         initialBookingPolicy: { type: string, enum: [designated_vehicle], description: Create-only vehicle preset. Existing resources retain their configured policies. }
         key: { type: string }
         name: { type: string }
         description: { type: string }
         kind: { $ref: '#/components/schemas/ResourceKind' }
-        churchUnitId: { type: string, format: uuid }
+        churchUnitId: { type: string, deprecated: true, description: Legacy input accepted and ignored. }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
     Resource:
       type: object
-      required: [id, key, name, kind, churchUnitId, timezone, visibility, reservationEnabled, approvalMode, status, version]
+      required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         description: { type: string }
         kind: { $ref: '#/components/schemas/ResourceKind' }
-        churchUnitId: { type: string, format: uuid }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }

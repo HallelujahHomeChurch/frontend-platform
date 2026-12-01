@@ -1888,8 +1888,11 @@ export interface components {
             name: string;
             description?: string;
             kind: components["schemas"]["ResourceKind"];
-            /** Format: uuid */
-            churchUnitId: string;
+            /**
+             * @deprecated
+             * @description Legacy input accepted and ignored.
+             */
+            churchUnitId?: string;
             /** Format: uuid */
             locationContentId?: string;
             timezone: string;
@@ -1902,8 +1905,6 @@ export interface components {
             name: string;
             description?: string;
             kind: components["schemas"]["ResourceKind"];
-            /** Format: uuid */
-            churchUnitId: string;
             /** Format: uuid */
             locationContentId?: string;
             timezone: string;
