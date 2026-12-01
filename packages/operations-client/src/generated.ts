@@ -1899,6 +1899,12 @@ export interface components {
             visibility: components["schemas"]["Visibility"];
         };
         Resource: {
+            /**
+             * Format: uuid
+             * @deprecated
+             * @description Historical unit for legacy admin display only.
+             */
+            readonly churchUnitId?: string;
             /** @description True when this staff member can manage the resource. */
             readonly canManage?: boolean;
             /** Format: uuid */

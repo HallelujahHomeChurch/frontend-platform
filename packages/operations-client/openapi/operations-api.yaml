@@ -1956,6 +1956,7 @@ components:
       type: object
       required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
+        churchUnitId: { type: string, format: uuid, readOnly: true, deprecated: true, description: Historical unit for legacy admin display only. }
         canManage: { type: boolean, readOnly: true, description: True when this staff member can manage the resource. }
         id: { type: string, format: uuid }
         key: { type: string }
