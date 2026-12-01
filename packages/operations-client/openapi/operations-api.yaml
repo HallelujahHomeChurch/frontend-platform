@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 2c9d88bb004d2955ae4c4de2be8e582e7caf20a8
+x-hhc-public-contract-source: 8a1f46d65e26d1addc61c717350381e7c8bdd1fe
 servers:
   - url: /
     description: Direct service probe base.
@@ -1234,7 +1234,7 @@ paths:
       summary: Cancel an owned requested or approved reservation
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }, { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: Replay the original successful cancellation when the fingerprint matches. }]
       responses: { '200': { description: Cancelled reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found }, '412': { description: Version mismatch } }
   /api/admin/operations/resources/{resourceId}/reservation-settings:
     get:

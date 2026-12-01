@@ -6178,6 +6178,8 @@ export interface operations {
             query?: never;
             header: {
                 "If-Match": components["parameters"]["IfMatch"];
+                /** @description Replay the original successful cancellation when the fingerprint matches. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 reservationId: string;
