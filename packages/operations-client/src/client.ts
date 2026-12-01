@@ -21,9 +21,15 @@ export function createOperationsClient(options: {
   fetcher?: typeof fetch;
 }) {
   const fetcher = options.fetcher ?? fetch;
+  const baseUrl = absoluteBaseUrl(options.baseUrl);
+  const visitorBookingPrefix = baseUrl + '/api/operations/booking/';
   const authenticatedFetch: typeof fetch = async (input, init) => {
+    const incoming = new Request(input, init);
+    if (incoming.url.startsWith(visitorBookingPrefix)) {
+      return fetcher(new Request(withToken(incoming, null), {credentials: 'omit'}));
+    }
     const token = await options.getAccessToken();
-    const request = withToken(new Request(input, init), token);
+    const request = withToken(incoming, token);
     const response = await fetcher(request.clone());
     if (response.status !== 401 || !token) return response;
 
@@ -32,7 +38,7 @@ export function createOperationsClient(options: {
     return fetcher(withToken(request, refreshed));
   };
   const raw = createClient<paths>({
-    baseUrl: absoluteBaseUrl(options.baseUrl),
+    baseUrl,
     fetch: authenticatedFetch
   });
 

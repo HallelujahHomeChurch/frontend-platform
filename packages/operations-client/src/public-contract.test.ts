@@ -3,6 +3,27 @@ import type {components, paths} from './generated.js';
 import {createOperationsClient} from './client.js';
 
 describe('producer public contract', () => {
+  it('carries the visitor proof without account credentials or a refresh on rejection', async () => {
+    const proof = 'x'.repeat(43);
+    const client = createOperationsClient({
+      baseUrl: '/gateway',
+      getAccessToken: async () => { throw new Error('public visitor route accessed the account session'); },
+      refreshAfterUnauthorized: async () => { throw new Error('public proof attempted to refresh a session'); },
+      fetcher: async (input) => {
+        const request = new Request(input);
+        expect(new URL(request.url).search).toBe('');
+        expect(request.credentials).toBe('omit');
+        expect(request.headers.get('authorization')).toBeNull();
+        expect(request.headers.get('X-HHC-Booking-Proof')).toBe(proof);
+        return Response.json({error: 'invalid_proof'}, {status: 401});
+      },
+    });
+    const result = await client.raw.GET('/api/operations/booking/reservations', {
+      headers: {'X-HHC-Booking-Proof': proof, Authorization: 'Bearer obsolete'},
+    });
+    expect(result.response.status).toBe(401);
+  });
+
   it('sends an explicit vehicle booking policy through the authenticated resource settings route', async () => {
     const resource: components['schemas']['ReservableResource'] = {
       id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
