@@ -1948,7 +1948,7 @@ components:
         name: { type: string }
         description: { type: string }
         kind: { $ref: '#/components/schemas/ResourceKind' }
-        churchUnitId: { type: string, deprecated: true, description: Legacy input accepted and ignored. }
+        churchUnitId: { type: string, deprecated: true, description: Legacy create-only display hint for the inline meeting editor. Confers no resource rights. }
         locationContentId: { type: string, format: uuid }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
@@ -1956,7 +1956,7 @@ components:
       type: object
       required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
-        churchUnitId: { type: string, format: uuid, readOnly: true, deprecated: true, description: Historical unit for legacy admin display only. }
+        churchUnitId: { type: string, format: uuid, readOnly: true, deprecated: true, description: Previous unit or legacy create hint for admin display only. }
         canManage: { type: boolean, readOnly: true, description: True when this staff member can manage the resource. }
         id: { type: string, format: uuid }
         key: { type: string }

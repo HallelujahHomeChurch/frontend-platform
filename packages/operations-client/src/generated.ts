@@ -1890,7 +1890,7 @@ export interface components {
             kind: components["schemas"]["ResourceKind"];
             /**
              * @deprecated
-             * @description Legacy input accepted and ignored.
+             * @description Legacy create-only display hint for the inline meeting editor. Confers no resource rights.
              */
             churchUnitId?: string;
             /** Format: uuid */
@@ -1902,7 +1902,7 @@ export interface components {
             /**
              * Format: uuid
              * @deprecated
-             * @description Historical unit for legacy admin display only.
+             * @description Previous unit or legacy create hint for admin display only.
              */
             readonly churchUnitId?: string;
             /** @description True when this staff member can manage the resource. */
