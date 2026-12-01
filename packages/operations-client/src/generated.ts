@@ -2560,6 +2560,11 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             reason: string;
+            /**
+             * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+             * @enum {string}
+             */
+            recurrence?: "" | "weekly";
             /** Format: date-time */
             startsAt: string;
             /**
@@ -2574,6 +2579,11 @@ export interface components {
             /** Format: uuid */
             resourceId: string;
             reason: string;
+            /**
+             * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+             * @enum {string}
+             */
+            recurrence?: "" | "weekly";
             /** Format: date-time */
             startsAt: string;
             /** Format: date-time */

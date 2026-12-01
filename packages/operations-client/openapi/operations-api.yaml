@@ -2708,6 +2708,10 @@ components:
       properties:
         resourceId: { type: string, format: uuid }
         reason: { type: string, minLength: 1, maxLength: 1000 }
+        recurrence:
+          type: string
+          enum: ['', weekly]
+          description: Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     ResourceMaintenanceBlock:
@@ -2718,6 +2722,10 @@ components:
         id: { type: string, format: uuid }
         resourceId: { type: string, format: uuid }
         reason: { type: string }
+        recurrence:
+          type: string
+          enum: ['', weekly]
+          description: Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         status: { type: string, enum: [active, cancelled] }
