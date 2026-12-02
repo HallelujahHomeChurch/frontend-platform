@@ -1484,6 +1484,15 @@ describe('HHC UI primitives', () => {
     expect(onPageChange).toHaveBeenCalledWith(2);
   });
 
+  it('keeps dates before the borrowing window unavailable', async () => {
+    const user = userEvent.setup();
+    render(<DatePicker label="Booking day" value="2026-12-02" minValue="2026-12-02"
+      onChange={() => undefined} labels={{calendar: 'Choose day', previous: 'Previous', next: 'Next'}} />);
+    await user.click(screen.getByRole('button', {name: /Choose day/}));
+    expect(screen.getByRole('button', {name: /Tuesday, December 1, 2026/})).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', {name: /Wednesday, December 2, 2026/})).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('uses an accessible custom date picker instead of a native date input', async () => {
     const user = userEvent.setup();
     const {container} = render(

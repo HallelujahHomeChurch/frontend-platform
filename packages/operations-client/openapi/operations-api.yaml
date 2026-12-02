@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 2c23da96e8f0c2a6767071755dde3660efbde830
+x-hhc-public-contract-source: 6b6607e265a071cbae8135f726f93ca4f9eeb6a6
 servers:
   - url: /
     description: Direct service probe base.
@@ -282,7 +282,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingInput' } } } }
-      responses: { '201': { description: Meeting created, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '503': { description: Authorization unavailable } }
+      responses: { '201': { description: Meeting created, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '503': { description: Authorization unavailable }, '409': { description: Venue or record conflicts with an existing commitment, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingVenueConflict' } } } } }
   /api/admin/operations/meetings/{id}:
     get:
       tags: [Operations]
@@ -302,7 +302,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/ID' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingInput' } } } }
-      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable } }
+      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable }, '409': { description: Venue or record conflicts with an existing commitment, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingVenueConflict' } } } } }
   /api/admin/operations/meetings/{id}/{action}:
     post:
       tags: [Operations]
@@ -312,7 +312,7 @@ paths:
       x-hhc-required-permission: operations:meetings:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/ID' }, { $ref: '#/components/parameters/StatusAction' }, { $ref: '#/components/parameters/IfMatch' }]
-      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable } }
+      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable }, '409': { description: Venue or record conflicts with an existing commitment, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingVenueConflict' } } } } }
   /api/admin/operations/meetings/{id}/overrides/{date}:
     put:
       tags: [Operations]
@@ -323,7 +323,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/ID' }, { $ref: '#/components/parameters/OccurrenceDate' }, { $ref: '#/components/parameters/IfMatch' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceOverrideInput' } } } }
-      responses: { '200': { description: Meeting override, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceOverride' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable } }
+      responses: { '200': { description: Meeting override, content: { application/json: { schema: { $ref: '#/components/schemas/OccurrenceOverride' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable }, '409': { description: Venue or record conflicts with an existing commitment, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingVenueConflict' } } } } }
     delete:
       tags: [Operations]
       operationId: deleteAdminMeetingOverride
@@ -332,7 +332,7 @@ paths:
       x-hhc-required-permission: operations:meetings:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/ID' }, { $ref: '#/components/parameters/OccurrenceDate' }, { $ref: '#/components/parameters/IfMatch' }]
-      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable } }
+      responses: { '200': { description: Meeting, content: { application/json: { schema: { $ref: '#/components/schemas/Meeting' } } } }, '403': { description: Scope denied }, '412': { description: Version mismatch }, '503': { description: Authorization unavailable }, '409': { description: Venue or record conflicts with an existing commitment, content: { application/json: { schema: { $ref: '#/components/schemas/MeetingVenueConflict' } } } } }
   /api/admin/operations/meetings/{id}/collections:
     put:
       tags: [Operations]
@@ -1236,6 +1236,168 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }, { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: Replay the original successful cancellation when the fingerprint matches. }]
       responses: { '200': { description: Cancelled reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found }, '412': { description: Version mismatch } }
+  /api/admin/operations/resources/{id}/schedule:
+    get:
+      tags: [Operations]
+      operationId: getAdminResourceSchedule
+      summary: List occupied time for this venue or vehicle
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ $ref: '#/components/parameters/ID' }, { name: from, in: query, schema: { type: string, format: date-time } }, { name: to, in: query, schema: { type: string, format: date-time } }]
+      responses:
+        '200':
+          description: Scoped resource records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ResourceScheduleItem' } }
+        '403': { description: Scope denied }
+  /api/admin/operations/resources/{id}/archive-impact:
+    get:
+      tags: [Operations]
+      operationId: getAdminResourceArchiveImpact
+      summary: List future commitments before archiving
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ $ref: '#/components/parameters/ID' }]
+      responses:
+        '200':
+          description: Scoped resource records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/ArchiveImpactItem' } }
+        '403': { description: Scope denied }
+  /api/operations/booking/reservations/{id}/return:
+    post:
+      tags: [Operations]
+      operationId: returnVisitorVehicleReturn
+      summary: Submit or replay the vehicle return
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [condition], properties: { condition: { type: string, enum: [normal, issue] }, note: { type: string, maxLength: 600, description: Required for an issue. }, photoId: { type: string, pattern: '^[a-f0-9]{32}$' } } } } } }
+      responses:
+        '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/operations/booking/reservations/{id}/return-photo:
+    post:
+      tags: [Operations]
+      operationId: uploadVisitorVehiclePhoto
+      summary: Upload an optional restricted image
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, description: Maximum 8 MiB, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+      responses:
+        '200': { description: Uploaded image, content: { application/json: { schema: { type: object, required: [photoId], properties: { photoId: { type: string } } } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+    get:
+      tags: [Operations]
+      operationId: downloadVisitorVehiclePhoto
+      summary: Read the scanned return photo
+      x-hhc-visibility: public
+      security: [{ bookingProof: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Restricted image, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/operations/me/resource-reservations/{reservationId}/return:
+    post:
+      tags: [Operations]
+      operationId: returnMyVehicleReturn
+      summary: Submit or replay the vehicle return
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [condition], properties: { condition: { type: string, enum: [normal, issue] }, note: { type: string, maxLength: 600, description: Required for an issue. }, photoId: { type: string, pattern: '^[a-f0-9]{32}$' } } } } } }
+      responses:
+        '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/operations/me/resource-reservations/{reservationId}/return-photo:
+    post:
+      tags: [Operations]
+      operationId: uploadMyVehiclePhoto
+      summary: Upload an optional restricted image
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, description: Maximum 8 MiB, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+      responses:
+        '200': { description: Uploaded image, content: { application/json: { schema: { type: object, required: [photoId], properties: { photoId: { type: string } } } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+    get:
+      tags: [Operations]
+      operationId: downloadMyVehiclePhoto
+      summary: Read the scanned return photo
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Restricted image, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/admin/operations/resource-reservations/{reservationId}/resolve-return:
+    post:
+      tags: [Operations]
+      operationId: resolveAdminVehicleReturn
+      summary: Resolve a reported vehicle issue
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:approve
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/admin/operations/resource-reservations/{reservationId}/release-return:
+    post:
+      tags: [Operations]
+      operationId: releaseAdminVehicleReturn
+      summary: Release remaining occupancy after a vehicle is returned
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:approve
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
+  /api/admin/operations/resource-reservations/{reservationId}/return-photo:
+    get:
+      tags: [Operations]
+      operationId: downloadAdminVehiclePhoto
+      summary: Read the scanned return photo
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Restricted image, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '400': { description: Invalid request }
+        '404': { description: No authorized reservation or photo }
+        '409': { description: Return state changed or photo scan pending }
   /api/admin/operations/booking-rosters:
     get:
       tags: [Operations]
@@ -1320,7 +1482,7 @@ paths:
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' }, audience: { type: string, enum: [members, designated, everyone] }, nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }, designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, bookingChurchId: { type: string, description: A church UUID or an empty string to clear. Omission preserves the current value. }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' }, audience: { type: string, enum: [members, designated, everyone, church_members] }, nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }, designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } } } } } } }
       responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '400': { description: Invalid or same-state update }, '404': { description: Not found or unauthorized scope }, '412': { description: Version mismatch } }
   /api/admin/operations/resource-reservations:
     get:
@@ -1330,7 +1492,7 @@ paths:
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:reservations:read
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ name: resourceId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/ReservationStatus' } }]
+      parameters: [{ name: resourceId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/ReservationStatus' } }, { name: returnStatus, in: query, schema: { type: string, enum: [needs_attention] } }]
       responses: { '200': { description: Scope-filtered reservations, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ResourceReservation' } } } } } }
   /api/admin/operations/resource-reservations/{reservationId}:
     get:
@@ -2060,6 +2222,7 @@ components:
       additionalProperties: false
       required: [occurrenceId, meetingKey, startsAt, endsAt, status]
       properties:
+        venueName: { type: string }
         occurrenceId: { type: string }
         meetingKey: { type: string }
         startsAt: { type: string, format: date-time }
@@ -2073,6 +2236,7 @@ components:
       additionalProperties: false
       required: [key, name, timezone, schedule, durationMinutes]
       properties:
+        venueName: { type: string }
         key: { type: string }
         name: { type: string }
         description: { type: string }
@@ -2093,6 +2257,7 @@ components:
         description: { type: string }
         churchUnitId: { type: string, format: uuid }
         venueResourceId: { type: string, format: uuid }
+        additionalVenueResourceIds: { type: array, uniqueItems: true, items: { type: string, format: uuid }, description: Additional venues sharing the occurrence time. Omission preserves the existing selection. }
         timezone: { type: string }
         schedule: { $ref: '#/components/schemas/Schedule' }
         durationMinutes: { type: integer, minimum: 1, maximum: 1440 }
@@ -2107,6 +2272,7 @@ components:
         description: { type: string }
         churchUnitId: { type: string, format: uuid }
         venueResourceId: { type: string, format: uuid }
+        additionalVenueResourceIds: { type: array, uniqueItems: true, items: { type: string, format: uuid }, description: Additional venues sharing the occurrence time. Omission preserves the existing selection. }
         timezone: { type: string }
         schedule: { $ref: '#/components/schemas/Schedule' }
         durationMinutes: { type: integer, minimum: 1, maximum: 1440 }
@@ -2126,6 +2292,7 @@ components:
         meetingKey: { type: string }
         churchUnitId: { type: string, format: uuid }
         venueResourceId: { type: string, format: uuid }
+        additionalVenueResourceIds: { type: array, uniqueItems: true, items: { type: string, format: uuid }, description: Additional venues sharing the occurrence time. Omission preserves the existing selection. }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         status: { type: string, enum: [scheduled, cancelled] }
@@ -2175,6 +2342,7 @@ components:
         startsAt: { type: string, format: date-time }
         durationMinutes: { type: integer, minimum: 1, maximum: 1440 }
         venueResourceId: { type: string, format: uuid }
+        additionalVenueResourceIds: { type: array, uniqueItems: true, items: { type: string, format: uuid }, description: Additional venues sharing the occurrence time. Omission preserves the existing selection. }
         reason: { type: string, maxLength: 500 }
     OccurrenceOverride:
       type: object
@@ -2186,6 +2354,7 @@ components:
         startsAt: { type: string, format: date-time }
         durationMinutes: { type: integer, minimum: 1, maximum: 1440 }
         venueResourceId: { type: string, format: uuid }
+        additionalVenueResourceIds: { type: array, uniqueItems: true, items: { type: string, format: uuid }, description: Additional venues sharing the occurrence time. Omission preserves the existing selection. }
         reason: { type: string, maxLength: 500 }
         version: { type: integer, minimum: 1 }
     CollectionBindingInput:
@@ -2730,7 +2899,7 @@ components:
       additionalProperties: false
       required: [id, key, name, timezone, kind, approvalMode]
       properties:
-        audience: { type: string, enum: [members, designated, everyone] }
+        audience: { type: string, enum: [members, designated, everyone, church_members] }
         requiresEmailVerification: { type: boolean }
         id: { type: string, format: uuid }
         key: { type: string }
@@ -2760,11 +2929,51 @@ components:
         purpose: { type: string, minLength: 1, maxLength: 600 }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
+    MeetingVenueConflict:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, enum: [conflict] }
+        resourceId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    ResourceScheduleItem:
+      type: object
+      required: [kind, startsAt, endsAt, recurring]
+      properties:
+        kind: { type: string, enum: [meeting, reservation, maintenance] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        sourceId: { type: string, format: uuid }
+        occurrenceDate: { type: string, format: date }
+        recurring: { type: boolean }
+    ArchiveImpactItem:
+      type: object
+      required: [kind, status]
+      properties:
+        kind: { type: string, enum: [meeting, reservation] }
+        status: { type: string, enum: [scheduled, requested, approved] }
+        sourceId: { type: string, format: uuid }
+    VehicleReturn:
+      type: object
+      additionalProperties: false
+      required: [condition, returnedAt]
+      properties:
+        condition: { type: string, enum: [normal, issue] }
+        note: { type: string, maxLength: 600 }
+        photoId: { type: string, pattern: '^[a-f0-9]{32}$' }
+        returnedAt: { type: string, format: date-time }
+        resolvedAt: { type: string, format: date-time }
+        releasedAt: { type: string, format: date-time }
+        originalEndsAt: { type: string, format: date-time }
     ResourceReservation:
       type: object
       additionalProperties: false
       required: [id, resourceId, requesterUserId, purpose, startsAt, endsAt, status, createdAt, updatedAt, version]
       properties:
+        resourceName: { type: string }
+        resourceKind: { type: string, enum: [venue, vehicle] }
+        vehicleReturn: { $ref: '#/components/schemas/VehicleReturn' }
         canReview: { type: boolean, readOnly: true, description: True when this staff member can review this reservation. }
         pendingReschedule: { $ref: '#/components/schemas/BusyInterval' }
         hasConflict: { type: boolean }
@@ -2786,11 +2995,13 @@ components:
       additionalProperties: false
       required: [resourceId, enabled, approvalMode, version]
       properties:
+        bookingChurchId: { type: [string, 'null'], format: uuid }
+        churchOptions: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
         candidates: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
         bookingRosterIds: { type: array, items: { type: string, format: uuid } }
         bookingRosters: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
         designatedMembers: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
-        audience: { type: string, enum: [members, designated, everyone] }
+        audience: { type: string, enum: [members, designated, everyone, church_members] }
         nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }
         designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
         resourceId: { type: string, format: uuid }
