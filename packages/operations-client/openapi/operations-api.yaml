@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 6b6607e265a071cbae8135f726f93ca4f9eeb6a6
+x-hhc-public-contract-source: b8cb27a6262d47c17757e2160f7f1b615b5ace8f
 servers:
   - url: /
     description: Direct service probe base.
@@ -1388,7 +1388,7 @@ paths:
     get:
       tags: [Operations]
       operationId: downloadAdminVehiclePhoto
-      summary: Read the scanned return photo
+      summary: Read the scanned return photo with approval rights for this resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:reservations:read
       security: [{ gatewayPrincipal: [] }]
@@ -2930,6 +2930,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     MeetingVenueConflict:
+      description: Resource and interval are included on admin routes only when the caller can read the conflicting source.
       type: object
       required: [error]
       properties:

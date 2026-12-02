@@ -1389,7 +1389,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the scanned return photo */
+        /** Read the scanned return photo with approval rights for this resource */
         get: operations["downloadAdminVehiclePhoto"];
         put?: never;
         post?: never;
@@ -2768,6 +2768,7 @@ export interface components {
              */
             endsAt: string;
         };
+        /** @description Resource and interval are included on admin routes only when the caller can read the conflicting source. */
         MeetingVenueConflict: {
             /** @enum {string} */
             error: "conflict";
