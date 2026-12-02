@@ -1244,6 +1244,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/booking-rosters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shared rosters and active designated resources */
+        get: operations["listBookingRosters"];
+        put?: never;
+        /** Create a shared booking roster and link eligible resources atomically */
+        post: operations["createBookingRoster"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-rosters/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find active church members by name or exact member ID */
+        get: operations["listBookingRosterCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-rosters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read roster members and linked resources */
+        get: operations["getBookingRoster"];
+        /** Replace roster members and optionally replace resource links atomically */
+        put: operations["updateBookingRoster"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/resources/{resourceId}/reservation-settings": {
         parameters: {
             query?: never;
@@ -2580,6 +2633,8 @@ export interface components {
         };
         ReservationSettings: {
             candidates?: components["schemas"]["BookingMemberOption"][];
+            bookingRosterIds?: string[];
+            bookingRosters?: components["schemas"]["BookingRosterReference"][];
             designatedMembers?: components["schemas"]["BookingMemberOption"][];
             /** @enum {string} */
             audience?: "members" | "designated" | "everyone";
@@ -2679,6 +2734,40 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
             expectedApprovalMode: components["schemas"]["ApprovalMode"];
+        };
+        BookingRosterReference: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        BookingRosterSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+            memberCount: number;
+        };
+        BookingRoster: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+            memberCount: number;
+            memberIds: string[];
+            members: components["schemas"]["BookingMemberOption"][];
+            resourceIds: string[];
+            resources: components["schemas"]["BookingRosterReference"][];
+        };
+        BookingRosterInput: {
+            name: string;
+            memberIds: string[];
+            resourceIds?: string[];
+        };
+        BookingRosterDirectory: {
+            items: components["schemas"]["BookingRosterSummary"][];
+            resources: components["schemas"]["BookingRosterReference"][];
         };
         BookingMemberOption: {
             /** Format: uuid */
@@ -6253,6 +6342,210 @@ export interface operations {
                 content?: never;
             };
             /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBookingRosters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRosterDirectory"];
+                };
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createBookingRoster: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRosterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Idempotency key reused with a different request */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBookingRosterCandidates: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BookingMemberOption"][];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBookingRoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateBookingRoster: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRosterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster not found */
             404: {
                 headers: {
                     [name: string]: unknown;

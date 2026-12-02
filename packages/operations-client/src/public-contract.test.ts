@@ -75,3 +75,26 @@ describe('producer public contract', () => {
     expect(collections(result.data![0])).toEqual(['collection']);
   });
 });
+
+it('saves one shared roster for several resources with a version precondition', async () => {
+  const resourceIds = ['van-one', 'van-two', 'van-three'];
+  const memberIds = ['driver'];
+  const body = {name: 'Drivers', memberIds, resourceIds};
+  const client = createOperationsClient({
+    baseUrl: '', getAccessToken: async () => 'admin-token', refreshAfterUnauthorized: async () => null,
+    fetcher: async input => {
+      const request = new Request(input);
+      expect(request.method).toBe('PUT');
+      expect(new URL(request.url).pathname).toBe('/api/admin/operations/booking-rosters/drivers');
+      expect(request.headers.get('If-Match')).toBe('"2"');
+      expect(request.headers.get('Authorization')).toBe('Bearer admin-token');
+      expect(await request.json()).toEqual(body);
+      return Response.json({...body, id: 'drivers', version: 3, memberCount: 1, members: [], resources: []});
+    },
+  });
+  const result = await client.raw.PUT('/api/admin/operations/booking-rosters/{id}', {
+    params: {path: {id: 'drivers'}, header: {'If-Match': '"2"'}}, body,
+  });
+  expect(result.data?.resourceIds).toEqual(resourceIds);
+  expect(result.data?.memberIds).toEqual(memberIds);
+});

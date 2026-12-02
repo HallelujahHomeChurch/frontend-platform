@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 8a1f46d65e26d1addc61c717350381e7c8bdd1fe
+x-hhc-public-contract-source: 2c23da96e8f0c2a6767071755dde3660efbde830
 servers:
   - url: /
     description: Direct service probe base.
@@ -1236,6 +1236,72 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }, { name: Idempotency-Key, in: header, required: false, schema: { type: string }, description: Replay the original successful cancellation when the fingerprint matches. }]
       responses: { '200': { description: Cancelled reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found }, '412': { description: Version mismatch } }
+  /api/admin/operations/booking-rosters:
+    get:
+      tags: [Operations]
+      operationId: listBookingRosters
+      summary: List shared rosters and active designated resources
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      responses:
+        '200': { description: Successful response, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRosterDirectory' } } } }
+        '403': { description: Global resource write permission required }
+    post:
+      tags: [Operations]
+      operationId: createBookingRoster
+      summary: Create a shared booking roster and link eligible resources atomically
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRosterInput' } } } }
+      responses:
+        '201': { description: Successful response, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRoster' } } } }
+        '403': { description: Global resource write permission required }
+        '400': { description: Invalid input }
+        '409': { description: Idempotency key reused with a different request }
+  /api/admin/operations/booking-rosters/candidates:
+    get:
+      tags: [Operations]
+      operationId: listBookingRosterCandidates
+      summary: Find active church members by name or exact member ID
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }]
+      responses:
+        '200': { description: Successful response, content: { application/json: { schema: { type: object, additionalProperties: false, required: [items], properties: { items: { type: array, items: { $ref: '#/components/schemas/BookingMemberOption' } } } } } } }
+        '403': { description: Global resource write permission required }
+        '400': { description: Invalid input }
+  /api/admin/operations/booking-rosters/{id}:
+    get:
+      tags: [Operations]
+      operationId: getBookingRoster
+      summary: Read roster members and linked resources
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Successful response, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRoster' } } } }
+        '403': { description: Global resource write permission required }
+        '404': { description: Roster not found }
+    put:
+      tags: [Operations]
+      operationId: updateBookingRoster
+      summary: Replace roster members and optionally replace resource links atomically
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRosterInput' } } } }
+      responses:
+        '200': { description: Successful response, content: { application/json: { schema: { $ref: '#/components/schemas/BookingRoster' } } } }
+        '403': { description: Global resource write permission required }
+        '400': { description: Invalid input }
+        '404': { description: Roster not found }
+        '412': { description: Version mismatch }
   /api/admin/operations/resources/{resourceId}/reservation-settings:
     get:
       tags: [Operations]
@@ -2721,6 +2787,8 @@ components:
       required: [resourceId, enabled, approvalMode, version]
       properties:
         candidates: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
+        bookingRosterIds: { type: array, items: { type: string, format: uuid } }
+        bookingRosters: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
         designatedMembers: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
         audience: { type: string, enum: [members, designated, everyone] }
         nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }
@@ -2807,6 +2875,50 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
+    BookingRosterReference:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    BookingRosterSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, version, memberCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        version: { type: integer, format: int64, minimum: 1 }
+        memberCount: { type: integer, minimum: 0 }
+    BookingRoster:
+      type: object
+      additionalProperties: false
+      required: [id, name, version, memberCount, memberIds, members, resourceIds, resources]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        version: { type: integer, format: int64, minimum: 1 }
+        memberCount: { type: integer, minimum: 0 }
+        memberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
+        members: { type: array, items: { $ref: '#/components/schemas/BookingMemberOption' } }
+        resourceIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
+        resources: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
+    BookingRosterInput:
+      type: object
+      additionalProperties: false
+      required: [name, memberIds]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        memberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
+        resourceIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } }
+    BookingRosterDirectory:
+      type: object
+      additionalProperties: false
+      required: [items, resources]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/BookingRosterSummary' } }
+        resources: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
     BookingMemberOption:
       type: object
       additionalProperties: false
