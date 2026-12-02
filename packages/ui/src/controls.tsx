@@ -359,6 +359,7 @@ export function ExpandableSearchField({label, submitLabel, clearLabel, closeLabe
 }
 
 export interface DatePickerProps {
+  minValue?: string;
   label: string;
   value?: string | null;
   onChange: (value: string | null) => void;
@@ -367,11 +368,12 @@ export interface DatePickerProps {
   isRequired?: boolean;
 }
 
-export function DatePicker({label, value, onChange, labels, ...props}: DatePickerProps) {
+export function DatePicker({label, value, minValue, onChange, labels, ...props}: DatePickerProps) {
   return (
     <AriaDatePicker
       {...props}
       className="hhc-date-picker"
+      minValue={minValue ? parseDate(minValue) : undefined}
       value={value ? parseDate(value) : null}
       onChange={(date) => onChange(date?.toString() ?? null)}
     >

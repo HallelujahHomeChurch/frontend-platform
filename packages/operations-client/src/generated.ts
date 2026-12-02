@@ -1244,6 +1244,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/resources/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List occupied time for this venue or vehicle */
+        get: operations["getAdminResourceSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resources/{id}/archive-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List future commitments before archiving */
+        get: operations["getAdminResourceArchiveImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/reservations/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit or replay the vehicle return */
+        post: operations["returnVisitorVehicleReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/booking/reservations/{id}/return-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the scanned return photo */
+        get: operations["downloadVisitorVehiclePhoto"];
+        put?: never;
+        /** Upload an optional restricted image */
+        post: operations["uploadVisitorVehiclePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/resource-reservations/{reservationId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit or replay the vehicle return */
+        post: operations["returnMyVehicleReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/resource-reservations/{reservationId}/return-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the scanned return photo */
+        get: operations["downloadMyVehiclePhoto"];
+        put?: never;
+        /** Upload an optional restricted image */
+        post: operations["uploadMyVehiclePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-reservations/{reservationId}/resolve-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a reported vehicle issue */
+        post: operations["resolveAdminVehicleReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-reservations/{reservationId}/release-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release remaining occupancy after a vehicle is returned */
+        post: operations["releaseAdminVehicleReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-reservations/{reservationId}/return-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the scanned return photo with approval rights for this resource */
+        get: operations["downloadAdminVehiclePhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-rosters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shared rosters and active designated resources */
+        get: operations["listBookingRosters"];
+        put?: never;
+        /** Create a shared booking roster and link eligible resources atomically */
+        post: operations["createBookingRoster"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-rosters/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find active church members by name or exact member ID */
+        get: operations["listBookingRosterCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-rosters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read roster members and linked resources */
+        get: operations["getBookingRoster"];
+        /** Replace roster members and optionally replace resource links atomically */
+        put: operations["updateBookingRoster"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/resources/{resourceId}/reservation-settings": {
         parameters: {
             query?: never;
@@ -1936,6 +2144,7 @@ export interface components {
             startsAt?: string;
         };
         PublicOccurrence: {
+            venueName?: string;
             occurrenceId: string;
             meetingKey: string;
             /** Format: date-time */
@@ -1947,6 +2156,7 @@ export interface components {
         };
         PublicOccurrenceList: components["schemas"]["PublicOccurrence"][];
         PublicMeeting: {
+            venueName?: string;
             key: string;
             name: string;
             description?: string;
@@ -1964,6 +2174,8 @@ export interface components {
             churchUnitId: string;
             /** Format: uuid */
             venueResourceId: string;
+            /** @description Additional venues sharing the occurrence time. Omission preserves the existing selection. */
+            additionalVenueResourceIds?: string[];
             timezone: string;
             schedule: components["schemas"]["Schedule"];
             durationMinutes: number;
@@ -1979,6 +2191,8 @@ export interface components {
             churchUnitId: string;
             /** Format: uuid */
             venueResourceId: string;
+            /** @description Additional venues sharing the occurrence time. Omission preserves the existing selection. */
+            additionalVenueResourceIds?: string[];
             timezone: string;
             schedule: components["schemas"]["Schedule"];
             durationMinutes: number;
@@ -2000,6 +2214,8 @@ export interface components {
             churchUnitId: string;
             /** Format: uuid */
             venueResourceId: string;
+            /** @description Additional venues sharing the occurrence time. Omission preserves the existing selection. */
+            additionalVenueResourceIds?: string[];
             /** Format: date-time */
             startsAt: string;
             /** Format: date-time */
@@ -2033,6 +2249,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: uuid */
             venueResourceId?: string;
+            /** @description Additional venues sharing the occurrence time. Omission preserves the existing selection. */
+            additionalVenueResourceIds?: string[];
             reason?: string;
         };
         OccurrenceOverride: {
@@ -2046,6 +2264,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: uuid */
             venueResourceId?: string;
+            /** @description Additional venues sharing the occurrence time. Omission preserves the existing selection. */
+            additionalVenueResourceIds?: string[];
             reason?: string;
             version: number;
         };
@@ -2516,7 +2736,7 @@ export interface components {
         ApprovalMode: "manual" | "automatic";
         ReservableResource: {
             /** @enum {string} */
-            audience?: "members" | "designated" | "everyone";
+            audience?: "members" | "designated" | "everyone" | "church_members";
             requiresEmailVerification?: boolean;
             /** Format: uuid */
             id: string;
@@ -2548,7 +2768,57 @@ export interface components {
              */
             endsAt: string;
         };
+        /** @description Resource and interval are included on admin routes only when the caller can read the conflicting source. */
+        MeetingVenueConflict: {
+            /** @enum {string} */
+            error: "conflict";
+            /** Format: uuid */
+            resourceId?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+        };
+        ResourceScheduleItem: {
+            /** @enum {string} */
+            kind: "meeting" | "reservation" | "maintenance";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: uuid */
+            sourceId?: string;
+            /** Format: date */
+            occurrenceDate?: string;
+            recurring: boolean;
+        };
+        ArchiveImpactItem: {
+            /** @enum {string} */
+            kind: "meeting" | "reservation";
+            /** @enum {string} */
+            status: "scheduled" | "requested" | "approved";
+            /** Format: uuid */
+            sourceId?: string;
+        };
+        VehicleReturn: {
+            /** @enum {string} */
+            condition: "normal" | "issue";
+            note?: string;
+            photoId?: string;
+            /** Format: date-time */
+            returnedAt: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            /** Format: date-time */
+            releasedAt?: string;
+            /** Format: date-time */
+            originalEndsAt?: string;
+        };
         ResourceReservation: {
+            resourceName?: string;
+            /** @enum {string} */
+            resourceKind?: "venue" | "vehicle";
+            vehicleReturn?: components["schemas"]["VehicleReturn"];
             /** @description True when this staff member can review this reservation. */
             readonly canReview?: boolean;
             pendingReschedule?: components["schemas"]["BusyInterval"];
@@ -2579,10 +2849,15 @@ export interface components {
             version: number;
         };
         ReservationSettings: {
+            /** Format: uuid */
+            bookingChurchId?: string | null;
+            churchOptions?: components["schemas"]["BookingRosterReference"][];
             candidates?: components["schemas"]["BookingMemberOption"][];
+            bookingRosterIds?: string[];
+            bookingRosters?: components["schemas"]["BookingRosterReference"][];
             designatedMembers?: components["schemas"]["BookingMemberOption"][];
             /** @enum {string} */
-            audience?: "members" | "designated" | "everyone";
+            audience?: "members" | "designated" | "everyone" | "church_members";
             nonmemberLimit?: number;
             designatedMemberIds?: string[];
             /** Format: uuid */
@@ -2679,6 +2954,40 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
             expectedApprovalMode: components["schemas"]["ApprovalMode"];
+        };
+        BookingRosterReference: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        BookingRosterSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+            memberCount: number;
+        };
+        BookingRoster: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+            memberCount: number;
+            memberIds: string[];
+            members: components["schemas"]["BookingMemberOption"][];
+            resourceIds: string[];
+            resources: components["schemas"]["BookingRosterReference"][];
+        };
+        BookingRosterInput: {
+            name: string;
+            memberIds: string[];
+            resourceIds?: string[];
+        };
+        BookingRosterDirectory: {
+            items: components["schemas"]["BookingRosterSummary"][];
+            resources: components["schemas"]["BookingRosterReference"][];
         };
         BookingMemberOption: {
             /** Format: uuid */
@@ -3673,6 +3982,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Venue or record conflicts with an existing commitment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingVenueConflict"];
+                };
+            };
             /** @description Authorization unavailable */
             503: {
                 headers: {
@@ -3758,6 +4076,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Venue or record conflicts with an existing commitment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingVenueConflict"];
+                };
+            };
             /** @description Version mismatch */
             412: {
                 headers: {
@@ -3803,6 +4130,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Venue or record conflicts with an existing commitment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingVenueConflict"];
+                };
             };
             /** @description Version mismatch */
             412: {
@@ -3854,6 +4190,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Venue or record conflicts with an existing commitment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingVenueConflict"];
+                };
+            };
             /** @description Version mismatch */
             412: {
                 headers: {
@@ -3899,6 +4244,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Venue or record conflicts with an existing commitment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingVenueConflict"];
+                };
             };
             /** @description Version mismatch */
             412: {
@@ -6268,6 +6622,706 @@ export interface operations {
             };
         };
     };
+    getAdminResourceSchedule: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped resource records */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ResourceScheduleItem"][];
+                    };
+                };
+            };
+            /** @description Scope denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminResourceArchiveImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped resource records */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ArchiveImpactItem"][];
+                    };
+                };
+            };
+            /** @description Scope denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    returnVisitorVehicleReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    condition: "normal" | "issue";
+                    /** @description Required for an issue. */
+                    note?: string;
+                    photoId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadVisitorVehiclePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restricted image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadVisitorVehiclePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Maximum 8 MiB */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Uploaded image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        photoId: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    returnMyVehicleReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    condition: "normal" | "issue";
+                    /** @description Required for an issue. */
+                    note?: string;
+                    photoId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadMyVehiclePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restricted image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadMyVehiclePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Maximum 8 MiB */
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Uploaded image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        photoId: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolveAdminVehicleReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    releaseAdminVehicleReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadAdminVehiclePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restricted image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No authorized reservation or photo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return state changed or photo scan pending */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBookingRosters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRosterDirectory"];
+                };
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createBookingRoster: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRosterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Idempotency key reused with a different request */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBookingRosterCandidates: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["BookingMemberOption"][];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBookingRoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateBookingRoster: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingRosterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRoster"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Global resource write permission required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getResourceReservationSettings: {
         parameters: {
             query?: {
@@ -6314,9 +7368,11 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled: boolean;
+                    /** @description A church UUID or an empty string to clear. Omission preserves the current value. */
+                    bookingChurchId?: string;
                     approvalMode?: components["schemas"]["ApprovalMode"];
                     /** @enum {string} */
-                    audience?: "members" | "designated" | "everyone";
+                    audience?: "members" | "designated" | "everyone" | "church_members";
                     nonmemberLimit?: number;
                     designatedMemberIds?: string[];
                 };
@@ -6360,6 +7416,7 @@ export interface operations {
             query?: {
                 resourceId?: string;
                 status?: components["schemas"]["ReservationStatus"];
+                returnStatus?: "needs_attention";
             };
             header?: never;
             path?: never;
