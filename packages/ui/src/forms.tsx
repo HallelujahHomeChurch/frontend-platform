@@ -1,4 +1,4 @@
-import {Trash2, Upload} from 'lucide-react';
+import {ChevronDown, Trash2, Upload} from 'lucide-react';
 import {useEffect, useRef, useState, type ComponentProps} from 'react';
 import {
   Button as AriaButton,
@@ -126,7 +126,7 @@ export function SearchableSelect({
     >
       <span className="hhc-field__label">{label}</span>
       <AriaButton ref={triggerRef} className="hhc-searchable-select__trigger" aria-label={`${label}: ${displayValue}`}>
-        <span>{displayValue}</span><span aria-hidden="true">⌄</span>
+        <span>{displayValue}</span><ChevronDown className="hhc-select__chevron" aria-hidden="true" />
       </AriaButton>
       <Popover ref={popoverRef} className="hhc-popover hhc-searchable-select__popover">
         <div className="hhc-searchable-select__search">
