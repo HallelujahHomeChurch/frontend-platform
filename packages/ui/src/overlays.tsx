@@ -32,6 +32,7 @@ export interface MenuProps {
   onAction: (id: string) => void;
   trigger?: ReactElement;
   header?: ReactNode;
+  popoverClassName?: string;
   focusTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
@@ -67,7 +68,7 @@ function menuSelection(items: MenuItem[]) {
   };
 }
 
-export function Menu({label, items, onAction, trigger, header, focusTriggerRef}: MenuProps) {
+export function Menu({label, items, onAction, trigger, header, popoverClassName, focusTriggerRef}: MenuProps) {
   const popoverRef = useRef<HTMLElement>(null);
   const pointerStartedOutsideRef = useRef(false);
   const triggerContainerRef = useRef<HTMLSpanElement>(null);
@@ -110,7 +111,7 @@ export function Menu({label, items, onAction, trigger, header, focusTriggerRef}:
       {trigger ?? <AriaButton className="hhc-menu__trigger">{label}</AriaButton>}
       <Popover
         ref={popoverRef}
-        className="hhc-popover hhc-menu__popover"
+        className={['hhc-popover', 'hhc-menu__popover', popoverClassName].filter(Boolean).join(' ')}
         placement="bottom end"
         isNonModal
       >
@@ -311,6 +312,7 @@ export function AccountMenu({user, links, labels, manageAccountHref, onSignOut}:
       <Menu
         label={labels.menu}
         items={actions}
+        popoverClassName="hhc-account-menu__popover"
         header={
           <div className="hhc-account-menu__identity">
             <span className="hhc-account-menu__identity-text" title={user.name || user.email}>{user.name || user.email}</span>

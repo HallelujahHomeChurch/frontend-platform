@@ -807,6 +807,37 @@ describe('HHC UI primitives', () => {
     expect(styles).toMatch(/\.hhc-select\[data-open\][^{]*\.hhc-select__chevron[^}]*transform:\s*rotate\(180deg\)/s);
   });
 
+  it('uses the shared rotating chevron and popover contract for SearchableSelect', async () => {
+    const user = userEvent.setup();
+    render(
+      <SearchableSelect
+        label="Member"
+        placeholder="Choose a member"
+        inputValue=""
+        items={[{id: 'user:ada', label: 'Ada'}]}
+        emptyText="No results"
+        loadingText="Loading"
+        onInputChange={() => undefined}
+        onSelectionChange={() => undefined}
+      />
+    );
+
+    const trigger = screen.getByRole('button', {name: /Member/});
+    const select = trigger.closest('.hhc-searchable-select');
+    expect(trigger.querySelector('svg')).toHaveClass('hhc-select__chevron');
+    expect(select).not.toHaveAttribute('data-open');
+
+    await user.click(trigger);
+    expect(select).toHaveAttribute('data-open');
+    expect(screen.getByRole('listbox').closest('.hhc-searchable-select__popover')).toBeInTheDocument();
+
+    const styles = readFileSync('src/styles.css', 'utf8');
+    expect(styles).toMatch(/\.hhc-searchable-select\[data-open\][^{]*\.hhc-select__chevron[^}]*transform:\s*rotate\(180deg\)/s);
+    expect(styles).toMatch(/\.hhc-searchable-select__popover[^}]*min-width:\s*max\(var\(--trigger-width, 0px\), 180px\)/s);
+    expect(styles).toMatch(/\.hhc-searchable-select__popover\[data-entering\][^}]*opacity:\s*0[^}]*transform:\s*translateY\(-4px\)/s);
+    expect(styles).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*\.hhc-searchable-select__popover[^}]*transition:\s*none/s);
+  });
+
   it('dismisses selects with Escape and outside interaction', async () => {
     const user = userEvent.setup();
     render(
@@ -1206,9 +1237,11 @@ describe('HHC UI primitives', () => {
     expect(screen.getByText('A display name that is long enough to truncate')).toHaveClass('hhc-account-menu__identity-text');
     expect(screen.getByText('an-accessible-address-that-is-long-enough-to-truncate@example.com')).toHaveClass('hhc-account-menu__identity-text');
     expect(screen.queryByText('Legacy greeting')).not.toBeInTheDocument();
+    expect(screen.getByRole('menu', {name: 'Account menu'}).closest('.hhc-account-menu__popover')).toBeInTheDocument();
 
     const styles = readFileSync('src/styles.css', 'utf8');
-    expect(styles).toMatch(/\.hhc-account-menu \.hhc-menu__popover[^}]*width:\s*240px/s);
+    expect(styles).toMatch(/\.hhc-account-menu__popover[^}]*width:\s*264px/s);
+    expect(styles).toMatch(/\.hhc-account-menu__popover \.hhc-menu__header[^}]*background:\s*var\(--hhc-surface-well\)/s);
     expect(styles).toMatch(/\.hhc-account-menu__identity[^}]*text-align:\s*left/s);
     expect(styles).toMatch(/\.hhc-account-menu__identity-text[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s);
   });
