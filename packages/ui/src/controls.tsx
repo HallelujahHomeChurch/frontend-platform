@@ -427,6 +427,62 @@ export function Tabs({label, items, onSelectionChange, ...props}: TabsProps) {
   );
 }
 
+export interface FilterChipItem {
+  id: string;
+  label: string;
+  isDisabled?: boolean;
+}
+
+export interface FilterChipGroupProps {
+  label: string;
+  items: FilterChipItem[];
+  selectedKey: string;
+  onSelectionChange: (key: string) => void;
+  className?: string;
+}
+
+export function FilterChipGroup({label, items, selectedKey, onSelectionChange, className}: FilterChipGroupProps) {
+  return (
+    <div
+      role="toolbar"
+      aria-label={label}
+      className={['hhc-filter-chips', className].filter(Boolean).join(' ')}
+      onKeyDown={(event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+        const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        if (currentIndex < 0 || buttons.length === 0) return;
+        event.preventDefault();
+        const nextIndex = event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? buttons.length - 1
+            : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[nextIndex]?.focus();
+      }}
+    >
+      {items.map((item) => {
+        const selected = item.id === selectedKey;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            disabled={item.isDisabled}
+            aria-pressed={selected}
+            data-selected={selected || undefined}
+            className="hhc-filter-chip"
+            onClick={() => {
+              if (!selected) onSelectionChange(item.id);
+            }}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export interface OTPProps extends Omit<OTPInputProps, 'render' | 'children'> {
   label: string;
 }
