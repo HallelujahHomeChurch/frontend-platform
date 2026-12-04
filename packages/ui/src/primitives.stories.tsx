@@ -13,7 +13,13 @@ import {
   ExpandableSearchField,
   Field,
   FileUploadField,
+  FilterChipGroup,
   IconButton,
+  MediaActionPill,
+  MediaCard,
+  MediaChannelBar,
+  MediaDescriptionCard,
+  MediaTeaserCard,
   Modal,
   OTP,
   Pagination,
@@ -27,6 +33,7 @@ import {
   useToast
 } from './index';
 import './styles.css';
+import './player/player.css';
 
 const meta = {
   title: 'HHC/Primitives',
@@ -242,3 +249,57 @@ function AdminControlsExample({theme = 'light'}: {theme?: 'light' | 'dark'}) {
 
 export const AdminControlsLight: Story = {render: () => <AdminControlsExample />};
 export const AdminControlsDark: Story = {render: () => <AdminControlsExample theme="dark" />};
+
+function MediaWatchExample() {
+  const [filter, setFilter] = useState('all');
+  return (
+    <div style={{display: 'grid', gap: 20, width: 720, padding: 24, background: 'var(--hhc-canvas)', color: 'var(--hhc-text)'}}>
+      <FilterChipGroup
+        label="影片分類"
+        selectedKey={filter}
+        onSelectionChange={setFilter}
+        items={[{id: 'all', label: '全部'}, {id: 'live', label: '直播'}, {id: 'vod', label: '錄影'}]}
+      />
+      <MediaChannelBar
+        channelName="哈利路亞家教會"
+        channelAvatar={<span>HHC</span>}
+        actions={
+          <>
+            <MediaActionPill pressed>48</MediaActionPill>
+            <MediaActionPill>分享</MediaActionPill>
+          </>
+        }
+      />
+      <MediaDescriptionCard
+        metadata={<span>312 次觀看 · 5 天前</span>}
+        description="希伯來書 11:1–6 · 信心是所望之事的實底，是未見之事的確據。"
+        moreLabel="顯示更多"
+        lessLabel="收合"
+      />
+      <MediaTeaserCard title="留言" count={12} previewText="新增留言…" isPlaceholder onClick={() => undefined} />
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16}}>
+        <MediaCard
+          variant="grid"
+          thumbnail={<div style={{width: '100%', height: '100%', background: '#372d2b'}} />}
+          badge="● 直播中"
+          badgeTone="live"
+          channelAvatar={<span>HHC</span>}
+          channelName="哈利路亞家教會"
+          title="主日聚會｜在愛中建造合一的家"
+          meta="128 人正在觀看 · 開始於 10:00"
+        />
+        <MediaCard
+          variant="grid"
+          thumbnail={<div style={{width: '100%', height: '100%', background: '#56423f'}} />}
+          duration="1:24:15"
+          channelAvatar={<span>HHC</span>}
+          channelName="哈利路亞家教會"
+          title="主日聚會｜信心的腳步與應許"
+          meta="312 次觀看 · 5 天前"
+        />
+      </div>
+    </div>
+  );
+}
+
+export const MediaWatchPrimitivesShowcase: Story = {render: () => <MediaWatchExample />};

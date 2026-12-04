@@ -47,6 +47,7 @@ overrides:
   brace-expansion@2.1.4: 2.1.7
   brace-expansion@5.0.9: 5.0.12
   source-map-js@1.2.1: 1.2.2
+  ws@8.21.1: 8.23.0
 
 importers:
 
@@ -2078,8 +2079,8 @@ packages:
     engines: {node: '>=20.11'}
     hasBin: true
 
-  ws@8.21.1:
-    resolution: {integrity: sha512-+0NTnW77fFN/DjQi6k/Sq/Yvk4Sgajw7urW8V+asjXnRgDs9gyGkdb7EzgfhA4goXsRIZKE28fzIXBHEzhuiWw==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -3574,7 +3575,7 @@ snapshots:
       recast: 0.23.12
       semver: 7.8.5
       use-sync-external-store: 1.6.0(react@19.2.7)
-      ws: 8.21.1
+      ws: 8.23.0
     optionalDependencies:
       '@types/react': 19.2.17
     transitivePeerDependencies:
@@ -3706,7 +3707,7 @@ snapshots:
 
   why-is-node-running@3.2.1: {}
 
-  ws@8.21.1: {}
+  ws@8.23.0: {}
 
   wsl-utils@0.1.0:
     dependencies:
