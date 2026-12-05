@@ -24,6 +24,7 @@ import {
   Modal,
   Pagination,
   PaginationBar,
+  ProductAccountMenu,
   SearchableSelect,
   Select,
   Skeleton,
@@ -864,6 +865,41 @@ describe('HHC UI primitives', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it.each([false, true])('orders product destinations and sign-out with admin link %s', async (withAdmin) => {
+    const user = userEvent.setup();
+    const onSignOut = vi.fn();
+    const destinations = {
+      admin: withAdmin ? {label: 'Admin', href: 'https://admin.example.com/'} : undefined,
+      booking: {label: 'Booking', href: 'https://booking.example.com/'},
+      account: {label: 'Account', href: 'https://account.example.com/profile'},
+      website: {label: 'Website', href: '/en'}
+    };
+    render(
+      <ProductAccountMenu
+        user={{name: 'Ada', email: 'ada@example.com'}}
+        labels={{menu: 'Account menu', greeting: 'Hi Ada', signOut: 'Sign out'}}
+        destinations={destinations}
+        onSignOut={onSignOut}
+      />
+    );
+
+    const trigger = screen.getByRole('button', {name: 'Account menu'});
+    await user.tab();
+    await user.keyboard('{Enter}');
+    const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
+    expect(items.map(item => item.textContent)).toEqual([
+      'Website', 'Account', 'Booking', ...(withAdmin ? ['Admin'] : []), 'Sign out'
+    ]);
+    expect(items.map(item => item.getAttribute('href'))).toEqual([
+      '/en', 'https://account.example.com/profile', 'https://booking.example.com/',
+      ...(withAdmin ? ['https://admin.example.com/'] : []), null
+    ]);
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    await user.keyboard('{Enter}{End}{Enter}');
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps focus on a focusable outside target when Select and AccountMenu dismiss', async () => {
     const user = userEvent.setup();
     const onOutsideAction = vi.fn();
@@ -1223,7 +1259,7 @@ describe('HHC UI primitives', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('uses two left-aligned accessible identity lines in a bounded AccountMenu popover', async () => {
+  it('aligns both accessible identity lines with the menu text in a bounded AccountMenu popover', async () => {
     const user = userEvent.setup();
     render(
       <AccountMenu
@@ -1242,7 +1278,7 @@ describe('HHC UI primitives', () => {
     const styles = readFileSync('src/styles.css', 'utf8');
     expect(styles).toMatch(/\.hhc-account-menu__popover[^}]*width:\s*264px/s);
     expect(styles).toMatch(/\.hhc-account-menu__popover \.hhc-menu__header[^}]*background:\s*var\(--hhc-surface-well\)/s);
-    expect(styles).toMatch(/\.hhc-account-menu__identity[^}]*text-align:\s*left/s);
+    expect(styles).toMatch(/\.hhc-account-menu__identity[^}]*text-align:\s*start/s);
     expect(styles).toMatch(/\.hhc-account-menu__identity-text[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s);
   });
 

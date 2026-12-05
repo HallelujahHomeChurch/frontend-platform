@@ -141,11 +141,18 @@
   .hhc-context-menu { position: fixed; z-index: 200; max-width: calc(100vw - 24px); }
   .hhc-context-menu .hhc-menu { min-width: min(180px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
   .hhc-menu__header { padding: 12px 14px 8px; text-align: center; font-weight: 600; }
-  .hhc-account-menu__popover { width: 264px; max-width: calc(100vw - 24px); overflow: hidden; }
-  .hhc-account-menu__popover .hhc-menu__header { padding: 12px 14px; border-bottom: 1px solid var(--hhc-border); background: var(--hhc-surface-well); text-align: left; }
+  .hhc-account-menu__popover { --hhc-account-menu-inset: 19px; --hhc-account-menu-list-padding: 6px; width: 264px; max-width: calc(100vw - 24px); overflow: hidden; }
+  .hhc-account-menu__popover .hhc-menu__header { padding: 12px var(--hhc-account-menu-inset); border-bottom: 1px solid var(--hhc-border); background: var(--hhc-surface-well); text-align: start; }
+  .hhc-account-menu__popover .hhc-menu { padding: var(--hhc-account-menu-list-padding); }
+  .hhc-account-menu__popover .hhc-menu__item {
+    padding-inline: calc(var(--hhc-account-menu-inset) - var(--hhc-account-menu-list-padding) - 1px);
+    font-size: .875rem;
+    font-weight: 500;
+    text-align: start;
+  }
   .hhc-account-menu__popover .hhc-menu__item--danger { position: relative; margin-top: 9px; }
-  .hhc-account-menu__popover .hhc-menu__item--danger::before { position: absolute; top: -5px; inset-inline: 4px; height: 1px; background: var(--hhc-border); content: ''; pointer-events: none; }
-  .hhc-account-menu__identity { display: grid; gap: 3px; min-width: 0; text-align: left; }
+  .hhc-account-menu__popover .hhc-menu__item--danger::before { position: absolute; top: -5px; inset-inline: calc(var(--hhc-account-menu-inset) - var(--hhc-account-menu-list-padding) - 1px); height: 1px; background: var(--hhc-border); content: ''; pointer-events: none; }
+  .hhc-account-menu__identity { display: grid; gap: 3px; min-width: 0; text-align: start; }
   .hhc-account-menu__identity-text { overflow: hidden; color: var(--hhc-text-muted); font-size: .8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
   .hhc-account-menu__identity-text:first-child { color: var(--hhc-text); font-size: .875rem; font-weight: 700; }
   .hhc-menu__item, .hhc-listbox__item { display: grid; width: 100%; min-height: 44px; box-sizing: border-box; align-items: center; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--hhc-radius-sm); text-decoration: none; cursor: pointer; }
