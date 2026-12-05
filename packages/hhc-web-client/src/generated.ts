@@ -4027,6 +4027,8 @@ export interface components {
             expectedRevision: number;
             /** @description Explicit user intent to prepare the next direct event. An early handoff requires the feature and matching stop and seal receipts. */
             prepareNext?: boolean;
+            /** @description Initial title for a new direct event. Requires prepareNext. A competing prepared event causes a revision conflict. */
+            title?: string;
         };
         StudioSource: {
             revision: number;
@@ -4043,6 +4045,11 @@ export interface components {
             directRecordingId?: string | null;
             /** @description The indicated direct event has matching final stop and seal receipts and no longer holds input. */
             directInputReleased?: boolean;
+            /**
+             * Format: uuid
+             * @description Another event currently holds the prepared source reservation.
+             */
+            reservedTargetId?: string;
             /** @description The server allows an explicit handoff before media publication finishes. */
             directHandoffEnabled?: boolean;
         };
