@@ -26,6 +26,9 @@ it('renders score lines at source coordinates with stable scalar ranges and a co
   expect(paper).toContain('left:55.85%');
   expect(paper).toContain('data-sentence-id="lyric" data-fragment-start="0" data-fragment-end="3"');
   expect(paper).toContain('data-sentence-id="lyric" data-fragment-start="3" data-fragment-end="5"');
+  const ebook = renderToStaticMarkup(<UI.BulletinEbook document={document} chapter="worship"/>);
+  expect(ebook).toMatch(/再唱𠮷<\/span><span[^>]*><br\/>再唱/);
+  expect(ebook).toContain('data-sentence-id="lyric" data-fragment-start="0" data-fragment-end="5"');
   const mobile = renderToStaticMarkup(<UI.BulletinDocumentRenderer document={document} mode="mobile"/>);
   expect(mobile).toContain('data-sentence-id="lyric" data-fragment-start="0" data-fragment-end="5"');
   expect(mobile).not.toContain('white-space:pre');

@@ -18,3 +18,7 @@
 .hhc-bulletin-ebook [data-framed-topic] {width: fit-content; max-width: 100%; margin-block-start: 1.2em;}
 .hhc-bulletin-ebook .hhc-ebook-page-break {display: flex; align-items: center; flex-basis: 100%; gap: .7em; margin-block: 1.5em; color: inherit; font: .8rem/1.4 system-ui,sans-serif; text-indent: 0; user-select: none;}
 .hhc-bulletin-ebook .hhc-ebook-page-break::before {content: ""; flex: 1; border-top: 1px solid var(--hhc-control-border, #d7d2cb);}
+
+.hhc-bulletin-ebook .hhc-ebook-stanza + .hhc-ebook-stanza {padding-block-start: 1em;}
+.hhc-bulletin-ebook .hhc-ebook-stanza > p {margin-block: 0 !important;}
+.hhc-bulletin-ebook .hhc-ebook-stanza > p + p[data-lyric-gap] {padding-block-start: 1em;}

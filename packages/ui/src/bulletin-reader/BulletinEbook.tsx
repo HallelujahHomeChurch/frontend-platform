@@ -37,6 +37,51 @@ export function bulletinMobileDetails(document: Pick<BulletinRenderableDocument,
   };
 }
 
+/** Break positions stay inside the existing sentence anchor so saved scalar offsets
+ * and selections continue to address the original text, including styled spans. */
+function hymnLineBreaks(document: BulletinRenderableDocument, chapter: BulletinChapterId) {
+  const breaks = new Map<string, Map<number, boolean>>();
+  const stanzaStarts = new Set<string>();
+  if (chapter !== 'worship') return {breaks, stanzaStarts};
+  const lyrics = new Set(document.components.flatMap(component => component.type === 'hymnLyrics'
+    ? component.hymnLyrics.hymns.flatMap(hymn => hymn.sections.flatMap(section => section.lines.map(line => line.id))) : []));
+  for (const page of document.layoutManifest.pages) {
+    let previous: typeof page.slots[number] | undefined;
+    for (const slot of page.slots) {
+      const first = slot.fragments[0];
+      if (previous && slot.sourceLine && first && lyrics.has(slot.blockId)) {
+        const extraGap = slot.box.y - previous.box.y > 2 * Math.max(previous.box.height, slot.box.height);
+        if (slot.blockId === previous.blockId) {
+          const offsets = breaks.get(first.sentenceId) ?? new Map<number, boolean>();
+          offsets.set(first.start, extraGap);
+          breaks.set(first.sentenceId, offsets);
+        } else if (extraGap && lyrics.has(previous.blockId)) {
+          stanzaStarts.add(slot.blockId);
+        }
+      }
+      previous = slot.sourceLine ? slot : undefined;
+    }
+  }
+  return {breaks, stanzaStarts};
+}
+
+function withLyricBreaks(text: string, start: number, breaks?: Map<number, boolean>) {
+  if (!breaks?.size) return text;
+  const points = Array.from(text);
+  const nodes: ReactNode[] = [];
+  let from = 0;
+  for (let i = 0; i < points.length; i++) {
+    const extraGap = breaks.get(start + i);
+    if (extraGap === undefined) continue;
+    nodes.push(points.slice(from, i).join(''));
+    nodes.push(<br key={i}/>);
+    if (extraGap) nodes.push(<br key={`gap-${i}`}/>);
+    from = i;
+  }
+  nodes.push(points.slice(from).join(''));
+  return nodes;
+}
+
 /** Reflow presentation is independent of the immutable source-paper layout artifact. */
 export function BulletinEbook({document, chapter, canonicalMetadata, showDetails = false, sentenceState, selectable = false}: {
   document: BulletinRenderableDocument & {topicBlockIds?: string[]; pdfPageStarts?: Record<string, number>};
@@ -57,12 +102,18 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
   if (document.schemaVersion !== '1' || document.templateVersion !== document.layoutManifest.templateVersion) throw new Error('update_required');
   const details = bulletinMobileDetails(document);
   const fontStyle = (role: string) => capabilities.fontFamily === 'v7' ? {fontFamily: bulletinV7FontFamily(role, document.contentLocale)} : {};
-  const sentence = (value: BulletinSentence, fontSize: number, presentation?: 'verse' | 'plain') => <span key={value.id} role={selectable?'button':undefined} tabIndex={selectable?0:undefined} aria-pressed={selectable?!!sentenceState?.[value.id]?.selected:undefined} data-sentence-id={value.id} data-fragment-start={0} data-fragment-end={value.spans.reduce((sum, span) => sum + Array.from(span.text).length, 0)} data-selected={sentenceState?.[value.id]?.selected || undefined} data-highlight={sentenceState?.[value.id]?.highlight}>
+  const {breaks: lyricBreaks, stanzaStarts} = hymnLineBreaks(document, chapter);
+  const sentence = (value: BulletinSentence, fontSize: number, presentation?: 'verse' | 'plain') => {
+    let offset = 0;
+    return <span key={value.id} role={selectable?'button':undefined} tabIndex={selectable?0:undefined} aria-pressed={selectable?!!sentenceState?.[value.id]?.selected:undefined} data-sentence-id={value.id} data-fragment-start={0} data-fragment-end={value.spans.reduce((sum, span) => sum + Array.from(span.text).length, 0)} data-selected={sentenceState?.[value.id]?.selected || undefined} data-highlight={sentenceState?.[value.id]?.highlight}>
     {value.spans.map((span, index) => {
       const role = presentation === 'plain' && span.fontRole !== 'symbol' ? 'body' : presentation === 'verse' && ['body', 'reference'].includes(span.fontRole) ? 'scripture' : span.fontRole;
-      return <span key={index} data-font-role={role} style={{...fontStyle(role), ...(span.fontSize == null ? {} : {fontSize: `${span.fontSize / fontSize}em`})}}>{span.text}</span>;
+      const content = withLyricBreaks(span.text, offset, lyricBreaks.get(value.id));
+      offset += Array.from(span.text).length;
+      return <span key={index} data-font-role={role} style={{...fontStyle(role), ...(span.fontSize == null ? {} : {fontSize: `${span.fontSize / fontSize}em`})}}>{content}</span>;
     })}
   </span>;
+  };
   const topics = new Set(document.topicBlockIds);
   const pageMarker = (sentenceId?: string) => {
     const page = sentenceId && document.pdfPageStarts?.[sentenceId];
@@ -71,7 +122,7 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
     return <span className="hhc-ebook-page-break" role="separator" aria-label={label}>{label}</span>;
   };
   const pictures = (componentId: string, afterBlockId?: string) => document.components.find(component => component.id === componentId)?.illustrations?.filter(picture => picture.afterBlockId === afterBlockId || !afterBlockId && !picture.afterBlockId).map(picture => <figure key={picture.id}>{bulletinIllustrationURL(picture) ? <img src={bulletinIllustrationURL(picture)} alt={picture.alt} style={{maxWidth: '100%', height: 'auto'}} /> : <span role="img" aria-label={picture.alt} data-illustration-unavailable>{picture.alt}</span>}</figure>);
-  const block = (value: BulletinBlock, componentId: string, Tag: 'p' | 'h2' | 'h3' | 'span' = 'p', prefix?: ReactNode, presentation?: 'verse' | 'plain') => <Fragment key={value.id}>{pageMarker(value.sentences[0]?.id)}<Tag data-framed-topic={topics.has(value.id) || undefined} data-component-id={componentId} data-block-id={value.id} style={Tag === 'p' ? {textAlign: value.style.align, paddingInlineStart: `${Math.min(2, value.style.indent)}em`, textIndent: `${Math.min(2, value.style.firstLineIndent)}em`, marginBlockStart: `${Math.min(2, value.style.spaceBefore)}em`, marginBlockEnd: `${Math.min(2, Math.max(.6, value.style.spaceAfter))}em`} : undefined}>
+  const block = (value: BulletinBlock, componentId: string, Tag: 'p' | 'h2' | 'h3' | 'span' = 'p', prefix?: ReactNode, presentation?: 'verse' | 'plain') => <Fragment key={value.id}>{pageMarker(value.sentences[0]?.id)}<Tag data-lyric-gap={stanzaStarts.has(value.id) || undefined} data-framed-topic={topics.has(value.id) || undefined} data-component-id={componentId} data-block-id={value.id} style={Tag === 'p' ? {textAlign: value.style.align, paddingInlineStart: `${Math.min(2, value.style.indent)}em`, textIndent: `${Math.min(2, value.style.firstLineIndent)}em`, marginBlockStart: `${Math.min(2, value.style.spaceBefore)}em`, marginBlockEnd: `${Math.min(2, Math.max(.6, value.style.spaceAfter))}em`} : undefined}>
     {prefix}{value.sentences.map((entry, index) => <Fragment key={entry.id}>{index > 0 && pageMarker(entry.id)}{sentence(entry, value.style.fontSize, presentation)}</Fragment>)}
   </Tag>{pictures(componentId, value.id)}</Fragment>;
   type Fixed = Parameters<typeof bulletinFixedText>[0];
@@ -120,7 +171,7 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
         }
         case 'hymnLyrics': return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label('hymnLabel')}</h2>{component.hymnLyrics.hymns.map(hymn => <section className="hhc-ebook-song" key={hymn.id}>
           <div className="hhc-ebook-song-heading">{hymn.number && block(hymn.number, id, 'span')}{block(hymn.title, id, 'h3')}{hymn.sourceLabel && block(hymn.sourceLabel, id, 'span')}</div>
-          {hymn.sections.map(section => <div key={section.id}>{section.lines.map(value => block(value, id))}</div>)}
+          {hymn.sections.map(section => <div className="hhc-ebook-stanza" key={section.id}>{section.lines.map(value => block(value, id))}</div>)}
         </section>)}</section>;
         default: return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label(({backSummary: 'summaryLabel', announcements: 'announcementsLabel', victoriesAndPrayers: 'prayersLabel'} as const)[component.type])}</h2>{items(component.items, id, component.type !== 'backSummary')}</section>;
       }
