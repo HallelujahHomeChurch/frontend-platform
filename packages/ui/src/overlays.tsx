@@ -350,3 +350,25 @@ export function AccountMenu({user, links, labels, manageAccountHref, onSignOut}:
     </div>
   );
 }
+
+type ProductAccountDestination = Pick<AccountMenuLink, 'label' | 'href'>;
+
+export interface ProductAccountMenuProps extends Pick<AccountMenuProps, 'user' | 'labels' | 'onSignOut'> {
+  destinations: {
+    website: ProductAccountDestination;
+    account: ProductAccountDestination;
+    booking?: ProductAccountDestination;
+    admin?: ProductAccountDestination;
+  };
+}
+
+export function ProductAccountMenu({destinations, ...props}: ProductAccountMenuProps) {
+  const {website, account, booking, admin} = destinations;
+  const links: AccountMenuLink[] = [
+    {id: 'website', ...website},
+    {id: 'account', ...account},
+    ...(booking ? [{id: 'booking', ...booking}] : []),
+    ...(admin ? [{id: 'admin', ...admin}] : [])
+  ];
+  return <AccountMenu {...props} links={links} />;
+}
