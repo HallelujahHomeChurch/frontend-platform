@@ -26,7 +26,7 @@ describe('producer public contract', () => {
 
   it('sends an explicit vehicle booking policy through the authenticated resource settings route', async () => {
     const resource: components['schemas']['ReservableResource'] = {
-      id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
+      photos: [], coverPhotoId: null, id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
     };
     const client = createOperationsClient({
       baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
