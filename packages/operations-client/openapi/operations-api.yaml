@@ -9,11 +9,133 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: b8cb27a6262d47c17757e2160f7f1b615b5ace8f
+x-hhc-public-contract-source: 7a0ddcc1b02fab98624fd918026ddb43a5ed2346
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/operations/me/resources/{resourceId}/photos/{photoId}:
+    get:
+      tags: [Operations]
+      operationId: getMemberResourceGalleryPhoto
+      summary: Read a scanned gallery photo for a visible resource
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { name: photoId, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{32}$' } }]
+      responses:
+        '200': { description: Scanned image bytes, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '404': { description: No visible gallery photo }
+        '409': { description: Awaiting scan, headers: { Retry-After: { schema: { type: integer } } } }
+        '503': { description: Asset unavailable }
+  /api/operations/booking/resources/{resourceId}/photos/{photoId}:
+    get:
+      tags: [Operations]
+      operationId: getPublicResourceGalleryPhoto
+      summary: Read a scanned gallery photo for a visible resource
+      x-hhc-visibility: public
+      security: []
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { name: photoId, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{32}$' } }]
+      responses:
+        '200': { description: Scanned image bytes, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '404': { description: No visible gallery photo }
+        '409': { description: Awaiting scan, headers: { Retry-After: { schema: { type: integer } } } }
+        '503': { description: Asset unavailable }
+  /api/admin/operations/resources/{resourceId}/photos/{photoId}:
+    get:
+      tags: [Operations]
+      operationId: getAdminResourceGalleryPhoto
+      summary: Read a scanned gallery photo for a visible resource
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { name: photoId, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{32}$' } }]
+      responses:
+        '200': { description: Scanned image bytes, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+        '404': { description: No visible gallery photo }
+        '409': { description: Awaiting scan, headers: { Retry-After: { schema: { type: integer } } } }
+        '503': { description: Asset unavailable }
+  /api/admin/operations/resources/{resourceId}/photos:
+    get:
+      tags: [Operations]
+      operationId: getResourceGallery
+      summary: Get the gallery for an authorized resource
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Resource gallery, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceGallery' } } } }
+        '400': { description: Invalid input }
+        '404': { description: Resource absent or access denied }
+    post:
+      tags: [Operations]
+      operationId: uploadResourceGallery
+      summary: Upload a gallery photo for scanning
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, description: Maximum 8 MiB, content: { image/jpeg: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/webp: { schema: { type: string, format: binary } } } }
+      responses:
+        '200': { description: Resource gallery, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceGallery' } } } }
+        '400': { description: Invalid input }
+        '404': { description: Resource absent or access denied }
+        '409': { description: Idempotency key already used with different content }
+        '503': { description: Asset unavailable }
+    put:
+      tags: [Operations]
+      operationId: updateResourceGallery
+      summary: Replace gallery order and cover and remove omitted photos
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceGalleryEdit' } } } }
+      responses:
+        '200': { description: Resource gallery, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceGallery' } } } }
+        '400': { description: Invalid input }
+        '404': { description: Resource absent or access denied }
+        '412': { description: Gallery version mismatch }
+  /api/admin/operations/resources/{resourceId}/booking-managers:
+    get:
+      tags: [Operations]
+      operationId: listResourceBookingManagers
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': {description: Verified staff recipients, content: {application/json: {schema: {$ref: '#/components/schemas/BookingManagers'}}}}
+        '404': {description: Resource unavailable}
+        '400': {description: Invalid input}
+        '503': {description: Staff directory unavailable}
+    put:
+      tags: [Operations]
+      operationId: setResourceBookingManagers
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [accountIds], additionalProperties: false, properties: {accountIds: {type: array, minItems: 1, maxItems: 50, uniqueItems: true, items: {type: string, format: uuid}}}}}}}
+      responses:
+        '200': {description: Verified staff recipients, content: {application/json: {schema: {$ref: '#/components/schemas/BookingManagers'}}}}
+        '404': {description: Resource unavailable}
+        '400': {description: Invalid input}
+        '503': {description: Staff directory unavailable}
+        '412': {description: Manager list version changed}
+  /api/admin/operations/resources/{resourceId}/booking-manager-candidates:
+    get:
+      tags: [Operations]
+      operationId: listBookingManagerCandidates
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:resources:write
+      security: [{ gatewayPrincipal: [] }]
+      parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, {name: q, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 100}}]
+      responses:
+        '200': {description: Verified staff recipients, content: {application/json: {schema: {$ref: '#/components/schemas/BookingManagerCandidates'}}}}
+        '404': {description: Resource unavailable}
+        '400': {description: Invalid input}
+        '503': {description: Staff directory unavailable}
   /api/meetings:
     get:
       tags: [Operations]
@@ -1881,6 +2003,41 @@ components:
     IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
     IfMatch: { name: If-Match, in: header, required: true, schema: { type: string, pattern: '^"[1-9][0-9]*"$' } }
   schemas:
+    ResourceGalleryEdit:
+      type: object
+      additionalProperties: false
+      required: [version, coverPhotoId, photoIds]
+      properties:
+        version: { type: integer, minimum: 1 }
+        coverPhotoId: { type: [string, 'null'], pattern: '^[a-f0-9]{32}$' }
+        photoIds: { type: array, uniqueItems: true, maxItems: 24, items: { type: string, pattern: '^[a-f0-9]{32}$' } }
+    ResourceGallery:
+      type: object
+      additionalProperties: false
+      required: [version, coverPhotoId, photos]
+      properties:
+        version: { type: integer, minimum: 1 }
+        coverPhotoId: { type: [string, 'null'], pattern: '^[a-f0-9]{32}$' }
+        photos: { type: array, items: { $ref: '#/components/schemas/ResourceGalleryPhoto' } }
+    ResourceGalleryPhoto:
+      type: object
+      additionalProperties: false
+      required: [id, url]
+      properties:
+        id: { type: string, pattern: '^[a-f0-9]{32}$' }
+        url: { type: string, description: Same-origin gateway route scoped to this resource and caller. }
+    BookingManagers:
+      type: object
+      required: [version, items]
+      properties:
+        version: {type: integer, minimum: 1}
+        items: {type: array, items: {$ref: '#/components/schemas/BookingManager'}}
+    BookingManagerCandidates:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/BookingManager'}}
+    BookingManager: {type: object, required: [accountId, displayName, email], properties: {accountId: {type: string, format: uuid}, displayName: {type: string}, email: {type: string, format: email}}}
     EntitlementBatchCode:
       type: string
       enum: [bulletin.general.zh-Hant.access, bulletin.general.zh-Hans.access, bulletin.general.en.access, bulletin.children.zh-Hant.access, bulletin.children.en.access, video.meeting-recordings.access]
@@ -2897,8 +3054,10 @@ components:
     ReservableResource:
       type: object
       additionalProperties: false
-      required: [id, key, name, timezone, kind, approvalMode]
+      required: [id, key, name, timezone, kind, approvalMode, photos, coverPhotoId]
       properties:
+        coverPhotoId: { type: [string, 'null'], pattern: '^[a-f0-9]{32}$' }
+        photos: { type: array, items: { $ref: '#/components/schemas/ResourceGalleryPhoto' } }
         audience: { type: string, enum: [members, designated, everyone, church_members] }
         requiresEmailVerification: { type: boolean }
         id: { type: string, format: uuid }
