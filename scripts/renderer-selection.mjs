@@ -4,8 +4,8 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 
 export const coverage = {
-  host: ['default', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'],
-  container: ['default', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'],
+  host: ['default', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13'],
+  container: ['default', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13'],
 };
 export const smokeCases = [
   'worker CLI composes the same anchored document and emits only a JSON result',
@@ -104,7 +104,7 @@ export function createPlan({mode, base, head, changes, forceFull = false, checkp
 }
 
 // Exercise full and smoke execution without repeating V10's dense-cover suite.
-// Wiring changes already require all 19 full commands in the normal CI lane.
+// Wiring changes already require all 21 full commands in the normal CI lane.
 export function releaseCheckPlan(head, fingerprints) {
   const full = structuredClone(fingerprints);
   delete full['container/default'];

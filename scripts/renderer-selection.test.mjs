@@ -27,12 +27,12 @@ test('shared, unknown, renamed, deleted, symlink, and missing changes select ful
     [change('new-package/file.ts')], [change('scripts/measure-bulletin-layout.test.mjs')],
     [{...change('README.md'), status: 'D'}], [{...change('README.md'), status: 'R'}], [{...change('README.md'), regular: false}],
     [change('packages/account-client/index.ts'), change('.github/workflows/ci.yml')]]) {
-    assert.equal(affectedCommands(changes, 'ci').size, 19);
+    assert.equal(affectedCommands(changes, 'ci').size, 21);
   }
 });
 
 test('release covers each container version and needs matching runtime AND verification evidence', () => {
-  assert.equal(universe('release').length, 11);
+  assert.equal(universe('release').length, 12);
   const changes = [change('packages/account-client/index.ts')];
   assert.ok(plan(changes, 'release').entries.every(e => e.tier === 'full'));
   const fingerprints = Object.fromEntries(universe('release').map(c => [c.id, {runtime: '1'.repeat(64), verification: '2'.repeat(64)}]));
@@ -114,7 +114,7 @@ test('release wiring acceptance keeps every command with default full and V10 sm
   const fingerprints = Object.fromEntries(universe('ci').map(c => [c.id, {runtime: '1'.repeat(64), verification: '2'.repeat(64)}]));
   const selected = releaseCheckPlan(head, fingerprints);
   assert.deepEqual(selected.entries.filter(e => e.tier === 'full').map(e => e.id), ['container/default']);
-  assert.equal(selected.entries.length, 11);
+  assert.equal(selected.entries.length, 12);
   assert.equal(selected.entries.find(e => e.id === 'container/v10').tier, 'smoke');
   assert.doesNotThrow(() => validatePlan(selected, 'release', head));
   const identity = {sha: head, runId: '1', runAttempt: '1', mode: 'release'};
@@ -129,7 +129,7 @@ test('release wiring acceptance keeps every command with default full and V10 sm
   delete missingV10.find(r => r.smoke['container/v10']).smoke['container/v10'];
   assert.throws(() => verifyResults(needs, missingV10, identity, selected), /smoke evidence/);
   for (const path of ['scripts/renderer-selection.mjs', 'scripts/prepare-renderer-selection.mjs', '.github/workflows/ci.yml', 'scripts/measure-bulletin-layout-v10.mjs']) {
-    assert.equal(plan([change(path)]).entries.filter(e => e.tier === 'full').length, 19);
-    assert.equal(plan([change(path)], 'release', {fingerprints, checkpoint: {full: fingerprints}}).entries.filter(e => e.tier === 'full').length, 11);
+    assert.equal(plan([change(path)]).entries.filter(e => e.tier === 'full').length, 21);
+    assert.equal(plan([change(path)], 'release', {fingerprints, checkpoint: {full: fingerprints}}).entries.filter(e => e.tier === 'full').length, 12);
   }
 });

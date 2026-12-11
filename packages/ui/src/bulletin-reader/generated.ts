@@ -384,7 +384,7 @@ export interface components {
              * @description Adaptive renderers retain the v1 Traditional or v2 Simplified template. V4 permits a safe 24-point bottom margin for dense body pages; V5 extends this to complete covers. V6 adds historical four-row cover profiles; V7 preserves proportional inline font sizes during cover composition. V8 fits titles at normal tracking and keeps heading-speaker rows and cover date-issue rows together. V9 consumes an immutable issue-owned template snapshot. V10 reuses V9 paper rendering and adds bounded measured dense-cover composition with separate long title/subtitle rows and a 9-point cover text floor. Existing published renderer versions remain immutable.
              * @enum {string}
              */
-            rendererVersion: "v1" | "v2" | "v3" | "v4" | "v5" | "v6" | "v7" | "v8" | "v9" | "v10" | "v11" | "v12";
+            rendererVersion: "v1" | "v2" | "v3" | "v4" | "v5" | "v6" | "v7" | "v8" | "v9" | "v10" | "v11" | "v12" | "v13";
             rendererArtifactSha256: components["schemas"]["OnlineBulletinHash"];
             contentHash?: components["schemas"]["OnlineBulletinHash"];
             layoutValidationHash?: components["schemas"]["OnlineBulletinHash"];
@@ -410,14 +410,14 @@ export interface components {
             blockId: components["schemas"]["OnlineBulletinID"];
             box: components["schemas"]["OnlineBulletinBox"];
             continuationOf?: components["schemas"]["OnlineBulletinID"];
-            /** @description Renderer v12 source line. The normalized box is relative to its physical PDF page and the fragments use Unicode scalar offsets. */
+            /** @description Renderer v12/v13 source line. The normalized box is relative to its physical PDF page and the fragments use Unicode scalar offsets. */
             sourceLine?: boolean;
             fragments: components["schemas"]["OnlineBulletinFragment"][];
         };
         /** @description Template-owned geometry for a fixed label or canonical metadata reference. It contains no editable text or executable URL. */
         OnlineBulletinFixedSlot: {
             id: components["schemas"]["OnlineBulletinID"];
-            /** @description Renderer v12 fixed box bound to a verified position on the source PDF page. */
+            /** @description Renderer v12/v13 fixed box bound to a verified position on the source PDF page. */
             sourcePosition?: boolean;
             /**
              * @description Historical elements require rendererVersion v6, v7 or v8; historicalGospelGoals preserves the reviewed native gospel-wording variant instead of substituting historicalGoals.
@@ -474,6 +474,8 @@ export interface components {
         };
         OnlineBulletinBlock: {
             id: components["schemas"]["OnlineBulletinID"];
+            /** @description A V13 article paragraph consisting of a source-identified Bible quotation. Emphasis spans retain their original range. */
+            scriptureQuote?: boolean;
             style: components["schemas"]["OnlineBulletinParagraphStyle"];
             sentences: components["schemas"]["OnlineBulletinSentence"][];
         };

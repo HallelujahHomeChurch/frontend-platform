@@ -16,6 +16,9 @@ import {BulletinDocumentRenderer as V11, requireBulletinRenderer as requireV11} 
 
 import {BulletinDocumentRenderer as V12, requireBulletinRenderer as requireV12} from './v12/BulletinDocumentRenderer.js';
 
+import {BulletinDocumentRenderer as V13, requireBulletinRenderer as requireV13} from './v13/BulletinDocumentRenderer.js';
+
+export {BULLETIN_RENDERER_V13_DIGEST} from './v13/artifact.js';
 export {BULLETIN_RENDERER_V12_DIGEST} from './v12/artifact.js';
 export {BULLETIN_RENDERER_V11_DIGEST} from './v11/artifact.js';
 export {BULLETIN_RENDERER_V5_DIGEST} from './v5/artifact.js';
@@ -53,6 +56,7 @@ const renderers: Record<string, RendererEntry> = {
   v7: {Renderer: V7, require: requireV7, capabilities: Object.freeze({usesTemplateSnapshot: false, fontFamily: 'v7', fixedTextFamily: 'historical', composerOwnsCoverSpacing: false})},
   v8: {Renderer: V8, require: requireV8, capabilities: Object.freeze({usesTemplateSnapshot: false, fontFamily: 'v7', fixedTextFamily: 'historical', composerOwnsCoverSpacing: true})},
   v9: {Renderer: V9, require: requireV9, capabilities: Object.freeze({usesTemplateSnapshot: true, fontFamily: 'v7', fixedTextFamily: 'snapshot', composerOwnsCoverSpacing: true})},
+  v13: {Renderer: V13, require: requireV13, capabilities: Object.freeze({usesTemplateSnapshot: true, fontFamily: 'v7', fixedTextFamily: 'snapshot', composerOwnsCoverSpacing: true, ownsPaperGeometry: true, supportsSourceIllustrations: true})},
   v12: {Renderer: V12, require: requireV12, capabilities: Object.freeze({usesTemplateSnapshot: true, fontFamily: 'v7', fixedTextFamily: 'snapshot', composerOwnsCoverSpacing: true, ownsPaperGeometry: true, supportsSourceIllustrations: true})},
   v11: {Renderer: V11, require: requireV11, capabilities: Object.freeze({usesTemplateSnapshot: true, fontFamily: 'v7', fixedTextFamily: 'snapshot', composerOwnsCoverSpacing: true, supportsSourceIllustrations: true})},
   v10: {Renderer: V10, require: requireV10, capabilities: Object.freeze({usesTemplateSnapshot: true, fontFamily: 'v7', fixedTextFamily: 'snapshot', composerOwnsCoverSpacing: true})},

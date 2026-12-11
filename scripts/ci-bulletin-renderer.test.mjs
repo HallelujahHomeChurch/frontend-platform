@@ -12,8 +12,8 @@ import {rendererCommands, rendererMatrix, shards, verifyResults} from './ci-bull
 
 const common = 'scripts/measure-bulletin-layout.test.mjs';
 const coverage = {
-  host: {default: [common], v6: [common, 'scripts/measure-bulletin-layout-v6.test.mjs'], v7: [common, 'scripts/measure-bulletin-layout-v6.test.mjs', 'scripts/measure-bulletin-layout-v7.test.mjs'], v8: [common, 'scripts/measure-bulletin-layout-v8.test.mjs'], v9: [common, 'scripts/measure-bulletin-layout-v9.test.mjs'], v10: [common, 'scripts/measure-bulletin-layout-v10.test.mjs'], v11: [common, 'scripts/measure-bulletin-layout-v11.test.mjs', 'scripts/compose-body-v11.test.mjs'], v12: [common, 'scripts/measure-bulletin-layout-v12.test.mjs']},
-  container: {default: [common], v3: [common], v4: [common], v5: [common], v6: [common, 'scripts/measure-bulletin-layout-v6.test.mjs'], v7: [common, 'scripts/measure-bulletin-layout-v6.test.mjs', 'scripts/measure-bulletin-layout-v7.test.mjs'], v8: [common, 'scripts/measure-bulletin-layout-v8.test.mjs'], v9: [common, 'scripts/measure-bulletin-layout-v9.test.mjs'], v10: [common, 'scripts/measure-bulletin-layout-v10.test.mjs'], v11: [common, 'scripts/measure-bulletin-layout-v11.test.mjs', 'scripts/compose-body-v11.test.mjs'], v12: [common, 'scripts/measure-bulletin-layout-v12.test.mjs']},
+  host: {default: [common], v6: [common, 'scripts/measure-bulletin-layout-v6.test.mjs'], v7: [common, 'scripts/measure-bulletin-layout-v6.test.mjs', 'scripts/measure-bulletin-layout-v7.test.mjs'], v8: [common, 'scripts/measure-bulletin-layout-v8.test.mjs'], v9: [common, 'scripts/measure-bulletin-layout-v9.test.mjs'], v10: [common, 'scripts/measure-bulletin-layout-v10.test.mjs'], v11: [common, 'scripts/measure-bulletin-layout-v11.test.mjs', 'scripts/compose-body-v11.test.mjs'], v12: [common, 'scripts/measure-bulletin-layout-v12.test.mjs'], v13: [common, 'scripts/measure-bulletin-layout-v13.test.mjs']},
+  container: {default: [common], v3: [common], v4: [common], v5: [common], v6: [common, 'scripts/measure-bulletin-layout-v6.test.mjs'], v7: [common, 'scripts/measure-bulletin-layout-v6.test.mjs', 'scripts/measure-bulletin-layout-v7.test.mjs'], v8: [common, 'scripts/measure-bulletin-layout-v8.test.mjs'], v9: [common, 'scripts/measure-bulletin-layout-v9.test.mjs'], v10: [common, 'scripts/measure-bulletin-layout-v10.test.mjs'], v11: [common, 'scripts/measure-bulletin-layout-v11.test.mjs', 'scripts/compose-body-v11.test.mjs'], v12: [common, 'scripts/measure-bulletin-layout-v12.test.mjs'], v13: [common, 'scripts/measure-bulletin-layout-v13.test.mjs']},
 };
 
 test('the shards retain every original host and container command exactly once', () => {
@@ -156,7 +156,7 @@ test('immutable mutation validation remains required for code and skipped only f
     const check = spawnSync('bash', ['-e', '-c', prepareGate], {env: {...process.env, PREPARE_RESULT: result}});
     assert.equal(check.status === 0, result === 'success');
   }
-  assert.ok(ci.jobs.prepare.steps.some(step => step.run?.includes('node scripts/verify-bulletin-renderer-v12.mjs --base-ref origin/main')));
+  assert.ok(ci.jobs.prepare.steps.some(step => step.run?.includes('node scripts/verify-bulletin-renderer-v13.mjs --base-ref origin/main')));
   const gate = ci.jobs.verify.steps.find(step => step.name === 'Require a proven classification').run;
   const execute = (docs, immutable, classification = 'success') => {
     const values = {'needs.agent_docs.result': classification, 'needs.agent_docs.outputs.docs_only': docs,
@@ -325,7 +325,7 @@ test('physical smoke grouping preserves all logical commands and browser require
     assert.throws(() => rendererMatrix(mode, duplicate));
   }
   const matrix = rendererMatrix().include;
-  assert.deepEqual(matrix.filter(group => !group.host).map(group => group.shard), ['balanced-d', 'balanced-h']);
+  assert.deepEqual(matrix.filter(group => !group.host).map(group => group.shard), ['balanced-h']);
 });
 
 test('browser setup follows scheduled host work and both callers pass verified plans', () => {
