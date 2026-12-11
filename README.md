@@ -47,11 +47,21 @@ The bulletin worker uses the same compiled renderer, CSS, fixed assets and legal
 fonts as the UI. Build a new, checksum-verified bundle after `pnpm build`:
 
 ```sh
-node scripts/verify-bulletin-renderer-v9.mjs
-node scripts/verify-bulletin-renderer-v10.mjs
+node scripts/verify-bulletin-renderer-v13.mjs --base-ref origin/main
 node scripts/package-bulletin-renderer.mjs artifacts/bulletin-renderer /path/to/verified/assets
 docker build -f tools/bulletin-renderer/Dockerfile -t hhc-bulletin-renderer:verify artifacts/bulletin-renderer
 ```
+
+For V13 native verification, set `HHC_BULLETIN_TEMPLATE_DIR` to the directory
+of checksum-verified assets and run the shared and version-specific suites:
+
+```sh
+HHC_TEST_RENDERER_V13=1 node --test --test-concurrency=1 scripts/measure-bulletin-layout.test.mjs scripts/measure-bulletin-layout-v13.test.mjs
+```
+
+V13 draws a frame around the text of each marked topic heading and preserves
+the Scripture font for emphasized scripture spans. Its verifier checks V1–V12 recursively.
+Published manifests select their original renderer by version and digest.
 
 The image runs as a non-root user. Its CLI accepts an input JSON file and the
 bundled assets directory (`/opt/bulletin-renderer/assets`); `--compose` additionally
