@@ -1,5 +1,5 @@
-import {render, cleanup} from '@testing-library/react';
-import {afterEach, expect, it} from 'vitest';
+import {render, cleanup, fireEvent} from '@testing-library/react';
+import {afterEach, expect, it, vi} from 'vitest';
 import * as UI from '../index.js';
 
 afterEach(cleanup);
@@ -124,7 +124,7 @@ it('normalizes weekly verse roles and removes mobile announcement emphasis witho
   const original = JSON.stringify(document);
   const {container, rerender} = render(<UI.BulletinEbook document={document} chapter="cover" canonicalMetadata={{title: '主題', subtitle: '', date: '2026-09-27', issueNumber: 1740}}/>);
   expect(container.querySelector('[data-sentence-id="s-verse"] [data-font-role="scripture"]')).toHaveTextContent('經文');
-  expect(container.querySelector('[data-sentence-id="s-verse"] [data-font-role="emphasis"]')).toHaveTextContent('重點');
+  expect(container.querySelector('[data-sentence-id="s-verse"] [data-font-role="scripture"][data-scripture-emphasis]')).toHaveTextContent('重點');
   rerender(<UI.BulletinEbook document={document} chapter="back"/>);
   expect(container.querySelector('[data-sentence-id="s-backSummary"] [data-font-role="emphasis"]')).toHaveTextContent('重點𠮷');
   for (const id of ['announcements', 'victoriesAndPrayers']) {
@@ -203,4 +203,75 @@ it('keeps a coverless edition limited to its existing first-page header slots', 
   const {container} = render(<UI.BulletinEbook document={document} chapter="back" canonicalMetadata={{title: '主題', subtitle: '', date: '2026-11-28', issueNumber: 1750}}/>);
   expect(container.querySelector('header')).toBeNull();
   expect(container.querySelector('[data-sentence-id="s-summary"]')).toBeTruthy();
+});
+
+it('keeps mixed sermon text distinct from scripture emphasis in the reflow reader', () => {
+  const document = fixture();
+  const body = document.components[1];
+  if (body.type !== 'bodySection') throw new Error('fixture');
+  const mixed = block('mixed');
+  mixed.sentences[0].spans = [{text: '講解', fontRole: 'body'}, {text: '經文', fontRole: 'scripture'}, {text: '重點', fontRole: 'emphasis'}];
+  const quote = block('quote');
+  quote.sentences[0].spans.push({text: '重點', fontRole: 'emphasis'});
+  body.bodySection.blocks.push(mixed, quote);
+  const {container} = render(<UI.BulletinEbook document={document} chapter="body"/>);
+  expect(container.querySelector('[data-block-id="mixed"] [data-font-role="emphasis"]')).toHaveTextContent('重點');
+  expect(container.querySelector('[data-block-id="quote"] [data-scripture-emphasis]')).toHaveTextContent('重點');
+});
+
+it.each(['zh-Hant', 'zh-Hans'] as const)('preserves %s paper selection while framing only verified topic text and styling scripture emphasis', locale => {
+  const document: UI.BulletinRenderableDocument & {topicBlockIds?: string[]} = fixture();
+  const cover = document.components[0], body = document.components[1];
+  if (cover.type !== 'cover' || body.type !== 'bodySection') throw new Error('fixture');
+  const topic = block('topic', '篇內小標');
+  const box = {x: .1, y: .2, width: .75, height: .04};
+  topic.sentences[0].source = {page: 1, box, framedTopic: true};
+  topic.sentences.push({id: 's-topic-tail', spans: [{text: '續', fontRole: 'emphasis'}]});
+  const quote = block('quote');
+  quote.scriptureQuote = true;
+  quote.sentences[0].spans = [{text: '引文', fontRole: 'emphasis'}];
+  const prose = block('prose');
+  prose.sentences[0].spans = [{text: '講章', fontRole: 'emphasis'}];
+  body.bodySection.blocks = [topic, quote, prose];
+  const verse = cover.cover.weeklyVerses[0];
+  verse.sentences[0].spans = [{text: '我若不信', fontRole: 'body'}, {text: '恩惠', fontRole: 'emphasis'}, {text: '（詩）', fontRole: 'reference'}];
+  const templateVersion = locale === 'zh-Hans' ? 'v2' : 'v1';
+  document.contentLocale = locale;
+  document.templateVersion = templateVersion;
+  document.templateSnapshot = {version: 1, visionMission: '福音', visionFellowship: '同行', visionCommitment: '愛'};
+  document.pages = [{id: 'p0', width: 595, height: 842}];
+  document.layoutManifest = {templateVersion, rendererVersion: 'v12', rendererArtifactSha256: UI.BULLETIN_RENDERER_V12_DIGEST, assets: [], pages: [{
+    pageId: 'p0', slots: [verse, body.bodySection.title, topic, quote, prose].map((entry, index) => ({
+      id: 'slot-' + entry.id, componentId: entry === verse ? cover.id : body.id, blockId: entry.id, box: {...box, y: index * .1},
+      fragments: entry.sentences.map(sentence => ({sentenceId: sentence.id, start: 0, end: sentence.spans.reduce((sum, span) => sum + Array.from(span.text).length, 0)})),
+    })),
+  }]};
+  const onSentenceActivate = vi.fn();
+  const paper = () => <UI.BulletinDocumentRenderer document={document} mode="paper" onSentenceActivate={onSentenceActivate}/>;
+  const {container, rerender} = render(paper());
+  expect(container.querySelector('[data-framed-topic]')).toBeNull();
+  expect(container.querySelector('[data-slot-id="slot-verse"] [data-font-role="emphasis"]')).toHaveTextContent('恩惠');
+
+  document.layoutManifest.rendererVersion = 'v13';
+  document.layoutManifest.rendererArtifactSha256 = UI.BULLETIN_RENDERER_V13_DIGEST;
+  rerender(paper());
+  const frame = () => container.querySelector('[data-slot-id="slot-topic"] > span[data-framed-topic]');
+  expect(frame()).toHaveTextContent(/^篇內小標續$/);
+  expect(container.querySelectorAll('[data-framed-topic]')).toHaveLength(1);
+  expect(container.querySelector('[data-slot-id="slot-title"]')).toHaveAttribute('data-body-title', 'true');
+  expect(container.querySelector('[data-slot-id="slot-quote"] [data-scripture-emphasis]')).toHaveStyle({fontWeight: '700', fontSynthesis: 'weight'});
+  expect(container.querySelector('[data-slot-id="slot-prose"] [data-font-role="emphasis"]')).toHaveTextContent('講章');
+  const weekly = container.querySelector('[data-slot-id="slot-verse"]')!;
+  expect(weekly.querySelectorAll('[data-font-role="scripture"]')).toHaveLength(3);
+  expect(weekly.querySelector('[data-scripture-emphasis]')).toHaveTextContent(/^恩惠$/);
+  expect(weekly.textContent).toBe('我若不信恩惠（詩）');
+
+  delete topic.sentences[0].source;
+  document.topicBlockIds = [topic.id, verse.id, body.bodySection.title.id];
+  rerender(paper());
+  expect(container.querySelectorAll('[data-framed-topic]')).toHaveLength(1);
+  const target = frame()?.querySelector('[data-sentence-id="s-topic-tail"]')!;
+  expect(target).toHaveAttribute('data-fragment-end', '1');
+  fireEvent.click(target);
+  expect(onSentenceActivate).toHaveBeenCalledWith('s-topic-tail');
 });

@@ -7,6 +7,7 @@ import {getBulletinRendererCapabilities, requireBulletinRenderer} from './versio
 import {bulletinFixedText as traditionalFixedText, type BulletinCanonicalMetadata} from './fixed.js';
 import {bulletinFixedText as simplifiedFixedText} from './v2/fixed.js';
 import {bulletinFixedText as historicalFixedText} from './v6/fixed.js';
+import {bulletinFramedTopics, bulletinV13ScriptureContext, bulletinV13SpanRole, scriptureEmphasisStyle} from './v13/presentation.js';
 import {bulletinV7FontFamily} from './v7/fonts.js';
 import {bulletinFixedText as snapshotText, readBulletinTemplateSnapshot} from './v9/fixed.js';
 
@@ -103,18 +104,21 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
   const details = bulletinMobileDetails(document);
   const fontStyle = (role: string) => capabilities.fontFamily === 'v7' ? {fontFamily: bulletinV7FontFamily(role, document.contentLocale)} : {};
   const {breaks: lyricBreaks, stanzaStarts} = hymnLineBreaks(document, chapter);
-  const sentence = (value: BulletinSentence, fontSize: number, presentation?: 'verse' | 'plain') => {
+  const sentence = (value: BulletinSentence, fontSize: number, presentation?: 'verse' | 'plain', scriptureQuote = false) => {
+    const weeklyVerse = presentation === 'verse';
+    const scripture = bulletinV13ScriptureContext(value, weeklyVerse || scriptureQuote);
     let offset = 0;
     return <span key={value.id} role={selectable?'button':undefined} tabIndex={selectable?0:undefined} aria-pressed={selectable?!!sentenceState?.[value.id]?.selected:undefined} data-sentence-id={value.id} data-fragment-start={0} data-fragment-end={value.spans.reduce((sum, span) => sum + Array.from(span.text).length, 0)} data-selected={sentenceState?.[value.id]?.selected || undefined} data-highlight={sentenceState?.[value.id]?.highlight}>
     {value.spans.map((span, index) => {
-      const role = presentation === 'plain' && span.fontRole !== 'symbol' ? 'body' : presentation === 'verse' && ['body', 'reference'].includes(span.fontRole) ? 'scripture' : span.fontRole;
+      const role = presentation === 'plain' && span.fontRole !== 'symbol' ? 'body' : bulletinV13SpanRole(span.fontRole, scripture, weeklyVerse);
+      const bold = role === 'scripture' && span.fontRole === 'emphasis';
       const content = withLyricBreaks(span.text, offset, lyricBreaks.get(value.id));
       offset += Array.from(span.text).length;
-      return <span key={index} data-font-role={role} style={{...fontStyle(role), ...(span.fontSize == null ? {} : {fontSize: `${span.fontSize / fontSize}em`})}}>{content}</span>;
+      return <span key={index} data-font-role={role} data-scripture-emphasis={bold || undefined} style={{...fontStyle(role), ...(bold && scriptureEmphasisStyle), ...(span.fontSize == null ? {} : {fontSize: `${span.fontSize / fontSize}em`})}}>{content}</span>;
     })}
   </span>;
   };
-  const topics = new Set(document.topicBlockIds);
+  const topics = bulletinFramedTopics(document);
   const pageMarker = (sentenceId?: string) => {
     const page = sentenceId && document.pdfPageStarts?.[sentenceId];
     if (chapter !== 'body' || !page || page <= 2) return null;
@@ -123,7 +127,7 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
   };
   const pictures = (componentId: string, afterBlockId?: string) => document.components.find(component => component.id === componentId)?.illustrations?.filter(picture => picture.afterBlockId === afterBlockId || !afterBlockId && !picture.afterBlockId).map(picture => <figure key={picture.id}>{bulletinIllustrationURL(picture) ? <img src={bulletinIllustrationURL(picture)} alt={picture.alt} style={{maxWidth: '100%', height: 'auto'}} /> : <span role="img" aria-label={picture.alt} data-illustration-unavailable>{picture.alt}</span>}</figure>);
   const block = (value: BulletinBlock, componentId: string, Tag: 'p' | 'h2' | 'h3' | 'span' = 'p', prefix?: ReactNode, presentation?: 'verse' | 'plain') => <Fragment key={value.id}>{pageMarker(value.sentences[0]?.id)}<Tag data-lyric-gap={stanzaStarts.has(value.id) || undefined} data-framed-topic={topics.has(value.id) || undefined} data-component-id={componentId} data-block-id={value.id} style={Tag === 'p' ? {textAlign: value.style.align, paddingInlineStart: `${Math.min(2, value.style.indent)}em`, textIndent: `${Math.min(2, value.style.firstLineIndent)}em`, marginBlockStart: `${Math.min(2, value.style.spaceBefore)}em`, marginBlockEnd: `${Math.min(2, Math.max(.6, value.style.spaceAfter))}em`} : undefined}>
-    {prefix}{value.sentences.map((entry, index) => <Fragment key={entry.id}>{index > 0 && pageMarker(entry.id)}{sentence(entry, value.style.fontSize, presentation)}</Fragment>)}
+    {prefix}{value.sentences.map((entry, index) => <Fragment key={entry.id}>{index > 0 && pageMarker(entry.id)}{sentence(entry, value.style.fontSize, presentation, value.scriptureQuote)}</Fragment>)}
   </Tag>{pictures(componentId, value.id)}</Fragment>;
   type Fixed = Parameters<typeof bulletinFixedText>[0];
   const label = (element: Fixed) => bulletinFixedText(element, canonicalMetadata, 0).text;
