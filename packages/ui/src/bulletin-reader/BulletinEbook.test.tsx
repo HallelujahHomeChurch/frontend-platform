@@ -304,3 +304,16 @@ it('supports bounded single song reading with focus return and no duplicate anch
   expect(open).toHaveFocus();
   expect(container.querySelector('[data-song-id="a"]')).not.toHaveAttribute('hidden');
 });
+
+it('marks a short back cover current at the bottom of a nested reader', async () => {
+  const {container, getByRole} = render(<div style={{overflowY:'auto'}}>
+    <UI.ReadingEdition document={fixture()} canonicalMetadata={{title:'主題',subtitle:'',date:'2026-12-13',issueNumber:1751}}/>
+  </div>);
+  const reader = container.firstElementChild!;
+  Object.defineProperties(reader, {clientHeight:{value:800}, scrollHeight:{value:1800}, scrollTop:{value:1000}});
+  const back = container.querySelector('[data-chapter="back"]')!.parentElement!;
+  vi.spyOn(back, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 300, 600, 500));
+  vi.spyOn(back.previousElementSibling!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -600, 600, 900));
+  fireEvent.scroll(reader);
+  await vi.waitFor(() => expect(getByRole('button',{name:'封底'})).toHaveAttribute('aria-current','location'));
+});

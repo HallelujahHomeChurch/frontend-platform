@@ -12,6 +12,12 @@ const labels = {
   'zh-Hans': {cover:'封面', body:'信息', worship:'诗歌', back:'封底'},
 };
 
+function scrollContainer(node: HTMLElement) {
+  let parent = node.parentElement;
+  while (parent && !/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) parent = parent.parentElement;
+  return parent ?? document.scrollingElement;
+}
+
 /** Only receives an already authorized edition. No cross-account persistence. */
 export function ReadingEdition({onNavigate, ...props}: Props) {
   const chapters = bulletinChapters(props.document);
@@ -40,9 +46,7 @@ export function ReadingEdition({onNavigate, ...props}: Props) {
       origin.current = null;
       if (!button.isConnected) return;
       button.focus({preventScroll:true});
-      let parent = button.parentElement;
-      while (parent && !/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) parent = parent.parentElement;
-      const scroll = parent ?? document.scrollingElement;
+      const scroll = scrollContainer(button);
       if (scroll) scroll.scrollTop += button.getBoundingClientRect().top - top;
     }
   }, [solo]);
@@ -57,14 +61,17 @@ export function ReadingEdition({onNavigate, ...props}: Props) {
   useEffect(() => {
     const bar = nav.current;
     if (!bar) return;
+    const scroll = scrollContainer(bar);
     let frame = 0;
     const update = () => {
       frame = 0;
       let visible: BulletinChapterId | undefined;
+      // A short final chapter may never reach the sticky navigation.
+      const atEnd = scroll && scroll.scrollTop > 0 && scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop <= 1;
       const edge = bar.getBoundingClientRect().bottom + 24;
       for (const {id} of bulletinChapters(props.document)) {
         const rect = panels.current.get(id)?.getBoundingClientRect();
-        if (rect && rect.height && (rect.top <= edge || !visible)) visible = id;
+        if (rect && rect.height && (rect.top <= edge || !visible || atEnd)) visible = id;
       }
       if (visible) setCurrent(visible);
     };
