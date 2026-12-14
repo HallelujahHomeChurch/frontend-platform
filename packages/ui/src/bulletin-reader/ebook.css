@@ -34,3 +34,10 @@
 .hhc-reading-edition [data-fixed-element="visionFellowship"] {margin-inline-start:1em;}
 .hhc-reading-edition [data-fixed-element="visionCommitment"] {margin-inline-start:2em;}
 .hhc-reading-edition footer {border-block-start:1px solid currentColor; white-space:pre-line; font-size:.9em;}
+.hhc-reading-edition > nav {align-items:center;}
+.hhc-reading-edition .hhc-sing {float:inline-end; padding:.5em .9em; border:1px solid; font:inherit; background:none; color:inherit; cursor:pointer;}
+.hhc-reading-edition [data-song-id] h3 {text-decoration:underline; text-underline-offset:.25em;}
+.hhc-reading-edition[data-singing] .hhc-ebook-song {border:0; margin:0; padding:0; font-size:1.3em; text-align:center;}
+.hhc-reading-edition[data-singing] .hhc-ebook-song-heading {justify-content:center;}
+.hhc-reading-edition[data-singing] .hhc-ebook-stanza p {text-align:center !important; text-indent:0 !important;}
+.hhc-reading-edition > section[hidden], .hhc-reading-edition [data-song-id][hidden] {display:none;}

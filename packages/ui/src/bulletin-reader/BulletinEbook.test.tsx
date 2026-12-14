@@ -290,3 +290,17 @@ it('reads the entire issue continuously and keeps one copy of each annotated sen
   expect(song).toHaveAttribute('aria-current','location');
   expect(doc).toEqual(original);
 });
+
+it('supports bounded single song reading with focus return and no duplicate anchors', () => {
+  const {container, getByRole} = render(<UI.ReadingEdition document={fixture()} canonicalMetadata={{title:'主題',subtitle:'',date:'2026-12-13',issueNumber:1751}}/>);
+  const open = getByRole('button',{name:'跟唱 song-a'});
+  fireEvent.click(open);
+  expect(getByRole('button',{name:'上一首'})).toBeDisabled();
+  fireEvent.click(getByRole('button',{name:'下一首'}));
+  expect(getByRole('button',{name:'下一首'})).toBeDisabled();
+  expect(container.querySelector('[data-song-id="a"]')).toHaveAttribute('hidden');
+  expect(container.querySelectorAll('[data-sentence-id="s-lyric-b"]')).toHaveLength(1);
+  fireEvent.click(getByRole('button',{name:'返回週報'}));
+  expect(open).toHaveFocus();
+  expect(container.querySelector('[data-song-id="a"]')).not.toHaveAttribute('hidden');
+});

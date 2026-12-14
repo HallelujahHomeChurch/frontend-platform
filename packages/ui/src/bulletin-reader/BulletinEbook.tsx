@@ -84,13 +84,15 @@ function withLyricBreaks(text: string, start: number, breaks?: Map<number, boole
 }
 
 /** Reflow presentation is independent of the immutable source-paper layout artifact. */
-export function BulletinEbook({document, chapter, canonicalMetadata, showDetails = false, sentenceState, continuous = false, selectable = false}: {
+export function BulletinEbook({document, chapter, canonicalMetadata, showDetails = false, sentenceState, continuous = false, solo, onSing, selectable = false}: {
   document: BulletinRenderableDocument & {topicBlockIds?: string[]; pdfPageStarts?: Record<string, number>};
   chapter: BulletinChapterId;
   canonicalMetadata?: BulletinCanonicalMetadata;
   showDetails?: boolean;
   sentenceState?: Readonly<Record<string, BulletinSentenceState>>;
   continuous?: boolean;
+  solo?: string;
+  onSing?: (id: string, button: HTMLButtonElement) => void;
   selectable?: boolean;
 }) {
   requireBulletinRenderer(document.layoutManifest);
@@ -178,7 +180,10 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
             {body.blocks.map(value => block(value, id, topics.has(value.id) ? 'h3' : 'p'))}
           </section>;
         }
-        case 'hymnLyrics': return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label('hymnLabel')}</h2>{component.hymnLyrics.hymns.map(hymn => <section className="hhc-ebook-song" key={hymn.id} data-song-id={continuous ? hymn.id : undefined}>
+        case 'hymnLyrics': return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label('hymnLabel')}</h2>{component.hymnLyrics.hymns.map(hymn => <section className="hhc-ebook-song" key={hymn.id} data-song-id={continuous ? hymn.id : undefined} hidden={solo !== undefined && solo !== hymn.id}>
+          {onSing && <button type="button" className="hhc-sing" hidden={solo !== undefined}
+            aria-label={`跟唱 ${hymn.title.sentences.flatMap(s => s.spans.map(v => v.text)).join('')}`}
+            onClick={event => onSing(hymn.id, event.currentTarget)}>跟唱</button>}
           <div className="hhc-ebook-song-heading">{hymn.number && block(hymn.number, id, 'span')}{block(hymn.title, id, 'h3')}{hymn.sourceLabel && block(hymn.sourceLabel, id, 'span')}</div>
           {hymn.sections.map(section => <div className="hhc-ebook-stanza" key={section.id}>{section.lines.map(value => block(value, id))}</div>)}
         </section>)}</section>;
