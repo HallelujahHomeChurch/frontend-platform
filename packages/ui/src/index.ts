@@ -17,3 +17,4 @@ export * from './bulletin-reader/ReaderWatermark.js';
 export * from './player/MediaWatchPrimitives.js';
 export * from './player/LiveChatFrame.js';
 export {REGEXP_ONLY_DIGITS} from 'input-otp';
+export * from './bulletin-reader/ReadingEdition.js';

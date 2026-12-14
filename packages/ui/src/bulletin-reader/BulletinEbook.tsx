@@ -84,12 +84,13 @@ function withLyricBreaks(text: string, start: number, breaks?: Map<number, boole
 }
 
 /** Reflow presentation is independent of the immutable source-paper layout artifact. */
-export function BulletinEbook({document, chapter, canonicalMetadata, showDetails = false, sentenceState, selectable = false}: {
+export function BulletinEbook({document, chapter, canonicalMetadata, showDetails = false, sentenceState, continuous = false, selectable = false}: {
   document: BulletinRenderableDocument & {topicBlockIds?: string[]; pdfPageStarts?: Record<string, number>};
   chapter: BulletinChapterId;
   canonicalMetadata?: BulletinCanonicalMetadata;
   showDetails?: boolean;
   sentenceState?: Readonly<Record<string, BulletinSentenceState>>;
+  continuous?: boolean;
   selectable?: boolean;
 }) {
   requireBulletinRenderer(document.layoutManifest);
@@ -134,14 +135,17 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
   const items = (list: Extract<Component, {type: 'backSummary' | 'announcements' | 'victoriesAndPrayers'}>['items'], id: string, plain = false) => list.flatMap(item => [...(item.title ? [block(item.title, id, plain ? 'p' : 'h3', undefined, plain ? 'plain' : undefined)] : []), ...item.blocks.map(value => block(value, id, 'p', undefined, plain ? 'plain' : undefined))]);
   const coverSlots = document.layoutManifest.pages[0]?.fixedSlots ?? [];
   const fixedRow = (element: Fixed) => {
-    const value = bulletinFixedText(element, canonicalMetadata, 0, document.sourcePageCount);
+    const current = document.contentLocale === 'zh-Hans' ? simplifiedFixedText : traditionalFixedText;
+    const value = continuous && (element === 'masthead' || element === 'contact' || element.startsWith('vision'))
+      ? current(element as Parameters<typeof traditionalFixedText>[0], canonicalMetadata, 0, document.sourcePageCount)
+      : bulletinFixedText(element, canonicalMetadata, 0, document.sourcePageCount);
     const slot = coverSlots.find(entry => entry.element === element);
     return <p key={element} data-fixed-element={element}>{value.annotatable
       ? sentence({id: `canonical-${element}`, spans: [{text: value.text, fontRole: value.fontRole}]}, slot?.style.fontSize ?? 16)
       : <span data-font-role={value.fontRole} style={fontStyle(value.fontRole)}>{value.text}</span>}</p>;
   };
   const visionSlots = coverSlots.filter(({element}) => element === 'vision' || element.startsWith('historical'));
-  const visionElements: Fixed[] = visionSlots.length ? visionSlots.map(slot => slot.element) : ['visionMission', 'visionFellowship', 'visionCommitment'];
+  const visionElements: Fixed[] = !continuous && visionSlots.length ? visionSlots.map(slot => slot.element) : ['visionMission', 'visionFellowship', 'visionCommitment'];
   const legacyHeader = chapter !== 'cover' && chapter === bulletinChapters(document)[0]?.id
     ? coverSlots.filter(({element}) => ['title', 'subtitle', 'issueNumber', 'date', 'vision', 'visionMission', 'visionFellowship', 'visionCommitment'].includes(element)
       || element.startsWith('historical') || (showDetails && details.fixedElements.has(element)))
@@ -149,10 +153,11 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
   const metadataRow = (element: Fixed) => (canonicalMetadata || coverSlots.some(slot => slot.element === element)) && fixedRow(element);
   return <div className={`hhc-bulletin-v1 hhc-bulletin-ebook${document.templateVersion === 'v2' ? ' hhc-bulletin-v2' : ''}`} data-bulletin-renderer={document.layoutManifest.rendererVersion} data-bulletin-mode="mobile" data-chapter={chapter} lang={document.contentLocale}>
     {chapter === 'cover' && <header className="hhc-bulletin-mobile-header">
+      {continuous && fixedRow('masthead')}
       {metadataRow('title')}{metadataRow('subtitle')}
       <div className="hhc-ebook-issue-date">{metadataRow('issueNumber')}{metadataRow('date')}</div>
       <div className="hhc-ebook-divider">{visionElements.map(fixedRow)}
-        {showDetails && coverSlots.filter(slot => details.fixedElements.has(slot.element)).map(slot => fixedRow(slot.element))}
+        {showDetails && coverSlots.filter(slot => details.fixedElements.has(slot.element) && (!continuous || slot.element !== 'masthead')).map(slot => fixedRow(slot.element))}
       </div>
     </header>}
     {legacyHeader.length > 0 && <header className="hhc-bulletin-mobile-header">{legacyHeader.map(slot => fixedRow(slot.element))}</header>}
@@ -173,12 +178,13 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
             {body.blocks.map(value => block(value, id, topics.has(value.id) ? 'h3' : 'p'))}
           </section>;
         }
-        case 'hymnLyrics': return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label('hymnLabel')}</h2>{component.hymnLyrics.hymns.map(hymn => <section className="hhc-ebook-song" key={hymn.id}>
+        case 'hymnLyrics': return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label('hymnLabel')}</h2>{component.hymnLyrics.hymns.map(hymn => <section className="hhc-ebook-song" key={hymn.id} data-song-id={continuous ? hymn.id : undefined}>
           <div className="hhc-ebook-song-heading">{hymn.number && block(hymn.number, id, 'span')}{block(hymn.title, id, 'h3')}{hymn.sourceLabel && block(hymn.sourceLabel, id, 'span')}</div>
           {hymn.sections.map(section => <div className="hhc-ebook-stanza" key={section.id}>{section.lines.map(value => block(value, id))}</div>)}
         </section>)}</section>;
         default: return <section key={id} data-component-id={id}>{pictures(id)}<h2>{label(({backSummary: 'summaryLabel', announcements: 'announcementsLabel', victoriesAndPrayers: 'prayersLabel'} as const)[component.type])}</h2>{items(component.items, id, component.type !== 'backSummary')}</section>;
       }
     })}
+    {continuous && chapter === 'back' && <footer>{fixedRow('contact')}</footer>}
   </div>;
 }

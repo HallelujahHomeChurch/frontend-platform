@@ -275,3 +275,18 @@ it.each(['zh-Hant', 'zh-Hans'] as const)('preserves %s paper selection while fra
   fireEvent.click(target);
   expect(onSentenceActivate).toHaveBeenCalledWith('s-topic-tail');
 });
+
+it('reads the entire issue continuously and keeps one copy of each annotated sentence', () => {
+  const doc = fixture();
+  const original = structuredClone(doc);
+  const onNavigate = vi.fn();
+  const {container, getByRole} = render(<UI.ReadingEdition document={doc} canonicalMetadata={{title:'主題',subtitle:'副標',date:'2026-12-13',issueNumber:1751}} onNavigate={onNavigate}/>);
+  expect([...container.querySelectorAll('[data-chapter]')].map(el => el.getAttribute('data-chapter'))).toEqual(['cover','body','worship','back']);
+  expect(container.querySelectorAll('[data-sentence-id="s-welcome"]')).toHaveLength(1);
+  expect(container.querySelectorAll('[data-sentence-id="s-lyric-b"]')).toHaveLength(1);
+  const song = getByRole('button', {name:'詩歌'});
+  fireEvent.click(song);
+  expect(onNavigate).toHaveBeenCalledWith('worship');
+  expect(song).toHaveAttribute('aria-current','location');
+  expect(doc).toEqual(original);
+});
