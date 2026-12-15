@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 7a0ddcc1b02fab98624fd918026ddb43a5ed2346
+x-hhc-public-contract-source: e40ddab9a2619725883953fdb3fc9628938116ec
 servers:
   - url: /
     description: Direct service probe base.
@@ -100,6 +100,7 @@ paths:
     get:
       tags: [Operations]
       operationId: listResourceBookingManagers
+      summary: List verified staff assigned to receive reservation email
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
@@ -112,6 +113,7 @@ paths:
     put:
       tags: [Operations]
       operationId: setResourceBookingManagers
+      summary: Replace the notification recipients for this resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
@@ -127,6 +129,7 @@ paths:
     get:
       tags: [Operations]
       operationId: listBookingManagerCandidates
+      summary: Search staff with a verified email for a resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
@@ -1302,6 +1305,126 @@ paths:
         '400': { description: Malformed or duplicate trusted identity headers }
         '401': { description: Missing trusted identity }
         '503': { description: Authorization facts are unavailable }
+  /api/operations/booking/resource-search:
+    get:
+      tags: [Operations]
+      operationId: searchPublicBookingResources
+      summary: Find available public resources for visitors
+      description: Search a future half-open interval of at most 366 days. Unavailable resources are excluded. Each page applies the current booking policy. Availability is rechecked at submission.
+      x-hhc-visibility: public
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/SearchResourceKind' }
+        - { $ref: '#/components/parameters/SearchFrom' }
+        - { $ref: '#/components/parameters/SearchTo' }
+        - { $ref: '#/components/parameters/SearchMinCapacity' }
+        - { $ref: '#/components/parameters/SearchEquipment' }
+        - { $ref: '#/components/parameters/SearchCursor' }
+      responses:
+        '200': { description: Available resources sorted by stable key, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceSearchPage' } } } }
+        '400': { description: Invalid query or identity }
+        '500': { description: Resource search failed }
+  /api/admin/operations/booking-queue:
+    get:
+      tags: [Operations]
+      operationId: listBookingQueue
+      summary: List scoped booking follow-ups or history
+      description: Counts precede view and cursor. Date filters select overlapping intervals. Each page refreshes permissions and the snapshot. Only reviewers see reasons and action hints. Recheck detail before deciding.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:read
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [attention, changes, all], default: attention } }
+        - { name: resourceId, in: query, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/ResourceKind' } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        '200': { description: Current authorized page, content: { application/json: { schema: { $ref: '#/components/schemas/BookingQueue' } } } }
+        '400': { description: Invalid filter or cursor }
+        '403': { description: Missing staff identity }
+        '503': { description: Authorization unavailable }
+  /api/admin/operations/resource-reservations/{reservationId}/notify-affected:
+    post:
+      tags: [Operations]
+      operationId: notifyAffectedReservation
+      summary: Queue one approved borrower's notice about an unresolved issue
+      description: The path and If-Match identify the reporting reservation. Confirm one current approved reservation from the affectedBy list. Retries cannot enqueue the same pair again. Requires read and approve access on a vehicle enabled for notices.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:approve
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotifyAffectedInput' }
+      responses:
+        '200': { description: Queued or previously queued. Delivery is unconfirmed., content: { application/json: { schema: { $ref: '#/components/schemas/NotifyAffectedResult' } } } }
+        '400': { description: Invalid target or key }
+        '403': { description: Missing approval permission }
+        '404': { description: Reservation not found or inaccessible }
+        '409': { description: No current impact or notifications disabled or conflicting retry }
+        '412': { description: Version missing or stale }
+        '503': { description: Authorization unavailable }
+  /api/admin/operations/resource-reservations/{reservationId}/confirm-handoff:
+    post:
+      tags: [Operations]
+      operationId: confirmAdminVehicleHandoff
+      summary: Record a verified return or non-use without reporting a condition
+      description: Only a reviewer with read and approve access to this vehicle may confirm a missing report after the booked end. Matching retries return the current reservation. This action cannot resolve an issue.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:reservations:approve
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IfMatch' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [returned_verified, unused_verified] }
+      responses:
+        '200': { description: Confirmed reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
+        '400': { description: Invalid reason or idempotency key }
+        '403': { description: Missing approval permission }
+        '404': { description: Reservation not found or inaccessible }
+        '409': { description: No missing return or conflicting retry }
+        '412': { description: Version missing or stale }
+  /api/operations/me/resource-search:
+    get:
+      tags: [Operations]
+      operationId: searchMyReservableResources
+      summary: Find available resources for the current applicant
+      description: Search a future half-open interval of at most 366 days. Unavailable resources are excluded. Each page applies the current booking policy. Availability is rechecked at submission.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/SearchResourceKind' }
+        - { $ref: '#/components/parameters/SearchFrom' }
+        - { $ref: '#/components/parameters/SearchTo' }
+        - { $ref: '#/components/parameters/SearchMinCapacity' }
+        - { $ref: '#/components/parameters/SearchEquipment' }
+        - { $ref: '#/components/parameters/SearchCursor' }
+      responses:
+        '200': { description: Available resources sorted by stable key, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceSearchPage' } } } }
+        '400': { description: Invalid query or identity }
+        '500': { description: Resource search failed }
+        '401': { description: Missing identity }
+        '403': { description: Membership qualification denied }
+        '428': { description: Current member policy acceptance required }
+        '503': { description: Authorization unavailable }
   /api/operations/me/resources:
     get:
       tags: [Operations]
@@ -1339,7 +1462,7 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }, { name: X-HHC-Booking-Proof, in: header, required: false, schema: { type: string, maxLength: 512 } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservationInput' } } } }
-      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: Overlapping automatic booking or idempotency conflict or changed preview policy } }
+      responses: { '201': { description: Reservation with status requested (manual) or approved (automatic), content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid request }, '403': { description: "Active church membership or DSR restriction denies processing" }, '409': { description: vehicle_unavailable or overlapping automatic booking or idempotency conflict or changed preview policy } }
   /api/operations/me/resource-reservations/{reservationId}:
     get:
       tags: [Operations]
@@ -1505,7 +1628,7 @@ paths:
         '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }
         '400': { description: Invalid request }
         '404': { description: No authorized reservation or photo }
-        '409': { description: Return state changed or photo scan pending }
+        '409': { description: vehicle_unavailable or return state changed }
   /api/admin/operations/resource-reservations/{reservationId}/return-photo:
     get:
       tags: [Operations]
@@ -1590,7 +1713,7 @@ paths:
     get:
       tags: [Operations]
       operationId: getResourceReservationSettings
-      summary: Get reservation settings for an authorized Resource scope
+      summary: Get reservation settings for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:read
       security: [{ gatewayPrincipal: [] }]
@@ -1599,28 +1722,29 @@ paths:
     put:
       tags: [Operations]
       operationId: updateResourceReservationSettings
-      summary: Update reservation settings for an authorized Resource scope
+      summary: Update reservation settings for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: resourceId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, bookingChurchId: { type: string, description: A church UUID or an empty string to clear. Omission preserves the current value. }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' }, audience: { type: string, enum: [members, designated, everyone, church_members] }, nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }, designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } } } } } } }
-      responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '400': { description: Invalid or same-state update }, '404': { description: Not found or unauthorized scope }, '412': { description: Version mismatch } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [enabled], properties: { enabled: { type: boolean }, handoffEnabled: { type: boolean, description: Vehicle only. Omission preserves the current activation. Enabling records the server time. }, bookingChurchId: { type: string, description: A church UUID or an empty string to clear. Omission preserves the current value. }, approvalMode: { $ref: '#/components/schemas/ApprovalMode' }, audience: { type: string, enum: [members, designated, everyone, church_members] }, nonmemberLimit: { type: integer, minimum: 1, maximum: 1000 }, designatedMemberIds: { type: array, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid } } } } } } }
+      responses: { '200': { description: Reservation settings, content: { application/json: { schema: { $ref: '#/components/schemas/ReservationSettings' } } } }, '400': { description: Invalid or same-state update }, '404': { description: Not found or unauthorized scope }, '409': { description: Cannot disable handoff tracking with an active unconfirmed trip }, '412': { description: Version mismatch } }
   /api/admin/operations/resource-reservations:
     get:
       tags: [Operations]
       operationId: listResourceReservations
-      summary: List reservations in authorized organization scopes
+      description: The requested filter returns only open requests and proposed changes. Omit status for full history including expired reviews.
+      summary: List reservations for authorized resources
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:reservations:read
       security: [{ gatewayPrincipal: [] }]
-      parameters: [{ name: resourceId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/ReservationStatus' } }, { name: returnStatus, in: query, schema: { type: string, enum: [needs_attention] } }]
-      responses: { '200': { description: Scope-filtered reservations, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ResourceReservation' } } } } } }
+      parameters: [{ name: resourceId, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { $ref: '#/components/schemas/ReservationStatus' } }, { name: returnStatus, in: query, schema: { type: string, enum: [needs_attention] } }, { name: affectedBy, in: query, description: "Reservation ID of an unresolved vehicle issue or missing return. Requires read and approve access for that vehicle. Returns open requests and ongoing or future approved bookings without a return, including proposed changes once each. Once the source is closed the list is empty.", schema: { type: string, format: uuid } }]
+      responses: { '200': { description: Scope-filtered reservations, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ResourceReservation' } } } } }, '400': { description: Invalid reservation filter }, '404': { description: Issue source unavailable or unauthorized } }
   /api/admin/operations/resource-reservations/{reservationId}:
     get:
       tags: [Operations]
       operationId: getAdminResourceReservation
-      summary: Get a reservation in an authorized organization scope
+      summary: Get a reservation for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:reservations:read
       security: [{ gatewayPrincipal: [] }]
@@ -1635,7 +1759,7 @@ paths:
       x-hhc-required-permission: operations:reservations:approve
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: resource_time_conflict }, '412': { description: version_mismatch } }
+      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: vehicle_unavailable or resource_time_conflict or reservation_start_elapsed }, '412': { description: version_mismatch } }
   /api/admin/operations/resource-reservations/{reservationId}/reject:
     post:
       tags: [Operations]
@@ -1645,7 +1769,7 @@ paths:
       x-hhc-required-permission: operations:reservations:approve
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: resource_time_conflict }, '412': { description: version_mismatch } }
+      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: resource_time_conflict or reservation_start_elapsed }, '412': { description: version_mismatch } }
   /api/admin/operations/resource-reservations/{reservationId}/cancel:
     post:
       tags: [Operations]
@@ -1655,12 +1779,12 @@ paths:
       x-hhc-required-permission: operations:reservations:approve
       security: [{ gatewayPrincipal: [] }]
       parameters: [{ name: reservationId, in: path, required: true, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/IfMatch' }]
-      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: resource_time_conflict }, '412': { description: version_mismatch } }
+      responses: { '200': { description: Reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '400': { description: Invalid terminal transition }, '404': { description: Not found or unauthorized scope }, '409': { description: resource_time_conflict or reservation_start_elapsed }, '412': { description: version_mismatch } }
   /api/admin/operations/resource-maintenance-blocks:
     get:
       tags: [Operations]
       operationId: listResourceMaintenanceBlocks
-      summary: List maintenance blocks in authorized Resource scopes
+      summary: List maintenance blocks for authorized resources
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:read
       security: [{ gatewayPrincipal: [] }]
@@ -1669,7 +1793,7 @@ paths:
     post:
       tags: [Operations]
       operationId: createResourceMaintenanceBlock
-      summary: Create a maintenance block in an authorized Resource scope
+      summary: Create a maintenance block for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
@@ -1680,7 +1804,7 @@ paths:
     get:
       tags: [Operations]
       operationId: getResourceMaintenanceBlock
-      summary: Get a maintenance block in an authorized Resource scope
+      summary: Get a maintenance block for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:read
       security: [{ gatewayPrincipal: [] }]
@@ -1689,7 +1813,7 @@ paths:
     put:
       tags: [Operations]
       operationId: updateResourceMaintenanceBlock
-      summary: Update a maintenance block in an authorized Resource scope
+      summary: Update a maintenance block for an authorized resource
       description: Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
@@ -1725,7 +1849,7 @@ paths:
     post:
       tags: [Operations]
       operationId: cancelResourceMaintenanceBlock
-      summary: Cancel a maintenance block in an authorized Resource scope
+      summary: Cancel a maintenance block for an authorized resource
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:resources:write
       security: [{ gatewayPrincipal: [] }]
@@ -1890,7 +2014,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ResourceReservation' }
         '400': { description: Invalid booking input }
-        '409': { description: Conflict or policy changed }
+        '409': { description: vehicle_unavailable or conflict or policy changed }
         '428': { description: Current email verification required }
     get:
       tags: [Operations]
@@ -1949,7 +2073,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ResourceReservation' }
         '400': { description: Invalid booking input }
-        '409': { description: Conflict or policy changed }
+        '409': { description: vehicle_unavailable or conflict or policy changed }
         '428': { description: Current email verification required }
         '412': { description: Booking version changed }
   /api/operations/me/resource-reservations/{reservationId}/reschedule:
@@ -1972,7 +2096,7 @@ paths:
                 startsAt: { type: string, format: date-time }
                 endsAt: { type: string, format: date-time }
                 expectedApprovalMode: { $ref: '#/components/schemas/ApprovalMode' }
-      responses: { '200': { description: Updated reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '409': { description: Occupied interval or changed policy }, '412': { description: Version mismatch } }
+      responses: { '200': { description: Updated reservation, content: { application/json: { schema: { $ref: '#/components/schemas/ResourceReservation' } } } }, '409': { description: vehicle_unavailable or occupied interval or changed policy }, '412': { description: Version mismatch } }
   /ready:
     get:
       tags: [Operations]
@@ -2001,6 +2125,18 @@ components:
     IncludeArchived: { name: includeArchived, in: query, schema: { type: boolean, default: false } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 200 } }
+    SearchResourceKind: { name: kind, in: query, required: true, schema: { $ref: '#/components/schemas/ResourceKind' } }
+    SearchFrom: { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+    SearchTo: { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+    SearchMinCapacity: { name: minCapacity, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
+    SearchEquipment:
+      name: equipment
+      in: query
+      description: Comma-separated list of required equipment. All codes must match.
+      style: form
+      explode: false
+      schema: { type: array, minItems: 1, items: { $ref: '#/components/schemas/EquipmentCode' } }
+    SearchCursor: { name: cursor, in: query, description: Opaque nextCursor from the previous page, schema: { type: string, minLength: 1, maxLength: 160 } }
     IfMatch: { name: If-Match, in: header, required: true, schema: { type: string, pattern: '^"[1-9][0-9]*"$' } }
   schemas:
     ResourceGalleryEdit:
@@ -2328,19 +2464,27 @@ components:
       additionalProperties: false
       required: [key, name, kind, timezone, visibility]
       properties:
+        capacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647, description: Omit to preserve or send null to clear. }
+        locationLabel: { type: string, maxLength: 120, description: Public label without access secrets. Omit to preserve or send an empty string to clear. }
+        equipmentCodes: { type: array, items: { $ref: '#/components/schemas/EquipmentCode' }, description: Deduplicated on save. Omit to preserve or send an empty array to clear. }
+        usageNotes: { type: string, maxLength: 600, description: Public instructions without access secrets. Omit to preserve or send an empty string to clear. }
         initialBookingPolicy: { type: string, enum: [designated_vehicle], description: Create-only vehicle preset. Existing resources retain their configured policies. }
         key: { type: string }
         name: { type: string }
-        description: { type: string }
+        description: { type: string, description: Omit to preserve or send an empty string to clear. }
         kind: { $ref: '#/components/schemas/ResourceKind' }
         churchUnitId: { type: string, deprecated: true, description: Legacy create-only display hint for the inline meeting editor. Confers no resource rights. }
-        locationContentId: { type: string, format: uuid }
+        locationContentId: { oneOf: [{ type: string, format: uuid }, { type: string, const: '' }], description: Omit to preserve or send an empty string to clear. }
         timezone: { type: string }
         visibility: { $ref: '#/components/schemas/Visibility' }
     Resource:
       type: object
       required: [id, key, name, kind, timezone, visibility, reservationEnabled, approvalMode, status, version]
       properties:
+        capacity: { type: integer, minimum: 1, maximum: 2147483647 }
+        locationLabel: { type: string, maxLength: 120 }
+        equipmentCodes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/EquipmentCode' } }
+        usageNotes: { type: string, maxLength: 600 }
         churchUnitId: { type: string, format: uuid, readOnly: true, deprecated: true, description: Previous unit or legacy create hint for admin display only. }
         canManage: { type: boolean, readOnly: true, description: True when this staff member can manage the resource. }
         id: { type: string, format: uuid }
@@ -3041,6 +3185,74 @@ components:
       additionalProperties: false
       required: [data]
       properties: { data: { $ref: '#/components/schemas/AccountCleanupResult' } }
+    VehicleHandoffState:
+      type: string
+      readOnly: true
+      enum: [not_due, return_unconfirmed, returned, confirmed_by_staff, issue, resolved]
+      description: Missing return information does not establish that the vehicle was used or is overdue.
+    BookingQueue:
+      type: object
+      required: [items, counts, asOf]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/BookingQueueItem' }, maxItems: 100 }
+        nextCursor: { type: string }
+        asOf: { type: string, format: date-time }
+        counts: { $ref: '#/components/schemas/BookingQueueCounts' }
+    BookingQueueCounts:
+      type: object
+      required: [today, urgent, changes, notificationFailures, attention, all]
+      properties:
+        today: { type: integer, minimum: 0, description: Approved bookings overlapping today in Taipei. }
+        urgent: { type: integer, minimum: 0, description: Distinct unresolved issues or imminent handoffs or reviews due within thirty minutes. }
+        changes: { type: integer, minimum: 0 }
+        notificationFailures: { type: integer, minimum: 0 }
+        attention: { type: integer, minimum: 0 }
+        all: { type: integer, minimum: 0 }
+    BookingQueueItem:
+      type: object
+      required: [reservationId, resourceId, resourceName, kind, status, startsAt, endsAt, version, reasons, availableActions]
+      properties:
+        reservationId: { type: string, format: uuid }
+        resourceId: { type: string, format: uuid }
+        resourceName: { type: string }
+        kind: { $ref: '#/components/schemas/ResourceKind' }
+        status: { $ref: '#/components/schemas/ReservationStatus' }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        version: { type: integer, minimum: 1 }
+        reasons: { type: array, items: { type: string, enum: [vehicle_issue, handoff_soon, return_unconfirmed, notification_failed, change_requested, requested] } }
+        availableActions: { type: array, items: { type: string, enum: [approve, reject, cancel, confirm_handoff, resolve_return, release_return, notify_affected] } }
+        reviewDeadline: { type: string, format: date-time }
+        affectedCount: { type: integer, minimum: 0 }
+        noticeState: { type: string, enum: [unreachable, expired] }
+    NotifyAffectedInput:
+      type: object
+      additionalProperties: false
+      required: [affectedReservationId, affectedVersion]
+      properties:
+        affectedReservationId: { type: string, format: uuid }
+        affectedVersion: { type: integer, minimum: 1 }
+    NotifyAffectedResult:
+      type: object
+      required: [queued]
+      properties:
+        queued: { type: boolean }
+    EquipmentCode:
+      type: string
+      enum: [projector, microphone, display, whiteboard, audio]
+    ResourceSearchPage:
+      type: object
+      additionalProperties: false
+      required: [items, asOf]
+      properties:
+        items: { type: array, maxItems: 25, items: { $ref: '#/components/schemas/ReservableResource' } }
+        asOf: { type: string, format: date-time }
+        nextCursor: { type: string, minLength: 1, maxLength: 160 }
+    BookingReviewOutcome:
+      type: string
+      readOnly: true
+      description: An expired request retains requested status for history. A change_expired reservation stays approved for the original slot.
+      enum: [pending, expired, change_expired]
     ReservationStatus:
       type: string
       enum: [requested, approved, rejected, cancelled]
@@ -3050,16 +3262,21 @@ components:
     ApprovalMode:
       type: string
       enum: [manual, automatic]
-      description: Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
+      description: Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission. While a vehicle handoff is unconfirmed the resource list shows manual. An automatic booking switching to manual requires explicit expectedApprovalMode or returns 409 policy_changed.
     ReservableResource:
       type: object
       additionalProperties: false
       required: [id, key, name, timezone, kind, approvalMode, photos, coverPhotoId]
       properties:
+        capacity: { type: integer, minimum: 1, maximum: 2147483647 }
+        locationLabel: { type: string, maxLength: 120 }
+        equipmentCodes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/EquipmentCode' } }
+        usageNotes: { type: string, maxLength: 600 }
         coverPhotoId: { type: [string, 'null'], pattern: '^[a-f0-9]{32}$' }
         photos: { type: array, items: { $ref: '#/components/schemas/ResourceGalleryPhoto' } }
         audience: { type: string, enum: [members, designated, everyone, church_members] }
         requiresEmailVerification: { type: boolean }
+        temporaryUnavailable: { type: boolean, readOnly: true, description: Temporarily unavailable for new bookings. No reason or borrower information is disclosed. }
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
@@ -3074,6 +3291,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
     Availability:
+      description: Temporarily unavailable vehicles return the entire requested interval as busy.
       type: object
       additionalProperties: false
       required: [busyIntervals]
@@ -3133,9 +3351,17 @@ components:
       properties:
         resourceName: { type: string }
         resourceKind: { type: string, enum: [venue, vehicle] }
+        handoffState: { $ref: '#/components/schemas/VehicleHandoffState' }
+        canReturn: { type: boolean, readOnly: true, description: Owner can submit a return. }
+        handoffConfirmedAt: { type: string, format: date-time, readOnly: true, description: Reviewers only. }
+        handoffConfirmedBy: { type: string, format: uuid, readOnly: true, description: Reviewers only. }
+        handoffReason: { type: string, enum: [returned_verified, unused_verified], readOnly: true, description: Reviewers only. }
         vehicleReturn: { $ref: '#/components/schemas/VehicleReturn' }
         canReview: { type: boolean, readOnly: true, description: True when this staff member can review this reservation. }
         pendingReschedule: { $ref: '#/components/schemas/BusyInterval' }
+        reviewDeadline: { type: string, format: date-time, readOnly: true, description: Only for an open review. The earlier of original and proposed starts. }
+        reviewOutcome: { $ref: '#/components/schemas/BookingReviewOutcome' }
+        availableActions: { type: array, readOnly: true, uniqueItems: true, description: Current booking and review actions for this recipient. Excludes vehicle return actions. Rechecked on submission., items: { type: string, enum: [cancel, reschedule, approve, reject] } }
         hasConflict: { type: boolean }
         reviewExpired: { type: boolean, description: Approval is past the original or proposed booking start. Returned on administrative review reads. }
         id: { type: string, format: uuid }
@@ -3155,6 +3381,7 @@ components:
       additionalProperties: false
       required: [resourceId, enabled, approvalMode, version]
       properties:
+        handoffEnabledAt: { type: string, format: date-time, readOnly: true, description: Only approved vehicle trips starting at or after this instant require confirmation. }
         bookingChurchId: { type: [string, 'null'], format: uuid }
         churchOptions: { type: array, items: { $ref: '#/components/schemas/BookingRosterReference' } }
         candidates: {type: array, items: { $ref: '#/components/schemas/BookingMemberOption' }}
@@ -3178,7 +3405,7 @@ components:
         recurrence:
           type: string
           enum: ['', weekly]
-          description: Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+          description: On creation omit or leave empty for a single interval. On update omission preserves the existing schedule. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time, description: Exclusive end; the interval is half-open and may not exceed 366 days. }
     ResourceMaintenanceBlock:

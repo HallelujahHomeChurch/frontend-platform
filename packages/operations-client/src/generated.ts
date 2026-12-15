@@ -81,7 +81,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** List verified staff assigned to receive reservation email */
         get: operations["listResourceBookingManagers"];
+        /** Replace the notification recipients for this resource */
         put: operations["setResourceBookingManagers"];
         post?: never;
         delete?: never;
@@ -97,6 +99,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Search staff with a verified email for a resource */
         get: operations["listBookingManagerCandidates"];
         put?: never;
         post?: never;
@@ -1248,6 +1251,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/booking/resource-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find available public resources for visitors
+         * @description Search a future half-open interval of at most 366 days. Unavailable resources are excluded. Each page applies the current booking policy. Availability is rechecked at submission.
+         */
+        get: operations["searchPublicBookingResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/booking-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List scoped booking follow-ups or history
+         * @description Counts precede view and cursor. Date filters select overlapping intervals. Each page refreshes permissions and the snapshot. Only reviewers see reasons and action hints. Recheck detail before deciding.
+         */
+        get: operations["listBookingQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-reservations/{reservationId}/notify-affected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue one approved borrower's notice about an unresolved issue
+         * @description The path and If-Match identify the reporting reservation. Confirm one current approved reservation from the affectedBy list. Retries cannot enqueue the same pair again. Requires read and approve access on a vehicle enabled for notices.
+         */
+        post: operations["notifyAffectedReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/resource-reservations/{reservationId}/confirm-handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a verified return or non-use without reporting a condition
+         * @description Only a reviewer with read and approve access to this vehicle may confirm a missing report after the booked end. Matching retries return the current reservation. This action cannot resolve an issue.
+         */
+        post: operations["confirmAdminVehicleHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/resource-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find available resources for the current applicant
+         * @description Search a future half-open interval of at most 366 days. Unavailable resources are excluded. Each page applies the current booking policy. Availability is rechecked at submission.
+         */
+        get: operations["searchMyReservableResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/resources": {
         parameters: {
             query?: never;
@@ -1561,9 +1664,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get reservation settings for an authorized Resource scope */
+        /** Get reservation settings for an authorized resource */
         get: operations["getResourceReservationSettings"];
-        /** Update reservation settings for an authorized Resource scope */
+        /** Update reservation settings for an authorized resource */
         put: operations["updateResourceReservationSettings"];
         post?: never;
         delete?: never;
@@ -1579,7 +1682,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List reservations in authorized organization scopes */
+        /**
+         * List reservations for authorized resources
+         * @description The requested filter returns only open requests and proposed changes. Omit status for full history including expired reviews.
+         */
         get: operations["listResourceReservations"];
         put?: never;
         post?: never;
@@ -1596,7 +1702,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a reservation in an authorized organization scope */
+        /** Get a reservation for an authorized resource */
         get: operations["getAdminResourceReservation"];
         put?: never;
         post?: never;
@@ -1664,10 +1770,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List maintenance blocks in authorized Resource scopes */
+        /** List maintenance blocks for authorized resources */
         get: operations["listResourceMaintenanceBlocks"];
         put?: never;
-        /** Create a maintenance block in an authorized Resource scope */
+        /** Create a maintenance block for an authorized resource */
         post: operations["createResourceMaintenanceBlock"];
         delete?: never;
         options?: never;
@@ -1682,10 +1788,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a maintenance block in an authorized Resource scope */
+        /** Get a maintenance block for an authorized resource */
         get: operations["getResourceMaintenanceBlock"];
         /**
-         * Update a maintenance block in an authorized Resource scope
+         * Update a maintenance block for an authorized resource
          * @description Omitting recurrence preserves the stored schedule. An explicit empty string changes it to a single interval.
          */
         put: operations["updateResourceMaintenanceBlock"];
@@ -1725,7 +1831,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a maintenance block in an authorized Resource scope */
+        /** Cancel a maintenance block for an authorized resource */
         post: operations["cancelResourceMaintenanceBlock"];
         delete?: never;
         options?: never;
@@ -2218,6 +2324,14 @@ export interface components {
             confirmId: string;
         };
         ResourceInput: {
+            /** @description Omit to preserve or send null to clear. */
+            capacity?: number | null;
+            /** @description Public label without access secrets. Omit to preserve or send an empty string to clear. */
+            locationLabel?: string;
+            /** @description Deduplicated on save. Omit to preserve or send an empty array to clear. */
+            equipmentCodes?: components["schemas"]["EquipmentCode"][];
+            /** @description Public instructions without access secrets. Omit to preserve or send an empty string to clear. */
+            usageNotes?: string;
             /**
              * @description Create-only vehicle preset. Existing resources retain their configured policies.
              * @enum {string}
@@ -2225,6 +2339,7 @@ export interface components {
             initialBookingPolicy?: "designated_vehicle";
             key: string;
             name: string;
+            /** @description Omit to preserve or send an empty string to clear. */
             description?: string;
             kind: components["schemas"]["ResourceKind"];
             /**
@@ -2232,12 +2347,16 @@ export interface components {
              * @description Legacy create-only display hint for the inline meeting editor. Confers no resource rights.
              */
             churchUnitId?: string;
-            /** Format: uuid */
-            locationContentId?: string;
+            /** @description Omit to preserve or send an empty string to clear. */
+            locationContentId?: string | "";
             timezone: string;
             visibility: components["schemas"]["Visibility"];
         };
         Resource: {
+            capacity?: number;
+            locationLabel?: string;
+            equipmentCodes?: components["schemas"]["EquipmentCode"][];
+            usageNotes?: string;
             /**
              * Format: uuid
              * @deprecated
@@ -2856,21 +2975,91 @@ export interface components {
         AccountCleanupEnvelope: {
             data: components["schemas"]["AccountCleanupResult"];
         };
+        /**
+         * @description Missing return information does not establish that the vehicle was used or is overdue.
+         * @enum {string}
+         */
+        VehicleHandoffState: "not_due" | "return_unconfirmed" | "returned" | "confirmed_by_staff" | "issue" | "resolved";
+        BookingQueue: {
+            items: components["schemas"]["BookingQueueItem"][];
+            nextCursor?: string;
+            /** Format: date-time */
+            asOf: string;
+            counts: components["schemas"]["BookingQueueCounts"];
+        };
+        BookingQueueCounts: {
+            /** @description Approved bookings overlapping today in Taipei. */
+            today: number;
+            /** @description Distinct unresolved issues or imminent handoffs or reviews due within thirty minutes. */
+            urgent: number;
+            changes: number;
+            notificationFailures: number;
+            attention: number;
+            all: number;
+        };
+        BookingQueueItem: {
+            /** Format: uuid */
+            reservationId: string;
+            /** Format: uuid */
+            resourceId: string;
+            resourceName: string;
+            kind: components["schemas"]["ResourceKind"];
+            status: components["schemas"]["ReservationStatus"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            version: number;
+            reasons: ("vehicle_issue" | "handoff_soon" | "return_unconfirmed" | "notification_failed" | "change_requested" | "requested")[];
+            availableActions: ("approve" | "reject" | "cancel" | "confirm_handoff" | "resolve_return" | "release_return" | "notify_affected")[];
+            /** Format: date-time */
+            reviewDeadline?: string;
+            affectedCount?: number;
+            /** @enum {string} */
+            noticeState?: "unreachable" | "expired";
+        };
+        NotifyAffectedInput: {
+            /** Format: uuid */
+            affectedReservationId: string;
+            affectedVersion: number;
+        };
+        NotifyAffectedResult: {
+            queued: boolean;
+        };
+        /** @enum {string} */
+        EquipmentCode: "projector" | "microphone" | "display" | "whiteboard" | "audio";
+        ResourceSearchPage: {
+            items: components["schemas"]["ReservableResource"][];
+            /** Format: date-time */
+            asOf: string;
+            nextCursor?: string;
+        };
+        /**
+         * @description An expired request retains requested status for history. A change_expired reservation stays approved for the original slot.
+         * @enum {string}
+         */
+        BookingReviewOutcome: "pending" | "expired" | "change_expired";
         /** @enum {string} */
         ReservationStatus: "requested" | "approved" | "rejected" | "cancelled";
         /** @enum {string} */
         ResourceKind: "venue" | "vehicle";
         /**
-         * @description Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission.
+         * @description Manual requests await a staff decision. Automatic bookings immediately claim an available interval upon submission. While a vehicle handoff is unconfirmed the resource list shows manual. An automatic booking switching to manual requires explicit expectedApprovalMode or returns 409 policy_changed.
          * @enum {string}
          */
         ApprovalMode: "manual" | "automatic";
         ReservableResource: {
+            capacity?: number;
+            locationLabel?: string;
+            equipmentCodes?: components["schemas"]["EquipmentCode"][];
+            usageNotes?: string;
             coverPhotoId: string | null;
             photos: components["schemas"]["ResourceGalleryPhoto"][];
             /** @enum {string} */
             audience?: "members" | "designated" | "everyone" | "church_members";
             requiresEmailVerification?: boolean;
+            /** @description Temporarily unavailable for new bookings. No reason or borrower information is disclosed. */
+            readonly temporaryUnavailable?: boolean;
             /** Format: uuid */
             id: string;
             key: string;
@@ -2885,6 +3074,7 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
         };
+        /** @description Temporarily unavailable vehicles return the entire requested interval as busy. */
         Availability: {
             busyIntervals: components["schemas"]["BusyInterval"][];
         };
@@ -2951,10 +3141,36 @@ export interface components {
             resourceName?: string;
             /** @enum {string} */
             resourceKind?: "venue" | "vehicle";
+            handoffState?: components["schemas"]["VehicleHandoffState"];
+            /** @description Owner can submit a return. */
+            readonly canReturn?: boolean;
+            /**
+             * Format: date-time
+             * @description Reviewers only.
+             */
+            readonly handoffConfirmedAt?: string;
+            /**
+             * Format: uuid
+             * @description Reviewers only.
+             */
+            readonly handoffConfirmedBy?: string;
+            /**
+             * @description Reviewers only.
+             * @enum {string}
+             */
+            readonly handoffReason?: "returned_verified" | "unused_verified";
             vehicleReturn?: components["schemas"]["VehicleReturn"];
             /** @description True when this staff member can review this reservation. */
             readonly canReview?: boolean;
             pendingReschedule?: components["schemas"]["BusyInterval"];
+            /**
+             * Format: date-time
+             * @description Only for an open review. The earlier of original and proposed starts.
+             */
+            readonly reviewDeadline?: string;
+            reviewOutcome?: components["schemas"]["BookingReviewOutcome"];
+            /** @description Current booking and review actions for this recipient. Excludes vehicle return actions. Rechecked on submission. */
+            readonly availableActions?: ("cancel" | "reschedule" | "approve" | "reject")[];
             hasConflict?: boolean;
             /** @description Approval is past the original or proposed booking start. Returned on administrative review reads. */
             reviewExpired?: boolean;
@@ -2982,6 +3198,11 @@ export interface components {
             version: number;
         };
         ReservationSettings: {
+            /**
+             * Format: date-time
+             * @description Only approved vehicle trips starting at or after this instant require confirmation.
+             */
+            readonly handoffEnabledAt?: string;
             /** Format: uuid */
             bookingChurchId?: string | null;
             churchOptions?: components["schemas"]["BookingRosterReference"][];
@@ -3005,7 +3226,7 @@ export interface components {
             resourceId: string;
             reason: string;
             /**
-             * @description Omit or leave empty for a single interval. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
+             * @description On creation omit or leave empty for a single interval. On update omission preserves the existing schedule. Weekly repeats the first interval every seven days at the same Asia/Taipei local time until cancelled. Weekly intervals must be shorter than 24 hours and may cross midnight.
              * @enum {string}
              */
             recurrence?: "" | "weekly";
@@ -3169,6 +3390,14 @@ export interface components {
         IncludeArchived: boolean;
         Limit: number;
         IdempotencyKey: string;
+        SearchResourceKind: components["schemas"]["ResourceKind"];
+        SearchFrom: string;
+        SearchTo: string;
+        SearchMinCapacity: number;
+        /** @description Comma-separated list of required equipment. All codes must match. */
+        SearchEquipment: components["schemas"]["EquipmentCode"][];
+        /** @description Opaque nextCursor from the previous page */
+        SearchCursor: string;
         IfMatch: string;
     };
     requestBodies: never;
@@ -6960,6 +7189,307 @@ export interface operations {
             };
         };
     };
+    searchPublicBookingResources: {
+        parameters: {
+            query: {
+                kind: components["parameters"]["SearchResourceKind"];
+                from: components["parameters"]["SearchFrom"];
+                to: components["parameters"]["SearchTo"];
+                minCapacity?: components["parameters"]["SearchMinCapacity"];
+                /** @description Comma-separated list of required equipment. All codes must match. */
+                equipment?: components["parameters"]["SearchEquipment"];
+                /** @description Opaque nextCursor from the previous page */
+                cursor?: components["parameters"]["SearchCursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available resources sorted by stable key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSearchPage"];
+                };
+            };
+            /** @description Invalid query or identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource search failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBookingQueue: {
+        parameters: {
+            query?: {
+                view?: "attention" | "changes" | "all";
+                resourceId?: string;
+                kind?: components["schemas"]["ResourceKind"];
+                from?: string;
+                to?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current authorized page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingQueue"];
+                };
+            };
+            /** @description Invalid filter or cursor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing staff identity */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notifyAffectedReservation: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyAffectedInput"];
+            };
+        };
+        responses: {
+            /** @description Queued or previously queued. Delivery is unconfirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyAffectedResult"];
+                };
+            };
+            /** @description Invalid target or key */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing approval permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reservation not found or inaccessible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No current impact or notifications disabled or conflicting retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version missing or stale */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmAdminVehicleHandoff: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                reservationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason: "returned_verified" | "unused_verified";
+                };
+            };
+        };
+        responses: {
+            /** @description Confirmed reservation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReservation"];
+                };
+            };
+            /** @description Invalid reason or idempotency key */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing approval permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reservation not found or inaccessible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No missing return or conflicting retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version missing or stale */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchMyReservableResources: {
+        parameters: {
+            query: {
+                kind: components["parameters"]["SearchResourceKind"];
+                from: components["parameters"]["SearchFrom"];
+                to: components["parameters"]["SearchTo"];
+                minCapacity?: components["parameters"]["SearchMinCapacity"];
+                /** @description Comma-separated list of required equipment. All codes must match. */
+                equipment?: components["parameters"]["SearchEquipment"];
+                /** @description Opaque nextCursor from the previous page */
+                cursor?: components["parameters"]["SearchCursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available resources sorted by stable key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceSearchPage"];
+                };
+            };
+            /** @description Invalid query or identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing identity */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Membership qualification denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current member policy acceptance required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Resource search failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listMyReservableResources: {
         parameters: {
             query?: never;
@@ -7099,7 +7629,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Overlapping automatic booking or idempotency conflict or changed preview policy */
+            /** @description vehicle_unavailable or overlapping automatic booking or idempotency conflict or changed preview policy */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7626,7 +8156,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Return state changed or photo scan pending */
+            /** @description vehicle_unavailable or return state changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7930,6 +8460,8 @@ export interface operations {
             content: {
                 "application/json": {
                     enabled: boolean;
+                    /** @description Vehicle only. Omission preserves the current activation. Enabling records the server time. */
+                    handoffEnabled?: boolean;
                     /** @description A church UUID or an empty string to clear. Omission preserves the current value. */
                     bookingChurchId?: string;
                     approvalMode?: components["schemas"]["ApprovalMode"];
@@ -7964,6 +8496,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Cannot disable handoff tracking with an active unconfirmed trip */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Version mismatch */
             412: {
                 headers: {
@@ -7979,6 +8518,8 @@ export interface operations {
                 resourceId?: string;
                 status?: components["schemas"]["ReservationStatus"];
                 returnStatus?: "needs_attention";
+                /** @description Reservation ID of an unresolved vehicle issue or missing return. Requires read and approve access for that vehicle. Returns open requests and ongoing or future approved bookings without a return, including proposed changes once each. Once the source is closed the list is empty. */
+                affectedBy?: string;
             };
             header?: never;
             path?: never;
@@ -7994,6 +8535,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResourceReservation"][];
                 };
+            };
+            /** @description Invalid reservation filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Issue source unavailable or unauthorized */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8062,7 +8617,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description resource_time_conflict */
+            /** @description vehicle_unavailable or resource_time_conflict or reservation_start_elapsed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8114,7 +8669,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description resource_time_conflict */
+            /** @description resource_time_conflict or reservation_start_elapsed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8166,7 +8721,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description resource_time_conflict */
+            /** @description resource_time_conflict or reservation_start_elapsed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8741,7 +9296,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict or policy changed */
+            /** @description vehicle_unavailable or conflict or policy changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8837,7 +9392,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict or policy changed */
+            /** @description vehicle_unavailable or conflict or policy changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8893,7 +9448,7 @@ export interface operations {
                     "application/json": components["schemas"]["ResourceReservation"];
                 };
             };
-            /** @description Occupied interval or changed policy */
+            /** @description vehicle_unavailable or occupied interval or changed policy */
             409: {
                 headers: {
                     [name: string]: unknown;

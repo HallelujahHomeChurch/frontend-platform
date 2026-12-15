@@ -28,13 +28,17 @@ describe('producer public contract', () => {
     const resource: components['schemas']['ReservableResource'] = {
       photos: [], coverPhotoId: null, id: 'van', key: 'gospel-van', name: 'Gospel van', timezone: 'Asia/Taipei', kind: 'vehicle', approvalMode: 'automatic'
     };
+    // Older producers can omit church options and the booking church.
+    const settings: components['schemas']['ReservationSettings'] = {
+      resourceId: resource.id, enabled: true, version: 2, approvalMode: 'automatic'
+    };
     const client = createOperationsClient({
       baseUrl: '', getAccessToken: async () => 'token', refreshAfterUnauthorized: async () => null,
       fetcher: async (input) => {
         const request = new Request(input);
         expect(request.headers.get('If-Match')).toBe('"1"');
         expect(await request.json()).toEqual({enabled: true, approvalMode: 'automatic'});
-        return Response.json({resourceId: resource.id, enabled: true, version: 2, approvalMode: 'automatic'});
+        return Response.json(settings);
       }
     });
     const result = await client.raw.PUT('/api/admin/operations/resources/{resourceId}/reservation-settings', {
