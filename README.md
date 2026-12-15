@@ -12,6 +12,19 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.63 candidate adds Operations booking searches, rescheduling, the staff
+queue, affected reservations, handoff confirmation and single-recipient notices.
+The public snapshot identifies the producer OpenAPI Git blob in
+`x-hhc-public-contract-source`. It excludes private routes and keeps
+`ReservationSettings.bookingChurchId` and `churchOptions` optional for older
+responses. Use the search helpers to serialize equipment as a single filter.
+
+Keep the reservation version, idempotency key and body together when retrying a
+write. For a notice, use the issue's version and the selected booking's own
+`affectedVersion`. A queued notice does not confirm delivery. The API rechecks
+permissions and eligibility. Verify the deployed API and Gateway, then pin an
+actually published package before enabling these operations in consumers.
+
 Coordinated release 1.1.38 adds one durable bulletin publication-update command,
 a member-facing availability outcome, staged metadata corrections and explicit
 deletion eligibility. The command requires current write and publish scopes;

@@ -1,6 +1,37 @@
 import createClient from 'openapi-fetch';
-import type {paths} from './generated.js';
+import type {components, operations, paths} from './generated.js';
 import type {OperationsAccessSnapshot} from './access.js';
+
+type Schemas = components['schemas'];
+export type ResourceSearchQuery = operations['searchMyReservableResources']['parameters']['query'];
+export type ResourceSearchPage = Schemas['ResourceSearchPage'];
+export type BookingQueueQuery = NonNullable<operations['listBookingQueue']['parameters']['query']>;
+export type BookingQueue = Schemas['BookingQueue'];
+export type BookingQueueItem = Schemas['BookingQueueItem'];
+export type BookingQueueCounts = Schemas['BookingQueueCounts'];
+export type ResourceReservationQuery = NonNullable<operations['listResourceReservations']['parameters']['query']>;
+export type ResourceReservation = Schemas['ResourceReservation'];
+export type BookingRescheduleInput = Schemas['BookingRescheduleInput'];
+export type ConfirmHandoffInput = operations['confirmAdminVehicleHandoff']['requestBody']['content']['application/json'];
+export type NotifyAffectedInput = Schemas['NotifyAffectedInput'];
+export type NotifyAffectedResult = Schemas['NotifyAffectedResult'];
+export type BookingWrite = {
+  reservationId: string;
+  version: number;
+  idempotencyKey: string;
+};
+
+function bookingHeaders({version, idempotencyKey}: BookingWrite) {
+  return {'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey};
+}
+
+function searchOptions(query: ResourceSearchQuery, signal?: AbortSignal) {
+  return {
+    params: {query}, signal, cache: 'no-store',
+    // Operations accepts equipment as one comma-separated value.
+    querySerializer: {array: {style: 'form', explode: false}}
+  } as const;
+}
 
 export class OperationsApiError extends Error {
   readonly status: number;
@@ -54,6 +85,43 @@ export function createOperationsClient(options: {
     getMyAccess(signal?: AbortSignal): Promise<OperationsAccessSnapshot> {
       // Gateway derives X-HHC-Scopes from the verified token; browsers must not synthesize it.
       return unwrap(raw.GET('/api/operations/me/access', {signal, cache: 'no-store'}));
+    },
+    searchPublicBookingResources(query: ResourceSearchQuery, signal?: AbortSignal): Promise<ResourceSearchPage> {
+      return unwrap(raw.GET('/api/operations/booking/resource-search', searchOptions(query, signal)));
+    },
+    searchMyReservableResources(query: ResourceSearchQuery, signal?: AbortSignal): Promise<ResourceSearchPage> {
+      return unwrap(raw.GET('/api/operations/me/resource-search', searchOptions(query, signal)));
+    },
+    listBookingQueue(query: BookingQueueQuery = {}, signal?: AbortSignal): Promise<BookingQueue> {
+      return unwrap(raw.GET('/api/admin/operations/booking-queue', {params: {query}, signal, cache: 'no-store'}));
+    },
+    listResourceReservations(query: ResourceReservationQuery = {}, signal?: AbortSignal): Promise<ResourceReservation[]> {
+      return unwrap(raw.GET('/api/admin/operations/resource-reservations', {params: {query}, signal, cache: 'no-store'}));
+    },
+    confirmAdminVehicleHandoff(write: BookingWrite, body: ConfirmHandoffInput, signal?: AbortSignal): Promise<ResourceReservation> {
+      return unwrap(raw.POST('/api/admin/operations/resource-reservations/{reservationId}/confirm-handoff', {
+        params: {path: {reservationId: write.reservationId}, header: bookingHeaders(write)},
+        body, signal, cache: 'no-store'
+      }));
+    },
+    notifyAffectedReservation(write: BookingWrite, body: NotifyAffectedInput, signal?: AbortSignal): Promise<NotifyAffectedResult> {
+      return unwrap(raw.POST('/api/admin/operations/resource-reservations/{reservationId}/notify-affected', {
+        params: {path: {reservationId: write.reservationId}, header: bookingHeaders(write)},
+        body, signal, cache: 'no-store'
+      }));
+    },
+    rescheduleMyResourceReservation(write: BookingWrite, body: BookingRescheduleInput, signal?: AbortSignal): Promise<ResourceReservation> {
+      return unwrap(raw.POST('/api/operations/me/resource-reservations/{reservationId}/reschedule', {
+        params: {path: {reservationId: write.reservationId}, header: bookingHeaders(write)},
+        body, signal, cache: 'no-store'
+      }));
+    },
+    rescheduleVisitorBooking(write: BookingWrite, body: BookingRescheduleInput, proof: string, signal?: AbortSignal): Promise<ResourceReservation> {
+      return unwrap(raw.POST('/api/operations/booking/reservations/{id}/reschedule', {
+        params: {path: {id: write.reservationId}, header: bookingHeaders(write)},
+        headers: {'X-HHC-Booking-Proof': proof},
+        body, signal, cache: 'no-store', redirect: 'error'
+      }));
     }
   };
 }
@@ -74,7 +142,7 @@ async function apiError(response: Response, body: unknown): Promise<OperationsAp
   const record = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
   return new OperationsApiError(
     response.status,
-    typeof record.error_code === 'string' ? record.error_code : undefined,
+    typeof record.error_code === 'string' ? record.error_code : typeof record.error === 'string' ? record.error : undefined,
     typeof record.message === 'string' ? record.message : undefined
   );
 }
