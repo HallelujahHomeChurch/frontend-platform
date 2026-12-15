@@ -29,3 +29,11 @@ type _ExtractionAuthorizationIsOptional = Assert<{canonicalVersion:number;retry:
 type _ExtractionAuthorizationIsBoolean = Assert<ExtractionInput['autoPublish'] extends boolean | undefined ? true : false>
 type _UploadAuthorizationIsBoolean = Assert<UploadInput['autoPublish'] extends boolean | undefined ? true : false>
 type _AutomationStatusIsAvailable = NonNullable<Awaited<ReturnType<HhcWebClient['getOnlineBulletinState']>>['automation']>
+
+type DiscoveryInput = Parameters<HhcWebClient['listOnlineBulletinDiscovery']>[0]
+type DiscoveryPage = Awaited<ReturnType<HhcWebClient['listOnlineBulletinDiscovery']>>
+type _LegacyDiscovery = Assert<{series: 'general'; locale: 'zh-Hant'} extends DiscoveryInput ? true : false>
+type _FilteredDiscovery = Assert<{series: 'general'; locales: ['zh-Hant', 'zh-Hans']; mode: 'online' | 'pdf'; year: number; issueNumber: number} extends DiscoveryInput ? true : false>
+type _DiscoveryModes = Assert<DiscoveryInput['mode'] extends 'online' | 'pdf' | undefined ? true : false>
+type _DiscoveryYears = Assert<DiscoveryPage['availableYears'] extends number[] | undefined ? true : false>
+type _DiscoveryYearsOptional = Assert<{} extends Pick<DiscoveryPage, 'availableYears'> ? true : false>

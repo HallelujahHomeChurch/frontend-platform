@@ -531,7 +531,7 @@ export function createHhcWebClient(options: {
     async applyReaderMutations({issueId, series, locale, mutations, signal}: {issueId: string; series: BulletinSeries; locale: BulletinLocale; mutations: BulletinReaderMutation[]; signal?: AbortSignal}): Promise<BulletinReaderMutationResponse> {
       return (await unwrap(client.POST('/member/bulletins/{issueID}/versions/{locale}/online/reader/mutations', {params: {path: {issueID: issueId, locale}, query: {series}}, body: {mutations}, cache: 'no-store', signal}))).data
     },
-    async listOnlineBulletinDiscovery(params: {series: BulletinSeries; offset?: number; limit?: number; issueNumber?: number; signal?: AbortSignal} & ({locale: BulletinLocale; locales?: never} | {locales: readonly BulletinLocale[]; locale?: never})) {
+    async listOnlineBulletinDiscovery(params: {series: BulletinSeries; offset?: number; limit?: number; issueNumber?: number; mode?: 'online' | 'pdf'; year?: number; signal?: AbortSignal} & ({locale: BulletinLocale; locales?: never} | {locales: readonly BulletinLocale[]; locale?: never})) {
       const {signal, locales, ...selectors} = params
       const query = {...selectors, locales: locales?.join(',')}
       return (await unwrap(client.GET('/member/bulletins/online', {params: {query}, cache: 'no-store', signal}))).data
