@@ -54,11 +54,34 @@ describe('member reader client',()=>{
   it('requests one authoritative page for a bounded language set',async()=>{
     const fetcher=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({data:{items:[],total:0,offset:12,limit:12},meta:{},error:null}),{headers:{'Content-Type':'application/json'}}))
     const client=createHhcWebClient({baseUrl:'/api',getAccessToken:()=> 'token',fetcher})
-    await client.listOnlineBulletinDiscovery({series:'general',locales:['zh-Hant','en'],offset:12,limit:12})
+    const page = await client.listOnlineBulletinDiscovery({series:'general',locales:['zh-Hant','en'],offset:12,limit:12})
+    expect(page.availableYears).toBeUndefined()
     const query=new URL((fetcher.mock.calls[0]![0] as Request).url).searchParams
     expect(query.get('locales')).toBe('zh-Hant,en')
     expect(query.has('locale')).toBe(false)
+    expect(query.has('mode')).toBe(false)
+    expect(query.has('year')).toBe(false)
     expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    {mode: 'online', availableYears: []},
+    {mode: 'pdf', availableYears: [2026, 2025]},
+  ] as const)('keeps $mode filters and authorized years on the same discovery page', async ({mode, availableYears}) => {
+    const data = {items: [], total: 0, offset: 0, limit: 12, availableYears}
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({data, meta: {}, error: null}))
+    const client = createHhcWebClient({baseUrl: '/api', getAccessToken: () => 'token', fetcher})
+    const page = await client.listOnlineBulletinDiscovery({
+      series: 'general', locales: ['zh-Hant', 'zh-Hans'], mode, year: 2024, issueNumber: 1600, offset: 0, limit: 12,
+    })
+    expect(page).toEqual(data)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    const request = fetcher.mock.calls[0]![0] as Request
+    const url = new URL(request.url)
+    expect(url.pathname).toBe('/api/member/bulletins/online')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      series: 'general', locales: 'zh-Hant,zh-Hans', mode, year: '2024', issueNumber: '1600', offset: '0', limit: '12',
+    })
+    expect(request.cache).toBe('no-store')
   })
   it('forwards bearer, exact selectors, cancellation and unchanged retry identity without caching',async()=>{
     const fetcher=vi.fn<typeof fetch>().mockImplementation(async()=>response())

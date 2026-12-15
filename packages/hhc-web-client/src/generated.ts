@@ -1093,8 +1093,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Discover the authorized union of published PDF and Online editions
-         * @description Pages distinct issues once across the requested authorized languages, then returns every matching edition for those issues. Total, offset and limit count issues, not edition rows. Either locale (default zh-Hant) or locales may be supplied, never both. Every requested edition is authorized before any content lookup; one denial fails the entire request without partial disclosure.
+         * Discover authorized published bulletin editions
+         * @description Pages distinct issues once across the requested authorized languages, then returns every matching edition for those issues. Total, offset and limit count issues, not edition rows. Either locale (default zh-Hant) or locales may be supplied, never both. Every requested edition is authorized before any content lookup; one denial fails the entire request without partial disclosure. Filter editions by mode before paging issues. Omitting mode keeps the union. Year and exact issue number (including aliases) intersect.
          */
         get: operations["discoverOnlineBulletins"];
         put?: never;
@@ -5217,6 +5217,8 @@ export interface components {
         ReaderDiscoveryEnvelope: {
             data: {
                 items: components["schemas"]["ReaderDiscoveryItem"][];
+                /** @description Present when mode or year is supplied. Distinct years in descending order for the requested series, authorized locales and mode, independent of year, issueNumber and paging. */
+                availableYears?: number[];
                 total: number;
                 offset: number;
                 limit: number;
@@ -11284,6 +11286,10 @@ export interface operations {
                 offset?: number;
                 limit?: number;
                 issueNumber?: number;
+                /** @description Select editions with a published PDF or a readable online revision. */
+                mode?: "pdf" | "online";
+                /** @description Four-digit year of the current issue date. */
+                year?: number;
             };
             header?: never;
             path?: never;
