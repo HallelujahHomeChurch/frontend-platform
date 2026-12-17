@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 1af88ca188edc503fec1eb5a9a5c6196bd811113
+x-hhc-public-contract-source: 6926c4db41e1cc3b753db33d3334f6425a8765c2
 servers:
   - url: /
     description: Direct service probe base.
@@ -33,6 +33,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Registration catalog disabled }
+        '410': { description: Entry expired while checking control }
         '503': { description: Authorization or storage unavailable }
   /api/operations/me/registrations/events/{eventId}/pass:
     post:

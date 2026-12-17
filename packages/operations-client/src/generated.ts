@@ -3921,6 +3921,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Entry expired while checking control */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Authorization or storage unavailable */
             503: {
                 headers: {
