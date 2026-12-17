@@ -55,7 +55,10 @@ export type AdminDestination = typeof adminDestinations[number];
 export type AdminDestinationId = AdminDestination['id'];
 
 export function authorizedAdminDestinations(permissions: readonly string[]): AdminDestination[] {
-  return adminDestinations.filter(destination => hasPermission(permissions, destination.permission));
+  // Account requires a named registration grant even for wildcard staff.
+  return adminDestinations.filter(destination => destination.id === 'registrations'
+    ? permissions.includes(destination.permission)
+    : hasPermission(permissions, destination.permission));
 }
 
 export function findAdminDestination(id: string): AdminDestination | undefined {

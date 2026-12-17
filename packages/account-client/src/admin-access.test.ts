@@ -21,7 +21,7 @@ describe('Admin destination projection', () => {
       {id: 'users', path: '/users', permission: 'users:read'}
     ]);
     expect(hasPermission(['dsr:read'], 'dsr:read')).toBe(true);
-    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations);
+    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations'));
   });
 
   it('keeps recording investigation independent from recording editors and weekly investigators', () => {
@@ -74,7 +74,7 @@ describe('Admin destination projection', () => {
 
   it('uses exact canonical read permissions and star', () => {
     expect(firstAuthorizedAdminDestination(['cms:news:read'])?.id).toBe('news');
-    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations);
+    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations'));
     expect(findAdminDestination('unknown')).toBeUndefined();
     expect(canAccessAdmin([])).toBe(false);
   });
@@ -94,4 +94,10 @@ it('recognizes registration managers without granting access to other operations
     {id: 'registrations', path: '/operations/registrations', permission}
   ]);
   expect(authorizedAdminDestinations(['operations:reservations:approve'])).not.toContainEqual(findAdminDestination('registrations'));
+});
+
+it('requires the explicit registration grant even for wildcard staff', () => {
+  const entry = findAdminDestination('registrations');
+  expect(authorizedAdminDestinations(['*'])).not.toContainEqual(entry);
+  expect(authorizedAdminDestinations(['*', 'operations:registrations:manage'])).toContainEqual(entry);
 });
