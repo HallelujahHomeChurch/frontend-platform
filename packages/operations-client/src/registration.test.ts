@@ -15,7 +15,13 @@ const notice = {
   scheduledAt: '2027-01-01T00:00:00Z'
 } as const;
 const confirmation = {...notice, operationId: '85807159-c185-45e1-8589-85002af03c10'};
-function fixture(codes: number[] = []) {
+const entryId = '5dbb51d5-a126-49ac-be04-e0bbf4c9013f';
+const personId = '63e3f41b-3ceb-49ab-bb04-60b43dfd8078';
+const expiresAt = '2027-01-01T00:05:00Z';
+const receipt = {previewId, count: 1, expiresAt, queued: false};
+const review = {previewId, expiresAt, labels: ['合成家庭']};
+const roster = {total: 1, asOf: notice.scheduledAt, rows: [{id: personId, label: '合成'}]};
+function fixture(replies: (object | number)[] = []) {
   const calls: Request[] = [];
   const refresh = vi.fn(async () => 'renewed');
   const client = createOperationsClient({
@@ -25,10 +31,11 @@ function fixture(codes: number[] = []) {
     fetcher: async (input) => {
       const req = new Request(input);
       calls.push(req);
-      const code = codes.shift() ?? 200;
-      return code === 200
-        ? Response.json({previewId, queued: false})
-        : Response.json({error_code: 'registration_expired'}, {status: code});
+      const reply = replies.shift();
+      if (reply === undefined) throw new Error('Unexpected request');
+      return typeof reply === 'number'
+        ? Response.json({error_code: 'registration_expired'}, {status: reply})
+        : Response.json(reply);
     }
   });
   return {calls, refresh, client};
@@ -36,10 +43,11 @@ function fixture(codes: number[] = []) {
 
 describe('native registration', () => {
   it('pins the original selection through preview, recipient lookup and confirmation', async () => {
-    const {calls, client, refresh} = fixture([401, 200, 200, 200]);
-    await client.previewRegistrationNotice(eventId, notice);
-    await client.reviewRegistrationNoticeRecipients(eventId, previewId, notice);
-    await client.confirmRegistrationNotice(eventId, previewId, confirmation);
+    const queued = {...receipt, queued: true};
+    const {calls, client, refresh} = fixture([401, receipt, review, queued]);
+    await expect(client.previewRegistrationNotice(eventId, notice)).resolves.toEqual(receipt);
+    await expect(client.reviewRegistrationNoticeRecipients(eventId, previewId, notice)).resolves.toEqual(review);
+    await expect(client.confirmRegistrationNotice(eventId, previewId, confirmation)).resolves.toEqual(queued);
     expect(refresh).toHaveBeenCalledTimes(1);
     const base = '/gateway/api/admin/operations/registrations/events/' + eventId + '/notice-previews';
     expect(calls.map((r) => new URL(r.url).pathname)).toEqual([
@@ -59,17 +67,66 @@ describe('native registration', () => {
     expect(calls[1].headers.get('authorization')).toBe('Bearer renewed');
   });
   it('keeps search and the pass in a protected body and propagates cancellation', async () => {
-    const {calls, client} = fixture();
+    const {calls, client} = fixture([roster, {code: previewId}]);
     const query = {eventVersion, contextVersion: 'current', search: '合成', status: 'all', page: 1, pageSize: 10} as const;
     const controller = new AbortController();
-    await client.queryRegistrationRoster(eventId, query, controller.signal);
+    await expect(client.queryRegistrationRoster(eventId, query, controller.signal)).resolves.toEqual(roster);
+    expect(new URL(calls[0].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/' + eventId + '/roster');
     controller.abort();
     expect(calls[0].signal.aborted).toBe(true);
     expect(await calls[0].json()).toEqual(query);
     expect(new URL(calls[0].url).search).toBe('');
-    await client.issueMyRegistrationPass(eventId, {eventVersion, subjectId: previewId});
+    const pass = {eventVersion, subjectId: personId};
+    await expect(client.issueMyRegistrationPass(eventId, pass)).resolves.toEqual({code: previewId});
+    expect(await calls[1].json()).toEqual(pass);
     expect(new URL(calls[1].url).pathname).toBe('/gateway/api/operations/me/registrations/events/' + eventId + '/pass');
     expect(calls[1].headers.get('authorization')).toBe('Bearer initial');
+  });
+  it('uses exactly one check-in identity for both scan and manual lookup', async () => {
+    const first = {checkedAt: notice.scheduledAt, duplicate: false, total: 1};
+    const again = {...first, duplicate: true};
+    const {client, calls} = fixture([first, again]);
+    // @ts-expect-error A check-in needs one identity.
+    await expect(client.recordRegistrationCheckIn(eventId, {eventVersion})).rejects.toMatchObject({status: 400});
+    // @ts-expect-error A pass and a manual selection are mutually exclusive.
+    await expect(client.recordRegistrationCheckIn(eventId, {eventVersion, code: previewId, personId})).rejects.toMatchObject({status: 400});
+    expect(calls).toHaveLength(0);
+    const scan = {eventVersion, code: previewId};
+    const manual = {eventVersion, personId};
+    await expect(client.recordRegistrationCheckIn(eventId, scan)).resolves.toEqual(first);
+    await expect(client.recordRegistrationCheckIn(eventId, manual)).resolves.toEqual(again);
+    for (const req of calls) {
+      expect(req.method).toBe('POST');
+      expect(req.url).toMatch('/gateway/api/admin/operations/registrations/events/' + eventId + '/check-ins');
+      expect(new URL(req.url).search).toBe('');
+    }
+    expect(await Promise.all(calls.map(req => req.json()))).toEqual([scan, manual]);
+  });
+  it('separates member and admin writes and preserves all versions and operation IDs', async () => {
+    const lifecycle = {action: 'open', eventVersion, operationId: notice.operationId} as const;
+    const opened = {eventVersion: notice.contentVersion, published: true, open: true, archived: false};
+    const submission = {eventVersion: opened.eventVersion, subjects: [personId], operationId: confirmation.operationId};
+    const pending = {entryId, entryVersion: notice.selectionVersion, state: 'pending', late: false, full: false};
+    const change = {eventVersion: opened.eventVersion, entryVersion: pending.entryVersion, operationId: previewId};
+    const canceled = {...pending, state: 'canceled'};
+    const approved = {...pending, state: 'confirmed'};
+    const rejected = {...pending, state: 'rejected'};
+    const approve = {...change, operationId: '94b3999a-81e6-4250-87c4-6ee07dd08348'};
+    const reject = {...change, operationId: '1850c820-22ae-4eeb-94ed-21f6901c69de'};
+    const {calls, client} = fixture([opened, pending, canceled, approved, rejected]);
+    await expect(client.changeRegistrationEvent(eventId, lifecycle)).resolves.toEqual(opened);
+    await expect(client.submitMyRegistration(eventId, submission)).resolves.toEqual(pending);
+    await expect(client.requestMyRegistrationCancellation(eventId, entryId, change)).resolves.toEqual(canceled);
+    await expect(client.approveRegistration(eventId, entryId, approve)).resolves.toEqual(approved);
+    await expect(client.rejectRegistration(eventId, entryId, reject)).resolves.toEqual(rejected);
+    const staff = '/gateway/api/admin/operations/registrations/events/' + eventId;
+    const self = '/gateway/api/operations/me/registrations/events/' + eventId;
+    expect(calls.map(req => new URL(req.url).pathname)).toEqual([
+      staff + '/lifecycle', self + '/entries', self + '/entries/' + entryId + '/request-cancel',
+      staff + '/entries/' + entryId + '/approve', staff + '/entries/' + entryId + '/reject'
+    ]);
+    expect(calls.every(req => req.method === 'POST' && !new URL(req.url).search)).toBe(true);
+    expect(await Promise.all(calls.map(req => req.json()))).toEqual([lifecycle, submission, change, approve, reject]);
   });
   it.each([403, 409, 410, 503])('does not retry or expand an expired selection on %d', async (status) => {
     const {calls, client} = fixture([status]);

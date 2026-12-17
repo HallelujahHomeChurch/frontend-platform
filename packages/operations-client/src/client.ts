@@ -3,6 +3,11 @@ import type {components, operations, paths} from './generated.js';
 import type {OperationsAccessSnapshot} from './access.js';
 
 type Schemas = components['schemas'];
+// openapi-typescript erases the required-only branches of this schema's oneOf.
+export type RegistrationCheckInInput = Schemas['RegistrationCheckInRequest'] & (
+  | {code: string; personId?: never}
+  | {personId: string; code?: never}
+);
 export type ResourceSearchQuery = operations['searchMyReservableResources']['parameters']['query'];
 export type ResourceSearchPage = Schemas['ResourceSearchPage'];
 export type BookingQueueQuery = NonNullable<operations['listBookingQueue']['parameters']['query']>;
@@ -98,7 +103,10 @@ export function createOperationsClient(options: {
         ...registrationParams({eventId}, signal), body
       }));
     },
-    async recordRegistrationCheckIn(eventId: string, body: Schemas['RegistrationCheckInRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationCheckInReceipt']> {
+    async recordRegistrationCheckIn(eventId: string, body: RegistrationCheckInInput, signal?: AbortSignal): Promise<Schemas['RegistrationCheckInReceipt']> {
+      if ((body.code === undefined) === (body.personId === undefined)) {
+        throw new OperationsApiError(400, 'invalid_registration');
+      }
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/check-ins', {
         ...registrationParams({eventId}, signal), body
       }));
