@@ -45,6 +45,17 @@ export class OperationsApiError extends Error {
   }
 }
 
+// Registration URLs only accept canonical, server-issued path keys.
+// Keep replay identifiers and all participant data in the POST body.
+function registrationParams<T extends Record<string, string>>(path: T, signal?: AbortSignal) {
+  for (const id of Object.values(path)) {
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id) || id === '00000000-0000-0000-0000-000000000000') {
+      throw new OperationsApiError(400, 'invalid_registration');
+    }
+  }
+  return {params: {path}, signal, redirect: 'error', cache: 'no-store'} as const;
+}
+
 export function createOperationsClient(options: {
   baseUrl: string;
   getAccessToken: () => Promise<string | null>;
@@ -82,6 +93,62 @@ export function createOperationsClient(options: {
 
   return {
     raw,
+    async issueMyRegistrationPass(eventId: string, body: Schemas['RegistrationPassRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationPass']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/pass', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async recordRegistrationCheckIn(eventId: string, body: Schemas['RegistrationCheckInRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationCheckInReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/check-ins', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async submitMyRegistration(eventId: string, body: Schemas['RegistrationSubmission'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/entries', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async requestMyRegistrationCancellation(eventId: string, entryId: string, body: Schemas['RegistrationChange'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/entries/{entryId}/request-cancel', {
+        ...registrationParams({eventId, entryId}, signal), body
+      }));
+    },
+    async queryRegistrationRoster(eventId: string, body: Schemas['RegistrationRosterQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationRosterPage']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/roster', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async previewRegistrationNotice(eventId: string, body: Schemas['RegistrationNoticeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationNoticeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/notice-previews', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async reviewRegistrationNoticeRecipients(eventId: string, previewId: string, body: Schemas['RegistrationNoticeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationNoticeReview']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/recipients', {
+        ...registrationParams({eventId, previewId}, signal), body
+      }));
+    },
+    // Confirm only after a human review, with a distinct operationId. Retain it for retries.
+    async confirmRegistrationNotice(eventId: string, previewId: string, body: Schemas['RegistrationNoticeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationNoticeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/confirm', {
+        ...registrationParams({eventId, previewId}, signal), body
+      }));
+    },
+    async changeRegistrationEvent(eventId: string, body: Schemas['RegistrationLifecycle'], signal?: AbortSignal): Promise<Schemas['RegistrationEventReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/lifecycle', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async approveRegistration(eventId: string, entryId: string, body: Schemas['RegistrationChange'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/approve', {
+        ...registrationParams({eventId, entryId}, signal), body
+      }));
+    },
+    async rejectRegistration(eventId: string, entryId: string, body: Schemas['RegistrationChange'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/reject', {
+        ...registrationParams({eventId, entryId}, signal), body
+      }));
+    },
     getMyAccess(signal?: AbortSignal): Promise<OperationsAccessSnapshot> {
       // Gateway derives X-HHC-Scopes from the verified token; browsers must not synthesize it.
       return unwrap(raw.GET('/api/operations/me/access', {signal, cache: 'no-store'}));

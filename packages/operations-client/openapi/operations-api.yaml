@@ -9,11 +9,288 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: e40ddab9a2619725883953fdb3fc9628938116ec
+x-hhc-public-contract-source: 3a2a3dcfb319483fbee2766365a8a77feecb63d0
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/operations/me/registrations/events/{eventId}/pass:
+    post:
+      tags: [Operations]
+      operationId: issueMyRegistrationPass
+      summary: Obtain an opaque event check-in reference for an authorized participant
+      description: Use a private body with the event version and a subject under your control. QR content is only the returned code. The pass is stable for the same active entry.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationPassRequest' } } }
+      responses:
+        '200':
+          description: Private event pass
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationPass' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Check-in service disabled }
+        '409': { description: Stale event or inactive participant }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Unavailable. Retry the same target }
+  /api/admin/operations/registrations/events/{eventId}/check-ins:
+    post:
+      tags: [Operations]
+      operationId: recordRegistrationCheckIn
+      summary: Record one event arrival by QR or manual lookup
+      description: Supply exactly one scanned code or authorized event-local roster reference. Repeated arrivals preserve the first timestamp and operator.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCheckInRequest' } } }
+      responses:
+        '200':
+          description: First arrival time and current unique attendance count
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCheckInReceipt' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Check-in service disabled }
+        '409': { description: Stale event or inactive participant }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Unavailable. Retry the same target }
+  /api/operations/me/registrations/events/{eventId}/entries:
+    post:
+      tags: [Operations]
+      operationId: submitMyRegistration
+      summary: Submit a complete member party
+      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationSubmission' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationResult' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration intake disabled }
+        '409': { description: Stale version or duplicate participant or insufficient capacity }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/operations/me/registrations/events/{eventId}/entries/{entryId}/request-cancel:
+    post:
+      tags: [Operations]
+      operationId: requestMyRegistrationCancellation
+      summary: Request cancellation while retaining seats
+      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationChange' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationResult' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration intake disabled }
+        '409': { description: Stale version or duplicate participant or insufficient capacity }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/{eventId}/roster:
+    post:
+      tags: [Operations]
+      operationId: queryRegistrationRoster
+      summary: Read one authorized page of confirmed registrations
+      description: Requires current roster read authority. Payment filters require finance access. Search in the body only. An outstanding selection is scoped to all matching rows and never authorizes a send.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationRosterQuery' } } }
+      responses:
+        '200':
+          description: Authorised rows and total for the intersection across all pages
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationRosterPage' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/notice-previews:
+    post:
+      tags: [Operations]
+      operationId: previewRegistrationNotice
+      summary: Preview a scoped registration notice
+      description: Use an authorized selection, immutable content and canonical lowercase UUIDs. Future time with microsecond precision. Preview expires after at most five minutes. No recipients or contact details in the response.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeRequest' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeReceipt' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration notices disabled }
+        '409': { description: "Selection empty or stale, preview expired, or operation conflict" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/recipients:
+    post:
+      tags: [Operations]
+      operationId: reviewRegistrationNoticeRecipients
+      summary: Review all display labels for a pending registration notice
+      description: Repeat the original preview body including its operation UUID. Requires current display permission. Returns one display label per account. Never creates or confirms a schedule.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: previewId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeRequest' } } }
+      responses:
+        '200':
+          description: Complete authorized display list without contact details or account identifiers
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeReview' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration notices disabled }
+        '409': { description: "Selection empty or stale, preview expired, or operation conflict" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Display list unavailable }
+  /api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/confirm:
+    post:
+      tags: [Operations]
+      operationId: confirmRegistrationNotice
+      summary: Confirm an unchanged registration notice schedule
+      description: Human confirmation only. Use a separate operation UUID. Recheck event, roster, authority, consent and complete audience. An accepted schedule is not proof of delivery.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: previewId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeRequest' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationNoticeReceipt' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration notices disabled }
+        '409': { description: "Selection empty or stale, preview expired, or operation conflict" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/{eventId}/lifecycle:
+    post:
+      tags: [Operations]
+      operationId: changeRegistrationEvent
+      summary: Manage the event lifetime and independent publication and admission switches
+      description: Requires current registration management authority. Create with a new event UUID. Times are exclusive instants with at most microsecond precision. Supply canonical lowercase UUIDs. Zero capacity means unlimited. Omit deadline for no cutoff. Policy 0 stops and 1 allows review. Restore requires a new archive time strictly before the original purge time. A matching retry returns the original receipt, which does not prove the current state. Body limit is 16 KiB.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationLifecycle' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationEventReceipt' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration intake disabled }
+        '409': { description: Stale event version or reused operation }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/{eventId}/entries/{entryId}/approve:
+    post:
+      tags: [Operations]
+      operationId: approveRegistration
+      summary: Approve a pending application or cancellation
+      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationChange' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationResult' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration intake disabled }
+        '409': { description: Stale version or duplicate participant or insufficient capacity }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/{eventId}/entries/{entryId}/reject:
+    post:
+      tags: [Operations]
+      operationId: rejectRegistration
+      summary: Reject a pending application or cancellation
+      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationChange' } } }
+      responses:
+        '200':
+          description: Original decision under the authorized operation key
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationResult' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration intake disabled }
+        '409': { description: Stale version or duplicate participant or insufficient capacity }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Outcome unknown. Retry the identical operation }
   /api/operations/me/resources/{resourceId}/photos/{photoId}:
     get:
       tags: [Operations]
@@ -2139,6 +2416,173 @@ components:
     SearchCursor: { name: cursor, in: query, description: Opaque nextCursor from the previous page, schema: { type: string, minLength: 1, maxLength: 160 } }
     IfMatch: { name: If-Match, in: header, required: true, schema: { type: string, pattern: '^"[1-9][0-9]*"$' } }
   schemas:
+    RegistrationPassRequest:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, subjectId]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+    RegistrationPass:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, format: uuid }
+    RegistrationCheckInRequest:
+      type: object
+      additionalProperties: false
+      required: [eventVersion]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        code: { type: string, format: uuid }
+        personId: { type: string, format: uuid }
+      oneOf:
+        - required: [code]
+        - required: [personId]
+    RegistrationCheckInReceipt:
+      type: object
+      additionalProperties: false
+      required: [checkedAt, duplicate, total]
+      properties:
+        checkedAt: { type: string, format: date-time }
+        duplicate: { type: boolean }
+        total: { type: integer, minimum: 1 }
+    RegistrationRosterQuery:
+      type: object
+      additionalProperties: false
+      required: [contextVersion, eventVersion, status, search, page, pageSize]
+      properties:
+        contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+        eventVersion: { type: string, format: uuid }
+        status: { type: string, enum: [all, outstanding, settled] }
+        search: { type: string, maxLength: 100, description: Name fragment without control characters }
+        page: { type: integer, minimum: 1, maximum: 1000000 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+    RegistrationRosterPage:
+      type: object
+      additionalProperties: false
+      required: [total, rows, asOf]
+      properties:
+        total: { type: integer, minimum: 0 }
+        asOf: { type: string, format: date-time }
+        selectionVersion: { type: string, format: uuid, description: Omitted unless an authorized nonempty reminder scope exists }
+        rows:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string, format: uuid, description: Opaque event-local display key }
+              label: { type: string }
+              balance: { type: integer, format: int64, description: TWD whole units when authorized and available }
+    RegistrationNoticeRequest:
+      type: object
+      additionalProperties: false
+      required: [contextVersion, eventVersion, selectionVersion, operationId, purpose, channel, contentVersion, scheduledAt]
+      properties:
+        contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+        eventVersion: { type: string, format: uuid }
+        selectionVersion: { type: string, format: uuid }
+        operationId: { type: string, format: uuid }
+        purpose: { type: string, enum: [outstanding, invitation] }
+        channel: { type: string, enum: [email, push, inbox] }
+        contentVersion: { type: string, format: uuid }
+        scheduledAt: { type: string, format: date-time }
+    RegistrationNoticeReview:
+      type: object
+      additionalProperties: false
+      required: [previewId, expiresAt, labels]
+      properties:
+        previewId: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        labels:
+          type: array
+          minItems: 1
+          items: { type: string, minLength: 1, maxLength: 200 }
+    RegistrationNoticeReceipt:
+      type: object
+      additionalProperties: false
+      required: [previewId, count, expiresAt, queued]
+      properties:
+        previewId: { type: string, format: uuid }
+        count: { type: integer, minimum: 1 }
+        expiresAt: { type: string, format: date-time }
+        queued: { type: boolean }
+    RegistrationLifecycle:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [action, operationId, endsAt, archiveAt, purgeAt, capacity, extra, unlimitedExtra, latePolicy, fullPolicy]
+          properties:
+            action: { type: string, enum: [create] }
+            operationId: { type: string, format: uuid }
+            endsAt: { type: string, format: date-time }
+            archiveAt: { type: string, format: date-time }
+            purgeAt: { type: string, format: date-time }
+            deadline: { type: string, format: date-time }
+            capacity: { type: integer, minimum: 0, maximum: 2147483647 }
+            extra: { type: integer, minimum: 0, maximum: 2147483647 }
+            unlimitedExtra: { type: boolean }
+            latePolicy: { type: integer, enum: [0, 1] }
+            fullPolicy: { type: integer, enum: [0, 1] }
+        - type: object
+          additionalProperties: false
+          required: [action, operationId, eventVersion]
+          properties:
+            action: { type: string, enum: [publish, unpublish, open, close, archive] }
+            operationId: { type: string, format: uuid }
+            eventVersion: { type: string, format: uuid }
+        - type: object
+          additionalProperties: false
+          required: [action, operationId, eventVersion, reason, archiveAt]
+          properties:
+            action: { type: string, enum: [restore] }
+            operationId: { type: string, format: uuid }
+            eventVersion: { type: string, format: uuid }
+            archiveAt: { type: string, format: date-time }
+            reason: { type: string, enum: [correction, reconciliation, support] }
+    RegistrationEventReceipt:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, published, open, archived]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        published: { type: boolean }
+        open: { type: boolean }
+        archived: { type: boolean }
+    RegistrationSubmission:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, operationId, subjects]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        operationId: { type: string, format: uuid }
+        subjects:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: string, format: uuid }
+    RegistrationChange:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, operationId, entryVersion]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        operationId: { type: string, format: uuid }
+        entryVersion: { type: string, format: uuid }
+    RegistrationResult:
+      type: object
+      additionalProperties: false
+      required: [entryId, entryVersion, state, late, full]
+      properties:
+        entryId: { type: string, format: uuid }
+        entryVersion: { type: string, format: uuid }
+        state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
+        late: { type: boolean }
+        full: { type: boolean }
     ResourceGalleryEdit:
       type: object
       additionalProperties: false
