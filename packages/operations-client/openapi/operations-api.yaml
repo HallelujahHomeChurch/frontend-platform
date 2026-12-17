@@ -9,11 +9,31 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 0c5ba90072f22907e5f3b555d1c3502cc0c3bd9a
+x-hhc-public-contract-source: 1af88ca188edc503fec1eb5a9a5c6196bd811113
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/operations/me/registrations/query:
+    post:
+      tags: [Operations]
+      operationId: queryMyRegistrations
+      summary: List my active registration entries
+      description: Returns entries owned by the authenticated member after rechecking current control of all subjects. No delegate or account identifier is accepted.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationEventQuery' } } }
+      responses:
+        '200':
+          description: Private registration page
+          content: { application/json: { schema: { $ref: '#/components/schemas/MyRegistrationPage' } } }
+        '400': { description: Invalid page }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration catalog disabled }
+        '503': { description: Authorization or storage unavailable }
   /api/operations/me/registrations/events/{eventId}/pass:
     post:
       tags: [Operations]
@@ -2469,6 +2489,31 @@ components:
         checkedAt: { type: string, format: date-time }
         duplicate: { type: boolean }
         total: { type: integer, minimum: 1 }
+    MyRegistrationPage:
+      type: object
+      additionalProperties: false
+      required: [total, rows, intakeEnabled]
+      properties:
+        total: { type: integer, minimum: 0 }
+        intakeEnabled: { type: boolean }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [eventId, eventVersion, entryId, entryVersion, endsAt, state, subjects]
+            properties:
+              eventId: { type: string, format: uuid }
+              eventVersion: { type: string, format: uuid }
+              entryId: { type: string, format: uuid }
+              entryVersion: { type: string, format: uuid }
+              endsAt: { type: string, format: date-time }
+              state: { type: string, enum: [pending, confirmed, cancel_pending] }
+              subjects:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items: { type: string, format: uuid }
     RegistrationEventQuery:
       type: object
       additionalProperties: false

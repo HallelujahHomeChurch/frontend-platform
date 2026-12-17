@@ -121,6 +121,11 @@ export function createOperationsClient(options: {
         ...registrationParams({eventId, entryId}, signal), body
       }));
     },
+    async queryMyRegistrations(body: Schemas['RegistrationEventQuery'], signal?: AbortSignal): Promise<Schemas['MyRegistrationPage']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/query', {
+        signal, redirect: 'error', cache: 'no-store', body
+      }));
+    },
     async queryRegistrationEvents(body: Schemas['RegistrationEventQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationEventPage']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/query', {
         signal, redirect: 'error', cache: 'no-store', body

@@ -155,3 +155,15 @@ it('loads only the authorized registration event page, never following a redirec
   expect(new URL(calls[0].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/query');
   expect(await calls[0].json()).toEqual(query);
 });
+
+it('queries my own registrations without accepting a caller identity', async () => {
+  const page = {rows: [], total: 0, intakeEnabled: false};
+  const {client, calls} = fixture([page]);
+  const query = {page: 1, pageSize: 20};
+  await expect(client.queryMyRegistrations(query)).resolves.toEqual(page);
+  expect(new URL(calls[0].url).pathname).toBe('/gateway/api/operations/me/registrations/query');
+  expect(calls[0].method).toBe('POST');
+  expect(calls[0].cache).toBe('no-store');
+  expect(calls[0].redirect).toBe('error');
+  expect(await calls[0].json()).toEqual(query);
+});

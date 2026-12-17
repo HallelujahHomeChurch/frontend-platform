@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/operations/me/registrations/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List my active registration entries
+         * @description Returns entries owned by the authenticated member after rechecking current control of all subjects. No delegate or account identifier is accepted.
+         */
+        post: operations["queryMyRegistrations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/registrations/events/{eventId}/pass": {
         parameters: {
             query?: never;
@@ -2312,6 +2332,25 @@ export interface components {
             duplicate: boolean;
             total: number;
         };
+        MyRegistrationPage: {
+            total: number;
+            intakeEnabled: boolean;
+            rows: {
+                /** Format: uuid */
+                eventId: string;
+                /** Format: uuid */
+                eventVersion: string;
+                /** Format: uuid */
+                entryId: string;
+                /** Format: uuid */
+                entryVersion: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** @enum {string} */
+                state: "pending" | "confirmed" | "cancel_pending";
+                subjects: string[];
+            }[];
+        };
         RegistrationEventQuery: {
             page: number;
             pageSize: number;
@@ -3832,6 +3871,65 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    queryMyRegistrations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationEventQuery"];
+            };
+        };
+        responses: {
+            /** @description Private registration page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRegistrationPage"];
+                };
+            };
+            /** @description Invalid page */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration catalog disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     issueMyRegistrationPass: {
         parameters: {
             query?: never;
