@@ -4,6 +4,226 @@
  */
 
 export interface paths {
+    "/api/operations/me/registrations/events/{eventId}/pass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtain an opaque event check-in reference for an authorized participant
+         * @description Use a private body with the event version and a subject under your control. QR content is only the returned code. The pass is stable for the same active entry.
+         */
+        post: operations["issueMyRegistrationPass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record one event arrival by QR or manual lookup
+         * @description Supply exactly one scanned code or authorized event-local roster reference. Repeated arrivals preserve the first timestamp and operator.
+         */
+        post: operations["recordRegistrationCheckIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/events/{eventId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a complete member party
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         */
+        post: operations["submitMyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/events/{eventId}/entries/{entryId}/request-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request cancellation while retaining seats
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         */
+        post: operations["requestMyRegistrationCancellation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read one authorized page of confirmed registrations
+         * @description Requires current roster read authority. Payment filters require finance access. Search in the body only. An outstanding selection is scoped to all matching rows and never authorizes a send.
+         */
+        post: operations["queryRegistrationRoster"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/notice-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a scoped registration notice
+         * @description Use an authorized selection, immutable content and canonical lowercase UUIDs. Future time with microsecond precision. Preview expires after at most five minutes. No recipients or contact details in the response.
+         */
+        post: operations["previewRegistrationNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review all display labels for a pending registration notice
+         * @description Repeat the original preview body including its operation UUID. Requires current display permission. Returns one display label per account. Never creates or confirms a schedule.
+         */
+        post: operations["reviewRegistrationNoticeRecipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/notice-previews/{previewId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an unchanged registration notice schedule
+         * @description Human confirmation only. Use a separate operation UUID. Recheck event, roster, authority, consent and complete audience. An accepted schedule is not proof of delivery.
+         */
+        post: operations["confirmRegistrationNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage the event lifetime and independent publication and admission switches
+         * @description Requires current registration management authority. Create with a new event UUID. Times are exclusive instants with at most microsecond precision. Supply canonical lowercase UUIDs. Zero capacity means unlimited. Omit deadline for no cutoff. Policy 0 stops and 1 allows review. Restore requires a new archive time strictly before the original purge time. A matching retry returns the original receipt, which does not prove the current state. Body limit is 16 KiB.
+         */
+        post: operations["changeRegistrationEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a pending application or cancellation
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         */
+        post: operations["approveRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a pending application or cancellation
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         */
+        post: operations["rejectRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/resources/{resourceId}/photos/{photoId}": {
         parameters: {
             query?: never;
@@ -2048,6 +2268,167 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RegistrationPassRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            subjectId: string;
+        };
+        RegistrationPass: {
+            /** Format: uuid */
+            code: string;
+        };
+        RegistrationCheckInRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            code?: string;
+            /** Format: uuid */
+            personId?: string;
+        } & (unknown | unknown);
+        RegistrationCheckInReceipt: {
+            /** Format: date-time */
+            checkedAt: string;
+            duplicate: boolean;
+            total: number;
+        };
+        RegistrationRosterQuery: {
+            contextVersion: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            status: "all" | "outstanding" | "settled";
+            /** @description Name fragment without control characters */
+            search: string;
+            page: number;
+            pageSize: number;
+        };
+        RegistrationRosterPage: {
+            total: number;
+            /** Format: date-time */
+            asOf: string;
+            /**
+             * Format: uuid
+             * @description Omitted unless an authorized nonempty reminder scope exists
+             */
+            selectionVersion?: string;
+            rows: {
+                /**
+                 * Format: uuid
+                 * @description Opaque event-local display key
+                 */
+                id: string;
+                label: string;
+                /**
+                 * Format: int64
+                 * @description TWD whole units when authorized and available
+                 */
+                balance?: number;
+            }[];
+        };
+        RegistrationNoticeRequest: {
+            contextVersion: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            selectionVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** @enum {string} */
+            purpose: "outstanding" | "invitation";
+            /** @enum {string} */
+            channel: "email" | "push" | "inbox";
+            /** Format: uuid */
+            contentVersion: string;
+            /** Format: date-time */
+            scheduledAt: string;
+        };
+        RegistrationNoticeReview: {
+            /** Format: uuid */
+            previewId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            labels: string[];
+        };
+        RegistrationNoticeReceipt: {
+            /** Format: uuid */
+            previewId: string;
+            count: number;
+            /** Format: date-time */
+            expiresAt: string;
+            queued: boolean;
+        };
+        RegistrationLifecycle: {
+            /** @enum {string} */
+            action: "create";
+            /** Format: uuid */
+            operationId: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            archiveAt: string;
+            /** Format: date-time */
+            purgeAt: string;
+            /** Format: date-time */
+            deadline?: string;
+            capacity: number;
+            extra: number;
+            unlimitedExtra: boolean;
+            /** @enum {integer} */
+            latePolicy: 0 | 1;
+            /** @enum {integer} */
+            fullPolicy: 0 | 1;
+        } | {
+            /** @enum {string} */
+            action: "publish" | "unpublish" | "open" | "close" | "archive";
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            eventVersion: string;
+        } | {
+            /** @enum {string} */
+            action: "restore";
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: date-time */
+            archiveAt: string;
+            /** @enum {string} */
+            reason: "correction" | "reconciliation" | "support";
+        };
+        RegistrationEventReceipt: {
+            /** Format: uuid */
+            eventVersion: string;
+            published: boolean;
+            open: boolean;
+            archived: boolean;
+        };
+        RegistrationSubmission: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            subjects: string[];
+        };
+        RegistrationChange: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            entryVersion: string;
+        };
+        RegistrationResult: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            entryVersion: string;
+            /** @enum {string} */
+            state: "pending" | "confirmed" | "cancel_pending" | "canceled" | "rejected";
+            late: boolean;
+            full: boolean;
+        };
         ResourceGalleryEdit: {
             version: number;
             coverPhotoId: string | null;
@@ -3406,6 +3787,836 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    issueMyRegistrationPass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationPassRequest"];
+            };
+        };
+        responses: {
+            /** @description Private event pass */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPass"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Check-in service disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale event or inactive participant */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable. Retry the same target */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordRegistrationCheckIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationCheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description First arrival time and current unique attendance count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCheckInReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Check-in service disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale event or inactive participant */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable. Retry the same target */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitMyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationSubmission"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration intake disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or duplicate participant or insufficient capacity */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestMyRegistrationCancellation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationChange"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration intake disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or duplicate participant or insufficient capacity */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    queryRegistrationRoster: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationRosterQuery"];
+            };
+        };
+        responses: {
+            /** @description Authorised rows and total for the intersection across all pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationRosterPage"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewRegistrationNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationNoticeReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration notices disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection empty or stale, preview expired, or operation conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewRegistrationNoticeRecipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                previewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Complete authorized display list without contact details or account identifiers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationNoticeReview"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration notices disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection empty or stale, preview expired, or operation conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Display list unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmRegistrationNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                previewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationNoticeReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration notices disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Selection empty or stale, preview expired, or operation conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeRegistrationEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationLifecycle"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationEventReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration intake disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale event version or reused operation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationChange"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration intake disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or duplicate participant or insufficient capacity */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rejectRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationChange"];
+            };
+        };
+        responses: {
+            /** @description Original decision under the authorized operation key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration intake disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or duplicate participant or insufficient capacity */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMemberResourceGalleryPhoto: {
         parameters: {
             query?: never;
