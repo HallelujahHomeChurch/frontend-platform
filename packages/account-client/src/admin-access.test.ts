@@ -85,3 +85,13 @@ describe('Admin destination projection', () => {
     expect(staffPermissionCatalog).not.toContain('cms:read');
   });
 });
+
+it('recognizes registration managers without granting access to other operations', () => {
+  const permission = 'operations:registrations:manage';
+  expect(canAccessAdmin([permission])).toBe(true);
+  expect(staffPermissionCatalog).toContain(permission);
+  expect(authorizedAdminDestinations([permission])).toEqual([
+    {id: 'registrations', path: '/operations/registrations', permission}
+  ]);
+  expect(authorizedAdminDestinations(['operations:reservations:approve'])).not.toContainEqual(findAdminDestination('registrations'));
+});

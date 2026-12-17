@@ -17,6 +17,7 @@ export const staffPermissionCatalog = [
   'operations:meetings:read', 'operations:meetings:write',
   'operations:resources:read', 'operations:resources:write',
   'operations:reservations:read', 'operations:reservations:approve',
+  'operations:registrations:manage',
   'memberships:read', 'memberships:manage',
   'audit:read'
 ] as const;
@@ -46,6 +47,7 @@ export const adminDestinations = [
   {id: 'presenter-cloud', path: '/presenter/cloud', permission: 'presenter:cloud:manage'},
   {id: 'presenter-line', path: '/presenter/line', permission: 'presenter:line:manage'},
   {id: 'donation-sandbox', path: '/donations/sandbox', permission: 'donations:sandbox:test'},
+  {id: 'registrations', path: '/operations/registrations', permission: 'operations:registrations:manage'},
   {id: 'data-requests', path: '/data-requests', permission: '*'}
 ] as const;
 
