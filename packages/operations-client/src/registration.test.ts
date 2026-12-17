@@ -42,6 +42,17 @@ function fixture(replies: (object | number)[] = []) {
 }
 
 describe('native registration', () => {
+  it('reviews a pending cancellation against the whole party revision', async () => {
+    const cancellation = {entryId, entryVersion: previewId, people: 2};
+    const pending = {...roster, rows: [{...roster.rows[0], cancellation}]};
+    const {client, calls} = fixture([pending]);
+    const result = await client.queryRegistrationRoster(eventId, {
+      contextVersion: 'queue', eventVersion, page: 1, pageSize: 20, search: '', status: 'cancel_pending'
+    });
+    expect(result.rows[0]?.cancellation).toEqual(cancellation);
+    expect(await calls[0]!.json()).toMatchObject({status: 'cancel_pending', search: '', eventVersion});
+  });
+
   it('pins the original selection through preview, recipient lookup and confirmation', async () => {
     const queued = {...receipt, queued: true};
     const {calls, client, refresh} = fixture([401, receipt, review, queued]);

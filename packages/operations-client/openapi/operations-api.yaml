@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 6926c4db41e1cc3b753db33d3334f6425a8765c2
+x-hhc-public-contract-source: b0e339a75d9ef88bcc7cf87bd41072896a61e461
 servers:
   - url: /
     description: Direct service probe base.
@@ -2510,6 +2510,10 @@ components:
               entryVersion: { type: string, format: uuid }
               endsAt: { type: string, format: date-time }
               state: { type: string, enum: [pending, confirmed, cancel_pending] }
+              labels:
+                type: array
+                description: Event-local aliases in subject order. Omitted without a display key.
+                items: { type: string }
               subjects:
                 type: array
                 minItems: 1
@@ -2553,7 +2557,7 @@ components:
       properties:
         contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
         eventVersion: { type: string, format: uuid }
-        status: { type: string, enum: [all, outstanding, settled] }
+        status: { type: string, enum: [all, outstanding, settled, cancel_pending] }
         search: { type: string, maxLength: 100, description: Name fragment without control characters }
         page: { type: integer, minimum: 1, maximum: 1000000 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
@@ -2576,6 +2580,15 @@ components:
               id: { type: string, format: uuid, description: Opaque event-local display key }
               label: { type: string }
               balance: { type: integer, format: int64, description: TWD whole units when authorized and available }
+              cancellation:
+                description: Only for cancel_pending with an empty search. One row per entire application.
+                type: object
+                additionalProperties: false
+                required: [entryId, entryVersion, people]
+                properties:
+                  entryId: { type: string, format: uuid }
+                  entryVersion: { type: string, format: uuid }
+                  people: { type: integer, minimum: 1, maximum: 100 }
     RegistrationNoticeRequest:
       type: object
       additionalProperties: false

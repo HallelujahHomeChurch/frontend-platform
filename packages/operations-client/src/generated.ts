@@ -2348,6 +2348,8 @@ export interface components {
                 endsAt: string;
                 /** @enum {string} */
                 state: "pending" | "confirmed" | "cancel_pending";
+                /** @description Event-local aliases in subject order. Omitted without a display key. */
+                labels?: string[];
                 subjects: string[];
             }[];
         };
@@ -2381,7 +2383,7 @@ export interface components {
             /** Format: uuid */
             eventVersion: string;
             /** @enum {string} */
-            status: "all" | "outstanding" | "settled";
+            status: "all" | "outstanding" | "settled" | "cancel_pending";
             /** @description Name fragment without control characters */
             search: string;
             page: number;
@@ -2408,6 +2410,14 @@ export interface components {
                  * @description TWD whole units when authorized and available
                  */
                 balance?: number;
+                /** @description Only for cancel_pending with an empty search. One row per entire application. */
+                cancellation?: {
+                    /** Format: uuid */
+                    entryId: string;
+                    /** Format: uuid */
+                    entryVersion: string;
+                    people: number;
+                };
             }[];
         };
         RegistrationNoticeRequest: {
