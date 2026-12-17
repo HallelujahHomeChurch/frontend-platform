@@ -389,6 +389,21 @@ describe('HHC UI primitives', () => {
     expect(screen.getByRole('dialog', {name: 'Navigation'})).toBeInTheDocument();
   });
 
+  it.each([true, false])('only opts in to a full mobile drawer when requested (%s)', async (fullScreenOnMobile) => {
+    const user = userEvent.setup();
+    render(
+      <Drawer trigger={<Button>Open</Button>} title="Activity" {...(fullScreenOnMobile ? {fullScreenOnMobile} : {})}>
+        Content
+      </Drawer>
+    );
+    const trigger = screen.getByRole('button', {name: 'Open'});
+    await user.click(trigger);
+    const modal = screen.getByRole('dialog', {name: 'Activity'}).closest('.hhc-modal');
+    expect(modal?.classList.contains('hhc-modal--mobile-full')).toBe(fullScreenOnMobile);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('supports a branded drawer header without exposing a duplicate visible title', async () => {
     const user = userEvent.setup();
     render(
