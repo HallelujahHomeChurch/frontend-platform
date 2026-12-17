@@ -12,6 +12,10 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.64 tag stopped before publication at the renderer image scan.
+The 1.1.65 candidate pins the fixed Debian login.defs and passwd packages
+and carries forward the optional Drawer updates.
+
 The 1.1.64 candidate adds an optional `fullScreenOnMobile` prop to the UI
 Drawer. It fills viewports up to 640px wide, accounts for safe areas, and
 provides a 44px close button. Existing callers retain the default dimensions.
