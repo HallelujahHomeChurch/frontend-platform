@@ -12,6 +12,12 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.64 candidate adds an optional `fullScreenOnMobile` prop to the UI
+Drawer. It fills viewports up to 640px wide, accounts for safe areas, and
+provides a 44px close button. Existing callers retain the default dimensions.
+Pin the published version before opting in. This release does not mount any
+administration feature or change the bulletin renderer.
+
 The 1.1.63 candidate adds Operations booking searches, rescheduling, the staff
 queue, affected reservations, handoff confirmation and single-recipient notices.
 The public snapshot identifies the producer OpenAPI Git blob in
