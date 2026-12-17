@@ -358,6 +358,9 @@
     .hhc-expandable-search--header-overlay[data-expanded='true'] { width: calc(100% - 84px); }
   }
   @media (max-width: 640px) {
+    .hhc-modal--mobile-full { width: 100%; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-wrap: anywhere; }
+    .hhc-modal--mobile-full .hhc-dialog__close { flex: none; width: 44px; height: 44px; box-sizing: border-box; display: grid; place-content: center; line-height: 1; }
+
     .hhc-card__header, .hhc-card__content { padding: 16px; }
     .hhc-card__header + .hhc-card__content { padding-top: 0; }
     .hhc-card__content--flush { padding: 0; }

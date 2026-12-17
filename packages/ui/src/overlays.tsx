@@ -205,10 +205,10 @@ interface DialogBaseProps {
   closeLabel?: string;
 }
 
-function DialogBase({trigger, title, header, children, isDismissable = true, isOpen, onOpenChange, variant = 'dialog', role = 'dialog', closeLabel = 'Close'}: DialogBaseProps) {
+function DialogBase({trigger, title, header, children, isDismissable = true, isOpen, onOpenChange, variant = 'dialog', role = 'dialog', closeLabel = 'Close', fullScreenOnMobile}: DialogBaseProps & {fullScreenOnMobile?: boolean}) {
   const overlay = (
     <ModalOverlay className="hhc-modal-overlay" isDismissable={isDismissable} isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal className={`hhc-modal hhc-modal--${variant}`}>
+      <Modal className={`hhc-modal hhc-modal--${variant}${fullScreenOnMobile ? ' hhc-modal--mobile-full' : ''}`}>
         <AriaDialog role={role} className="hhc-dialog">
           {({close}) => (
             <>
@@ -278,6 +278,8 @@ export function AlertDialog({description, confirmLabel, cancelLabel, confirmVari
 
 export interface DrawerProps extends Omit<DialogBaseProps, 'variant' | 'role'> {
   placement?: 'left' | 'right';
+  /** Fill viewports up to 640px wide and use a 44px close target. */
+  fullScreenOnMobile?: boolean;
 }
 
 export function Drawer({placement = 'right', ...props}: DrawerProps) {
