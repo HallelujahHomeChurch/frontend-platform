@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/events/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a private page of events managed by the current user
+         * @description Only currently authorized events. No attendee data. A zero retention ceiling disables creation. The service independently enforces the intake gate.
+         */
+        post: operations["queryRegistrationEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/events/{eventId}/roster": {
         parameters: {
             query?: never;
@@ -2292,6 +2312,31 @@ export interface components {
             duplicate: boolean;
             total: number;
         };
+        RegistrationEventQuery: {
+            page: number;
+            pageSize: number;
+        };
+        RegistrationEventPage: {
+            total: number;
+            intakeEnabled: boolean;
+            maxRetentionDays: number;
+            rows: {
+                /** Format: uuid */
+                eventId: string;
+                /** Format: uuid */
+                eventVersion: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** Format: date-time */
+                archiveAt: string;
+                /** Format: date-time */
+                purgeAt: string;
+                capacity: number;
+                published: boolean;
+                open: boolean;
+                archived: boolean;
+            }[];
+        };
         RegistrationRosterQuery: {
             contextVersion: string;
             /** Format: uuid */
@@ -4080,6 +4125,65 @@ export interface operations {
                 content?: never;
             };
             /** @description Outcome unknown. Retry the identical operation */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    queryRegistrationEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationEventQuery"];
+            };
+        };
+        responses: {
+            /** @description Event page and current intake policy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationEventPage"];
+                };
+            };
+            /** @description Invalid page */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration catalog disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

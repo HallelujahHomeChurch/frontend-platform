@@ -143,3 +143,15 @@ describe('native registration', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+it('loads only the authorized registration event page, never following a redirect or caching', async () => {
+  const result = {rows: [], total: 0, maxRetentionDays: 0, intakeEnabled: false};
+  const {client, calls} = fixture([result]);
+  const query = {page: 1, pageSize: 20};
+  await expect(client.queryRegistrationEvents(query)).resolves.toEqual(result);
+  expect(calls[0].method).toBe('POST');
+  expect(calls[0].cache).toBe('no-store');
+  expect(calls[0].redirect).toBe('error');
+  expect(new URL(calls[0].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/query');
+  expect(await calls[0].json()).toEqual(query);
+});
