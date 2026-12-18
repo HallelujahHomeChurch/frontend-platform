@@ -3390,6 +3390,11 @@ export interface components {
         } | {
             /** @enum {string} */
             action: "publish" | "unpublish" | "open" | "close" | "archive";
+            /**
+             * Format: uuid
+             * @description Required for publish or open when a program exists. Must match the reviewed draft.
+             */
+            programRevision?: string;
             /** Format: uuid */
             operationId: string;
             /** Format: uuid */

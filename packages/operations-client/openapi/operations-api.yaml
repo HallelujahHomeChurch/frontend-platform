@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 119479299de8087ed6907f08bec1309e768cdf71
+x-hhc-public-contract-source: de90ca729a7609ce58beb5463cff164eb932043d
 servers:
   - url: /
     description: Direct service probe base.
@@ -3909,6 +3909,7 @@ components:
           required: [action, operationId, eventVersion]
           properties:
             action: { type: string, enum: [publish, unpublish, open, close, archive] }
+            programRevision: { type: string, format: uuid, description: Required for publish or open when a program exists. Must match the reviewed draft. }
             operationId: { type: string, format: uuid }
             eventVersion: { type: string, format: uuid }
         - type: object
