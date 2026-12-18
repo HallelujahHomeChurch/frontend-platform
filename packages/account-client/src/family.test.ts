@@ -22,3 +22,9 @@ it('blocks malformed identities and staff metadata in member responses', async (
     await expect(createAccountFamilyClient(async () => ({items: [item]})).listMyFamilyRequests()).rejects.toThrow();
   }
 });
+it('rejects a receipt for a different family application', async () => {
+  const api = createAccountFamilyClient(async () => ({requestId, state: 'pending'}));
+  await expect(api.submitFamilyRequest({
+    action: 'apply', kind: 'child', requestId: 'c9a0863d-fea1-450f-9cf4-8706ac779abb'
+  })).rejects.toThrow();
+});

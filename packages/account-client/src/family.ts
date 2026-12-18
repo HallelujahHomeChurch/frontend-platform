@@ -14,8 +14,8 @@ export interface FamilyRequest extends FamilyReceipt {
   targetVersion?: string;
 }
 export type FamilyInput =
-  | {action: 'apply'; kind: 'child' | 'elder'}
-  | {action: 'apply'; kind: 'claim'; subjectId: string}
+  | {action: 'apply'; requestId: string; kind: 'child' | 'elder'}
+  | {action: 'apply'; requestId: string; kind: 'claim'; subjectId: string}
   | {action: 'withdraw'; requestId: string};
 export type FamilyReviewInput = {requestId: string; mfaCode: string} & (
   | {action: 'reject'}
@@ -56,7 +56,7 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
   }
   async function write(path: string, body: FamilyInput | FamilyReviewInput) {
     const result = receipt(await transport(path, {...options, method: 'POST', body}));
-    if ('requestId' in body && result.requestId !== body.requestId) invalid();
+    if (result.requestId !== body.requestId) invalid();
     if (result.state !== ({apply: 'pending', withdraw: 'withdrawn', approve: 'approved', reject: 'rejected'} as const)[body.action]) invalid();
     return result;
   }
