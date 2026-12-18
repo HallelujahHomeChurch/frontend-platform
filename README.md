@@ -20,6 +20,12 @@ response requires reconciliation before retry. Keep the same query
 through reminder preview, recipient review and confirmation. Permissions,
 pilot enrollment and intake remain server decisions.
 
+Use the reviewed program revision for publication. Keep the current
+event, program and surface revisions together for conditional form
+review. A successful preview reserves no seats. Registration pages use
+the anonymous client and expire at the earlier of the two deadlines.
+Report downloads require a fresh, single-use review for the same scope.
+
 The 1.1.66 candidate adds the registration client and a private, paged
 event catalog. Use the signed-in user's existing session. A zero retention
 ceiling disables creation, and intake remains disabled independently.
