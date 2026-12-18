@@ -9,11 +9,32 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 3a2a3dcfb319483fbee2766365a8a77feecb63d0
+x-hhc-public-contract-source: b0e339a75d9ef88bcc7cf87bd41072896a61e461
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/operations/me/registrations/query:
+    post:
+      tags: [Operations]
+      operationId: queryMyRegistrations
+      summary: List my active registration entries
+      description: Returns entries owned by the authenticated member after rechecking current control of all subjects. No delegate or account identifier is accepted.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationEventQuery' } } }
+      responses:
+        '200':
+          description: Private registration page
+          content: { application/json: { schema: { $ref: '#/components/schemas/MyRegistrationPage' } } }
+        '400': { description: Invalid page }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration catalog disabled }
+        '410': { description: Entry expired while checking control }
+        '503': { description: Authorization or storage unavailable }
   /api/operations/me/registrations/events/{eventId}/pass:
     post:
       tags: [Operations]
@@ -112,6 +133,27 @@ paths:
         '409': { description: Stale version or duplicate participant or insufficient capacity }
         '410': { description: Event closed or unavailable }
         '503': { description: Outcome unknown. Retry the identical operation }
+  /api/admin/operations/registrations/events/query:
+    post:
+      tags: [Operations]
+      operationId: queryRegistrationEvents
+      summary: Read a private page of events managed by the current user
+      description: Only currently authorized events. No attendee data. A zero retention ceiling disables creation. The service independently enforces the intake gate.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationEventQuery' } } }
+      responses:
+        '200':
+          description: Event page and current intake policy
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationEventPage' } } }
+        '400': { description: Invalid page }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration catalog disabled }
+        '503': { description: Authorization or storage unavailable }
   /api/admin/operations/registrations/events/{eventId}/roster:
     post:
       tags: [Operations]
@@ -2448,6 +2490,66 @@ components:
         checkedAt: { type: string, format: date-time }
         duplicate: { type: boolean }
         total: { type: integer, minimum: 1 }
+    MyRegistrationPage:
+      type: object
+      additionalProperties: false
+      required: [total, rows, intakeEnabled]
+      properties:
+        total: { type: integer, minimum: 0 }
+        intakeEnabled: { type: boolean }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [eventId, eventVersion, entryId, entryVersion, endsAt, state, subjects]
+            properties:
+              eventId: { type: string, format: uuid }
+              eventVersion: { type: string, format: uuid }
+              entryId: { type: string, format: uuid }
+              entryVersion: { type: string, format: uuid }
+              endsAt: { type: string, format: date-time }
+              state: { type: string, enum: [pending, confirmed, cancel_pending] }
+              labels:
+                type: array
+                description: Event-local aliases in subject order. Omitted without a display key.
+                items: { type: string }
+              subjects:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items: { type: string, format: uuid }
+    RegistrationEventQuery:
+      type: object
+      additionalProperties: false
+      required: [page, pageSize]
+      properties:
+        page: { type: integer, minimum: 1, maximum: 1000000 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+    RegistrationEventPage:
+      type: object
+      additionalProperties: false
+      required: [total, rows, intakeEnabled, maxRetentionDays]
+      properties:
+        total: { type: integer, minimum: 0 }
+        intakeEnabled: { type: boolean }
+        maxRetentionDays: { type: integer, minimum: 0 }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [eventId, eventVersion, endsAt, archiveAt, purgeAt, capacity, published, open, archived]
+            properties:
+              eventId: { type: string, format: uuid }
+              eventVersion: { type: string, format: uuid }
+              endsAt: { type: string, format: date-time }
+              archiveAt: { type: string, format: date-time }
+              purgeAt: { type: string, format: date-time }
+              capacity: { type: integer, minimum: 0 }
+              published: { type: boolean }
+              open: { type: boolean }
+              archived: { type: boolean }
     RegistrationRosterQuery:
       type: object
       additionalProperties: false
@@ -2455,7 +2557,7 @@ components:
       properties:
         contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
         eventVersion: { type: string, format: uuid }
-        status: { type: string, enum: [all, outstanding, settled] }
+        status: { type: string, enum: [all, outstanding, settled, cancel_pending] }
         search: { type: string, maxLength: 100, description: Name fragment without control characters }
         page: { type: integer, minimum: 1, maximum: 1000000 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
@@ -2478,6 +2580,15 @@ components:
               id: { type: string, format: uuid, description: Opaque event-local display key }
               label: { type: string }
               balance: { type: integer, format: int64, description: TWD whole units when authorized and available }
+              cancellation:
+                description: Only for cancel_pending with an empty search. One row per entire application.
+                type: object
+                additionalProperties: false
+                required: [entryId, entryVersion, people]
+                properties:
+                  entryId: { type: string, format: uuid }
+                  entryVersion: { type: string, format: uuid }
+                  people: { type: integer, minimum: 1, maximum: 100 }
     RegistrationNoticeRequest:
       type: object
       additionalProperties: false

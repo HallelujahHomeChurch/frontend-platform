@@ -12,6 +12,13 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.66 candidate adds the registration client and a private, paged
+event catalog. Use the signed-in user's existing session. A zero retention
+ceiling disables creation, and intake remains disabled independently.
+Never infer authority from the presence of a method. On a stale selection,
+reload and review before issuing a new confirmation. Do not auto-submit.
+The registration routes are optional during a service rollback.
+
 The 1.1.64 tag stopped before publication at the renderer image scan.
 The 1.1.65 candidate pins the fixed Debian login.defs and passwd packages
 and carries forward the optional Drawer updates.

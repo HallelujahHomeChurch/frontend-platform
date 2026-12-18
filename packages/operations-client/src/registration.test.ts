@@ -42,6 +42,17 @@ function fixture(replies: (object | number)[] = []) {
 }
 
 describe('native registration', () => {
+  it('reviews a pending cancellation against the whole party revision', async () => {
+    const cancellation = {entryId, entryVersion: previewId, people: 2};
+    const pending = {...roster, rows: [{...roster.rows[0], cancellation}]};
+    const {client, calls} = fixture([pending]);
+    const result = await client.queryRegistrationRoster(eventId, {
+      contextVersion: 'queue', eventVersion, page: 1, pageSize: 20, search: '', status: 'cancel_pending'
+    });
+    expect(result.rows[0]?.cancellation).toEqual(cancellation);
+    expect(await calls[0]!.json()).toMatchObject({status: 'cancel_pending', search: '', eventVersion});
+  });
+
   it('pins the original selection through preview, recipient lookup and confirmation', async () => {
     const queued = {...receipt, queued: true};
     const {calls, client, refresh} = fixture([401, receipt, review, queued]);
@@ -142,4 +153,28 @@ describe('native registration', () => {
     await expect(client.confirmRegistrationNotice(eventId, '', notice)).rejects.toMatchObject({status: 400});
     expect(calls).toHaveLength(0);
   });
+});
+
+it('loads only the authorized registration event page, never following a redirect or caching', async () => {
+  const result = {rows: [], total: 0, maxRetentionDays: 0, intakeEnabled: false};
+  const {client, calls} = fixture([result]);
+  const query = {page: 1, pageSize: 20};
+  await expect(client.queryRegistrationEvents(query)).resolves.toEqual(result);
+  expect(calls[0].method).toBe('POST');
+  expect(calls[0].cache).toBe('no-store');
+  expect(calls[0].redirect).toBe('error');
+  expect(new URL(calls[0].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/query');
+  expect(await calls[0].json()).toEqual(query);
+});
+
+it('queries my own registrations without accepting a caller identity', async () => {
+  const page = {rows: [], total: 0, intakeEnabled: false};
+  const {client, calls} = fixture([page]);
+  const query = {page: 1, pageSize: 20};
+  await expect(client.queryMyRegistrations(query)).resolves.toEqual(page);
+  expect(new URL(calls[0].url).pathname).toBe('/gateway/api/operations/me/registrations/query');
+  expect(calls[0].method).toBe('POST');
+  expect(calls[0].cache).toBe('no-store');
+  expect(calls[0].redirect).toBe('error');
+  expect(await calls[0].json()).toEqual(query);
 });
