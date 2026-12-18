@@ -259,3 +259,17 @@ it('uses authenticated no-store review and exposes only the validated answer loc
   await expect(review).rejects.toMatchObject({status:422,code:'required_answer',question:entryId,person:-1});
   await expect(review).rejects.not.toThrow('private answer');
 });
+
+it('binds a whole exception to the observed extra seats and the decision reason', async () => {
+  const admission = {entryId, entryVersion: previewId, people: 3, late: true, full: true, extra: 1, canApprove: true};
+  const {client, calls} = fixture([{...roster, rows: [{id: entryId, label: '申請 5DBB51D5', admission}]}, {}]);
+  const result = await client.queryRegistrationRoster(eventId, {
+    contextVersion: 'review', eventVersion, status: 'pending', search: '', page: 1, pageSize: 10
+  });
+  expect(result.rows[0]?.admission).toEqual(admission);
+  const command = {entryVersion: previewId, eventVersion, operationId: personId,
+    expectedExtra: admission.extra, reason: 'verified_exception'} as const;
+  await client.approveRegistration(eventId, entryId, command);
+  expect(await calls[1]!.json()).toEqual(command);
+  expect(new URL(calls[1]!.url).pathname).toMatch(/\/approve$/);
+});

@@ -3297,7 +3297,7 @@ export interface components {
             /** Format: uuid */
             eventVersion: string;
             /** @enum {string} */
-            status: "all" | "outstanding" | "settled" | "cancel_pending";
+            status: "all" | "outstanding" | "settled" | "cancel_pending" | "pending";
             /** @description Name fragment without control characters */
             search: string;
             page: number;
@@ -3324,6 +3324,18 @@ export interface components {
                  * @description TWD whole units when authorized and available
                  */
                 balance?: number;
+                /** @description One pending party per row, only for isolated review with an empty search. Extra seats reflect current occupancy. */
+                admission?: {
+                    /** Format: uuid */
+                    entryId: string;
+                    /** Format: uuid */
+                    entryVersion: string;
+                    people: number;
+                    late: boolean;
+                    full: boolean;
+                    extra: number;
+                    canApprove: boolean;
+                };
                 /** @description Only for cancel_pending with an empty search. One row per entire application. */
                 cancellation?: {
                     /** Format: uuid */
@@ -3486,6 +3498,30 @@ export interface components {
             operationId: string;
             application?: components["schemas"]["RegistrationFormApplication"];
             subjects: string[];
+        };
+        /** @description Cancellation uses the original change. An isolated admission decision requires both a controlled reason and the displayed extra seat count. */
+        RegistrationApproval: components["schemas"]["RegistrationChange"] | {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            entryVersion: string;
+            /** @enum {string} */
+            reason: "verified_exception" | "organizer_exception";
+            expectedExtra: number;
+        };
+        /** @description Cancellation uses the original change. An isolated admission decision requires both a controlled reason and the displayed extra seat count. */
+        RegistrationRejection: components["schemas"]["RegistrationChange"] | {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            entryVersion: string;
+            /** @enum {string} */
+            reason: "capacity" | "ineligible" | "deadline";
+            expectedExtra: number;
         };
         RegistrationChange: {
             /** Format: uuid */
@@ -7094,7 +7130,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegistrationChange"];
+                "application/json": components["schemas"]["RegistrationApproval"];
             };
         };
         responses: {
@@ -7170,7 +7206,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegistrationChange"];
+                "application/json": components["schemas"]["RegistrationRejection"];
             };
         };
         responses: {

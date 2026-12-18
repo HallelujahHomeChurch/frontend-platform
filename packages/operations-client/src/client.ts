@@ -307,12 +307,12 @@ export function createOperationsClient(options: {
         ...registrationParams({eventId}, signal), body
       }));
     },
-    async approveRegistration(eventId: string, entryId: string, body: Schemas['RegistrationChange'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+    async approveRegistration(eventId: string, entryId: string, body: Schemas['RegistrationApproval'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/approve', {
         ...registrationParams({eventId, entryId}, signal), body
       }));
     },
-    async rejectRegistration(eventId: string, entryId: string, body: Schemas['RegistrationChange'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
+    async rejectRegistration(eventId: string, entryId: string, body: Schemas['RegistrationRejection'], signal?: AbortSignal): Promise<Schemas['RegistrationResult']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/entries/{entryId}/reject', {
         ...registrationParams({eventId, entryId}, signal), body
       }));
