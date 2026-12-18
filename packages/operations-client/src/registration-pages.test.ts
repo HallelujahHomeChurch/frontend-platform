@@ -61,3 +61,10 @@ it.each([baseUrl,baseUrl+':443','https://WWW.example.test/'])('keeps guest crede
 it.each(['?hidden', '#fragment', '?', '#'])('rejects ambiguous base URL %s', suffix => {
   expect(() => createPublicRegistrationClient({baseUrl: baseUrl + suffix})).toThrow();
 });
+
+it.each(['https://elsewhere.example.test', baseUrl + '/other'])('rejects a changed guest destination before authentication %s', async override => {
+  const forbidden = vi.fn(async () => { throw new Error('no session'); });
+  const client = createOperationsClient({baseUrl,getAccessToken:forbidden,refreshAfterUnauthorized:forbidden,fetcher:forbidden});
+  await expect(client.raw.POST('/api/operations/registrations/guest',{baseUrl:override,body:{action:'form',link}})).rejects.toMatchObject({status:400});
+  expect(forbidden).not.toHaveBeenCalled();
+});

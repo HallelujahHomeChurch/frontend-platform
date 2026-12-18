@@ -149,6 +149,15 @@ export function createOperationsClient(options: {
     fetch: authenticatedFetch
   });
 
+  raw.use({
+    onRequest({options, request, schemaPath}) {
+      if (absoluteBaseUrl(options.baseUrl) !== baseUrl || !request.url.startsWith(baseUrl + '/') ||
+          (schemaPath === guestPath && (request.url !== baseUrl + guestPath || request.method !== 'POST'))) {
+        throw new OperationsApiError(400, 'invalid_registration');
+      }
+    }
+  });
+
   async function workbook(result: {data?: Blob; error?: unknown; response: Response}): Promise<Blob> {
     if (!result.response.ok) throw await apiError(result.response, result.error);
     const type = result.response.headers.get('content-type')?.split(';')[0];
