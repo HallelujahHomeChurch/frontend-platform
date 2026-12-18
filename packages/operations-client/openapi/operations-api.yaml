@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 26a36e4803677096c8e9c4f96f8b87e3400f2b16
+x-hhc-public-contract-source: d6ade77b7b06becea5bbf4806784b0f39985a689
 servers:
   - url: /
     description: Direct service probe base.
@@ -769,7 +769,7 @@ paths:
         - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationChange' } } }
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationApproval' } } }
       responses:
         '200':
           description: Original decision under the authorized operation key
@@ -795,7 +795,7 @@ paths:
         - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationChange' } } }
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationRejection' } } }
       responses:
         '200':
           description: Original decision under the authorized operation key
@@ -3821,7 +3821,7 @@ components:
       properties:
         contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
         eventVersion: { type: string, format: uuid }
-        status: { type: string, enum: [all, outstanding, settled, cancel_pending] }
+        status: { type: string, enum: [all, outstanding, settled, cancel_pending, pending] }
         search: { type: string, maxLength: 100, description: Name fragment without control characters }
         page: { type: integer, minimum: 1, maximum: 1000000 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
@@ -3844,6 +3844,19 @@ components:
               id: { type: string, format: uuid, description: Opaque event-local display key }
               label: { type: string }
               balance: { type: integer, format: int64, description: TWD whole units when authorized and available }
+              admission:
+                description: One pending party per row, only for isolated review with an empty search. Extra seats reflect current occupancy.
+                type: object
+                additionalProperties: false
+                required: [entryId, entryVersion, people, late, full, extra, canApprove]
+                properties:
+                  entryId: { type: string, format: uuid }
+                  entryVersion: { type: string, format: uuid }
+                  people: { type: integer, minimum: 1, maximum: 100 }
+                  late: { type: boolean }
+                  full: { type: boolean }
+                  extra: { type: integer, minimum: 0, maximum: 100 }
+                  canApprove: { type: boolean }
               cancellation:
                 description: Only for cancel_pending with an empty search. One row per entire application.
                 type: object
@@ -4124,6 +4137,32 @@ components:
           minItems: 1
           uniqueItems: true
           items: { type: string, format: uuid }
+    RegistrationApproval:
+      description: Cancellation uses the original change. An isolated admission decision requires both a controlled reason and the displayed extra seat count.
+      oneOf:
+        - { $ref: '#/components/schemas/RegistrationChange' }
+        - type: object
+          additionalProperties: false
+          required: [eventVersion, operationId, entryVersion, reason, expectedExtra]
+          properties:
+            eventVersion: { type: string, format: uuid }
+            operationId: { type: string, format: uuid }
+            entryVersion: { type: string, format: uuid }
+            reason: { type: string, enum: [verified_exception, organizer_exception] }
+            expectedExtra: { type: integer, minimum: 0, maximum: 100 }
+    RegistrationRejection:
+      description: Cancellation uses the original change. An isolated admission decision requires both a controlled reason and the displayed extra seat count.
+      oneOf:
+        - { $ref: '#/components/schemas/RegistrationChange' }
+        - type: object
+          additionalProperties: false
+          required: [eventVersion, operationId, entryVersion, reason, expectedExtra]
+          properties:
+            eventVersion: { type: string, format: uuid }
+            operationId: { type: string, format: uuid }
+            entryVersion: { type: string, format: uuid }
+            reason: { type: string, enum: [capacity, ineligible, deadline] }
+            expectedExtra: { type: integer, minimum: 0, maximum: 100 }
     RegistrationChange:
       type: object
       additionalProperties: false

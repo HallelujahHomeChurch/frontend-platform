@@ -12,7 +12,12 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
-The 1.1.67 candidate adds separate Account family request and review
+The 1.1.68 candidate supports isolated pending admission review. Use an empty
+search and retain the entry and event versions, expected extra seats, and
+controlled reason code through confirmation. A stale allocation requires a
+fresh review. Do not include admission fields in cancellation commands.
+
+Version 1.1.67 added separate Account family request and review
 transports and Operations finance and assignment actions. Always bind
 a member pass to the selected entry. Preserve session authentication,
 CSRF, private caching and explicit user review for every write. A lost
