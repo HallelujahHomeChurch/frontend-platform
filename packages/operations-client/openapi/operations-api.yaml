@@ -9,11 +9,281 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: dc271dae937fdd9fccedaf63234f64259639becc
+x-hhc-public-contract-source: 66564160a5a17c58e1e2f91fa4b82311bf418e05
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/admin/operations/registrations/windows/query:
+    post:
+      tags: [Operations]
+      operationId: queryAdminRegistrationWindow
+      summary: List schedules or retrieve an authorized configuration by event ID
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowQuery' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowList' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/preview:
+    post:
+      tags: [Operations]
+      operationId: previewAdminRegistrationWindow
+      summary: Preview a schedule without saving or opening intake
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindow' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowPreview' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/save:
+    post:
+      tags: [Operations]
+      operationId: saveAdminRegistrationWindow
+      summary: Save a schedule with the reviewed version, omitted only for creation
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindow' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowSummary' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/desk:
+    post:
+      tags: [Operations]
+      operationId: deskAdminRegistrationWindow
+      summary: Read one page of authorized answers for an explicit mode
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDeskQuery' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDesk' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/decide:
+    post:
+      tags: [Operations]
+      operationId: decideAdminRegistrationWindow
+      summary: Approve or reject a versioned entry in the selected mode
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDecision' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReceipt' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/reset:
+    post:
+      tags: [Operations]
+      operationId: resetAdminRegistrationWindow
+      summary: Clear trial entries only and refresh the event version
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReset' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowResetResult' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/query:
+    post:
+      tags: [Operations]
+      operationId: queryMyRegistrationWindow
+      summary: List eligible events and separately delegated review desks
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowMemberQuery' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowMemberList' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/review:
+    post:
+      tags: [Operations]
+      operationId: reviewMyRegistrationWindow
+      summary: Check a self submission without creating an entry
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowSubmission' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReview' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/submit:
+    post:
+      tags: [Operations]
+      operationId: submitMyRegistrationWindow
+      summary: Submit a reviewed self application in trial or live mode
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowSubmission' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReceipt' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/desk:
+    post:
+      tags: [Operations]
+      operationId: deskMyRegistrationWindow
+      summary: Read one page of authorized answers for an explicit mode
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDeskQuery' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDesk' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/decide:
+    post:
+      tags: [Operations]
+      operationId: decideMyRegistrationWindow
+      summary: Approve or reject a versioned entry in the selected mode
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowDecision' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReceipt' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/reset:
+    post:
+      tags: [Operations]
+      operationId: resetMyRegistrationWindow
+      summary: Clear trial entries only and refresh the event version
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowReset' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowResetResult' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
   /api/operations/registrations/guest:
     post:
       tags: [Operations]
@@ -3052,6 +3322,180 @@ components:
     SearchCursor: { name: cursor, in: query, description: Opaque nextCursor from the previous page, schema: { type: string, minLength: 1, maxLength: 160 } }
     IfMatch: { name: If-Match, in: header, required: true, schema: { type: string, pattern: '^"[1-9][0-9]*"$' } }
   schemas:
+    RegistrationWindow:
+      type: object
+      additionalProperties: false
+      required: [eventId, title, opensAt, closesAt, endsAt, paused, testerIds, managerIds, draft]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        title: { type: string }
+        opensAt: { type: string, format: date-time }
+        closesAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        paused: { type: boolean }
+        testerIds: { type: array, items: { type: string, format: uuid } }
+        managerIds: { type: array, items: { type: string, format: uuid } }
+        draft: { $ref: '#/components/schemas/RegistrationProgramDraft' }
+    RegistrationWindowSummary:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, paused, phase, trialCount, liveCount]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        title: { type: string }
+        opensAt: { type: string, format: date-time }
+        closesAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        paused: { type: boolean }
+        phase: { type: string, enum: [scheduled, open, closed, paused] }
+        trialCount: { type: integer, minimum: 0 }
+        liveCount: { type: integer, minimum: 0 }
+    RegistrationWindowPreview:
+      type: object
+      additionalProperties: false
+      required: [window, phase, trialCount, liveCount]
+      properties:
+        window: { $ref: '#/components/schemas/RegistrationWindow' }
+        phase: { type: string, enum: [scheduled, open, closed, paused] }
+        trialCount: { type: integer, minimum: 0 }
+        liveCount: { type: integer, minimum: 0 }
+    RegistrationWindowQuery:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: { type: string, format: uuid }
+    RegistrationWindowList:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowSummary' } }
+        window: { $ref: '#/components/schemas/RegistrationWindow' }
+    RegistrationWindowReceipt:
+      type: object
+      additionalProperties: false
+      required: [entryId, entryVersion, state, mode, submittedAt]
+      properties:
+        entryId: { type: string, format: uuid }
+        entryVersion: { type: string, format: uuid }
+        state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
+        mode: { type: string, enum: [trial, live] }
+        submittedAt: { type: string, format: date-time }
+    RegistrationWindowAnswer:
+      type: object
+      additionalProperties: false
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+    RegistrationWindowDeskRow:
+      type: object
+      additionalProperties: false
+      required: [entryId, entryVersion, state, mode, submittedAt, userId, name, answers]
+      properties:
+        entryId: { type: string, format: uuid }
+        entryVersion: { type: string, format: uuid }
+        state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
+        mode: { type: string, enum: [trial, live] }
+        submittedAt: { type: string, format: date-time }
+        userId: { type: string, format: uuid }
+        name: { type: string }
+        answers: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowAnswer' } }
+    RegistrationWindowDeskQuery:
+      type: object
+      additionalProperties: false
+      required: [eventId, mode, page, size]
+      properties:
+        eventId: { type: string, format: uuid }
+        mode: { type: string, enum: [trial, live] }
+        page: { type: integer, minimum: 1 }
+        size: { type: integer, minimum: 1, maximum: 100 }
+    RegistrationWindowDesk:
+      type: object
+      additionalProperties: false
+      required: [rows, total]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowDeskRow' } }
+        total: { type: integer, minimum: 0 }
+    RegistrationWindowDecision:
+      type: object
+      additionalProperties: false
+      required: [eventId, entryId, entryVersion, mode, decision]
+      properties:
+        eventId: { type: string, format: uuid }
+        entryId: { type: string, format: uuid }
+        entryVersion: { type: string, format: uuid }
+        mode: { type: string, enum: [trial, live] }
+        decision: { type: string, enum: [approve, reject] }
+    RegistrationWindowReset:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+    RegistrationWindowResetResult:
+      type: object
+      additionalProperties: false
+      required: [removed]
+      properties:
+        removed: { type: integer, minimum: 0 }
+    RegistrationWindowMemberQuery:
+      type: object
+      additionalProperties: false
+    RegistrationWindowLayout:
+      type: object
+      additionalProperties: false
+      required: [Kind, Text]
+      properties:
+        Kind: { type: string }
+        Text: { type: string }
+    RegistrationWindowMember:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, phase, mode, programRevision, surfaceRevision, layout]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        title: { type: string }
+        opensAt: { type: string, format: date-time }
+        closesAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        phase: { type: string, enum: [scheduled, open, closed, paused] }
+        mode: { type: string, enum: [trial, live, none] }
+        programRevision: { type: string, format: uuid }
+        surfaceRevision: { type: string, format: uuid }
+        layout: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowLayout' } }
+        form: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        receipt: { $ref: '#/components/schemas/RegistrationWindowReceipt' }
+    RegistrationWindowMemberList:
+      type: object
+      additionalProperties: false
+      required: [rows, managed]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowMember' } }
+        managed: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowSummary' } }
+    RegistrationWindowSubmission:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, operationId, mode, subjects, application]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        operationId: { type: string, format: uuid }
+        mode: { type: string, enum: [trial, live] }
+        subjects: { type: array, minItems: 1, maxItems: 1, items: { type: string, format: uuid } }
+        application: { $ref: '#/components/schemas/RegistrationFormApplication' }
+    RegistrationWindowReview:
+      type: object
+      additionalProperties: false
+      required: [state, mode, operationId]
+      properties:
+        state: { type: string, enum: [pending] }
+        mode: { type: string, enum: [trial, live] }
+        operationId: { type: string, format: uuid }
     RegistrationPassRequest:
       type: object
       additionalProperties: false

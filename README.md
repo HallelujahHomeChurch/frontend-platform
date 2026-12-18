@@ -633,3 +633,13 @@ guest requests may use the guest transport. It omits credentials and cannot
 submit an application. Inbox consent never grants email delivery. Sensitive
 reports and the separate group-booking workbook require current authorization
 and an expiring proof. Reconcile handoff status after ambiguous responses.
+
+## Registration windows (1.1.73)
+
+Use `createRegistrationWindowsClient(options)` with the existing authenticated
+Operations adapter. Admin can preview and save a schedule. The member query
+returns the current phase, eligible mode and delegated desks. Use the returned
+mode and revisions for review and explicit submission. Never promote a trial
+receipt to a live application. Re-query after a schedule change, trial reset,
+version conflict or uncertain write. Keep participant answers in memory only.
+The API checks current eligibility and intake independently of SDK availability.
