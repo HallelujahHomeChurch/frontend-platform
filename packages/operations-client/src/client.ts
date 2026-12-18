@@ -198,6 +198,16 @@ export function createOperationsClient(options: {
         ...registrationParams({eventId}, signal), body
       }));
     },
+    async manageRegistrationCompanions(eventId: string, body: Schemas['RegistrationCompanionDeskCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationCompanionList']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/companions', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async myRegistrationCompanions(eventId: string, body: Schemas['RegistrationCompanionCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationCompanions']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/companions', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
     async manageRegistrationTravel(eventId: string, body: Schemas['RegistrationTravelCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationTravelPage']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/travel', {
         ...registrationParams({eventId}, signal), body
