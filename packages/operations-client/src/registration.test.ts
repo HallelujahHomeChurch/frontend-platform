@@ -239,3 +239,23 @@ it('queries my own registrations without accepting a caller identity', async () 
   expect(calls[0].redirect).toBe('error');
   expect(await calls[0].json()).toEqual(query);
 });
+
+it('uses authenticated no-store review and exposes only the validated answer location on 422', async () => {
+  const {client, calls} = fixture([{rows:[]}]);
+  await client.listRegistrationForms({subjects:[personId]});
+  expect(new URL(calls[0]!.url).pathname).toBe('/gateway/api/operations/me/registrations/forms/query');
+  expect(calls[0]?.cache).toBe('no-store');
+  const test = createOperationsClient({
+    baseUrl: '/gateway', getAccessToken: async () => 'test', refreshAfterUnauthorized: async () => null,
+    fetcher: async (input) => {
+      const request = new Request(input);
+      expect(request.url.endsWith('/' + eventId + '/forms/review')).toBe(true);
+      expect(request.cache).toBe('no-store');
+      return Response.json({error:'required_answer',question:entryId,person:-1,message:'private answer'}, {status:422});
+    }
+  });
+  const review = test.reviewRegistrationForm(eventId, {eventVersion, programRevision:previewId, surfaceRevision:entryId,
+    subjects:[personId], common:[], people:[[]]});
+  await expect(review).rejects.toMatchObject({status:422,code:'required_answer',question:entryId,person:-1});
+  await expect(review).rejects.not.toThrow('private answer');
+});

@@ -41,6 +41,8 @@ function searchOptions(query: ResourceSearchQuery, signal?: AbortSignal) {
 export class OperationsApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly question?: string;
+  readonly person?: number;
 
   constructor(status: number, code?: string, message = 'Operations request failed') {
     super(message);
@@ -158,6 +160,33 @@ export function createOperationsClient(options: {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/summary', {
         ...registrationParams({eventId}, signal), body
       }));
+    },
+    async listRegistrationForms(body: Schemas['RegistrationFormQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationFormList']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/forms/query', {
+        signal, redirect: 'error', cache: 'no-store', body
+      }));
+    },
+    async reviewRegistrationForm(eventId: string, body: Schemas['RegistrationFormReviewRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationFormReview']> {
+      const result = await raw.POST('/api/operations/me/registrations/events/{eventId}/forms/review', {
+        ...registrationParams({eventId}, signal), body
+      });
+      if (!result.response.ok || !result.data) {
+        const issue = result.error as Partial<Schemas['RegistrationFormIssue']> | undefined;
+        const status = result.response.status;
+        if (status === 422 && issue && typeof issue.error === 'string' &&
+            ['invalid_answer', 'required_answer', 'hidden_answer'].includes(issue.error)) {
+          const location: {question?: string; person?: number} = {};
+          if (typeof issue.question === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(issue.question)) {
+            location.question = issue.question;
+          }
+          if (typeof issue.person === 'number' && Number.isInteger(issue.person) && issue.person >= -1 && issue.person < body.subjects.length) {
+            location.person = issue.person;
+          }
+          throw Object.assign(new OperationsApiError(status, issue.error), location);
+        }
+        throw new OperationsApiError(result.response.ok ? 502 : status, 'invalid_review');
+      }
+      return result.data;
     },
     async manageRegistrationSurface(eventId: string, body: Schemas['RegistrationSurfaceRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationSurface']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/surface', {

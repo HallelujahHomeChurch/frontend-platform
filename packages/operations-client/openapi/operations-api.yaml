@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 9176389db6987c19e822ebc3ebcdecb7cba55557
+x-hhc-public-contract-source: 119479299de8087ed6907f08bec1309e768cdf71
 servers:
   - url: /
     description: Direct service probe base.
@@ -89,7 +89,7 @@ paths:
       tags: [Operations]
       operationId: submitMyRegistration
       summary: Submit a complete member party
-      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+      description: Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 64 KiB.
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       parameters:
@@ -107,6 +107,9 @@ paths:
         '404': { description: Registration intake disabled }
         '409': { description: Stale version or duplicate participant or insufficient capacity }
         '410': { description: Event closed or unavailable }
+        '422':
+          description: Invalid or missing answer. Person -1 denotes a common answer.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormIssue' } } }
         '503': { description: Outcome unknown. Retry the identical operation }
   /api/operations/me/registrations/events/{eventId}/entries/{entryId}/request-cancel:
     post:
@@ -226,6 +229,55 @@ paths:
         '400': { description: Invalid request or identity headers }
         '404': { description: Unavailable }
         '503': { description: Try again later }
+  /api/operations/me/registrations/forms/query:
+    post:
+      tags: [Operations]
+      operationId: listRegistrationForms
+      summary: List reviewed forms for an eligible member party
+      description: Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormQuery' } } }
+      responses:
+        '200':
+          description: Active forms only.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormList' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/operations/me/registrations/events/{eventId}/forms/review:
+    post:
+      tags: [Operations]
+      operationId: reviewRegistrationForm
+      summary: Check eligibility and conditional answers without reserving a place
+      description: Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormReviewRequest' } } }
+      responses:
+        '200':
+          description: Current eligibility estimate.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormReview' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '422':
+          description: Invalid or missing answer. Person -1 denotes a common answer.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationFormIssue' } } }
+        '503': { description: Current projection unavailable }
   /api/operations/me/registrations/events/{eventId}/preferences:
     post:
       tags: [Operations]
@@ -255,7 +307,7 @@ paths:
       tags: [Operations]
       operationId: manageRegistrationProgram
       summary: Edit, review or copy selected settings into a closed registration draft
-      description: Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. No intake, publication or delivery. Limit 128 KiB.
+      description: Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. Intake remains disabled. Limit 128 KiB.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:registrations:manage
       security: [{ gatewayPrincipal: [] }]
@@ -3877,6 +3929,187 @@ components:
         published: { type: boolean }
         open: { type: boolean }
         archived: { type: boolean }
+    RegistrationFormQuery:
+      type: object
+      additionalProperties: false
+      required:
+      - subjects
+      properties:
+        subjects:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+    RegistrationFormList:
+      type: object
+      additionalProperties: false
+      required:
+      - rows
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - eventId
+            - eventVersion
+            - programRevision
+            - surfaceRevision
+            - endsAt
+            - visibleUntil
+            - form
+            - submissionEnabled
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              eventVersion:
+                type: string
+                format: uuid
+              programRevision:
+                type: string
+                format: uuid
+              surfaceRevision:
+                type: string
+                format: uuid
+              endsAt:
+                type: string
+                format: date-time
+              visibleUntil:
+                type: string
+                format: date-time
+              form:
+                $ref: '#/components/schemas/RegistrationProgramForm'
+              submissionEnabled:
+                type: boolean
+                enum:
+                - false
+    RegistrationFormAnswer:
+      type: object
+      additionalProperties: false
+      required:
+      - question
+      - values
+      properties:
+        question:
+          type: string
+          format: uuid
+        values:
+          type: array
+          items:
+            type: string
+    RegistrationFormApplication:
+      type: object
+      additionalProperties: false
+      required:
+      - programRevision
+      - surfaceRevision
+      - common
+      - people
+      properties:
+        programRevision:
+          type: string
+          format: uuid
+        surfaceRevision:
+          type: string
+          format: uuid
+        common:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationFormAnswer'
+        people:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RegistrationFormAnswer'
+    RegistrationFormReviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - subjects
+      - eventVersion
+      - programRevision
+      - surfaceRevision
+      - common
+      - people
+      properties:
+        subjects:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        eventVersion:
+          type: string
+          format: uuid
+        programRevision:
+          type: string
+          format: uuid
+        surfaceRevision:
+          type: string
+          format: uuid
+        common:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistrationFormAnswer'
+        people:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RegistrationFormAnswer'
+    RegistrationFormReview:
+      type: object
+      additionalProperties: false
+      required:
+      - state
+      - late
+      - full
+      - submissionEnabled
+      properties:
+        state:
+          type: string
+          enum:
+          - confirmed
+          - pending
+        late:
+          type: boolean
+        full:
+          type: boolean
+        submissionEnabled:
+          type: boolean
+          enum:
+          - false
+    RegistrationFormIssue:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          enum:
+          - invalid_answer
+          - required_answer
+          - hidden_answer
+        question:
+          type: string
+          format: uuid
+        person:
+          type: integer
+          minimum: -1
+          maximum: 99
     RegistrationSubmission:
       type: object
       additionalProperties: false
@@ -3884,6 +4117,7 @@ components:
       properties:
         eventVersion: { type: string, format: uuid }
         operationId: { type: string, format: uuid }
+        application: { $ref: '#/components/schemas/RegistrationFormApplication' }
         subjects:
           type: array
           minItems: 1

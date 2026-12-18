@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a complete member party
-         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 64 KiB.
          */
         post: operations["submitMyRegistration"];
         delete?: never;
@@ -204,6 +204,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/me/registrations/forms/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List reviewed forms for an eligible member party
+         * @description Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+         */
+        post: operations["listRegistrationForms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/events/{eventId}/forms/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check eligibility and conditional answers without reserving a place
+         * @description Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+         */
+        post: operations["reviewRegistrationForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/registrations/events/{eventId}/preferences": {
         parameters: {
             query?: never;
@@ -235,7 +275,7 @@ export interface paths {
         put?: never;
         /**
          * Edit, review or copy selected settings into a closed registration draft
-         * @description Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. No intake, publication or delivery. Limit 128 KiB.
+         * @description Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. Intake remains disabled. Limit 128 KiB.
          */
         post: operations["manageRegistrationProgram"];
         delete?: never;
@@ -3373,11 +3413,73 @@ export interface components {
             open: boolean;
             archived: boolean;
         };
+        RegistrationFormQuery: {
+            subjects: string[];
+        };
+        RegistrationFormList: {
+            rows: {
+                /** Format: uuid */
+                eventId: string;
+                /** Format: uuid */
+                eventVersion: string;
+                /** Format: uuid */
+                programRevision: string;
+                /** Format: uuid */
+                surfaceRevision: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** Format: date-time */
+                visibleUntil: string;
+                form: components["schemas"]["RegistrationProgramForm"];
+                /** @enum {boolean} */
+                submissionEnabled: false;
+            }[];
+        };
+        RegistrationFormAnswer: {
+            /** Format: uuid */
+            question: string;
+            values: string[];
+        };
+        RegistrationFormApplication: {
+            /** Format: uuid */
+            programRevision: string;
+            /** Format: uuid */
+            surfaceRevision: string;
+            common: components["schemas"]["RegistrationFormAnswer"][];
+            people: components["schemas"]["RegistrationFormAnswer"][][];
+        };
+        RegistrationFormReviewRequest: {
+            subjects: string[];
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            programRevision: string;
+            /** Format: uuid */
+            surfaceRevision: string;
+            common: components["schemas"]["RegistrationFormAnswer"][];
+            people: components["schemas"]["RegistrationFormAnswer"][][];
+        };
+        RegistrationFormReview: {
+            /** @enum {string} */
+            state: "confirmed" | "pending";
+            late: boolean;
+            full: boolean;
+            /** @enum {boolean} */
+            submissionEnabled: false;
+        };
+        RegistrationFormIssue: {
+            /** @enum {string} */
+            error: "invalid_answer" | "required_answer" | "hidden_answer";
+            /** Format: uuid */
+            question?: string;
+            person?: number;
+        };
         RegistrationSubmission: {
             /** Format: uuid */
             eventVersion: string;
             /** Format: uuid */
             operationId: string;
+            application?: components["schemas"]["RegistrationFormApplication"];
             subjects: string[];
         };
         RegistrationChange: {
@@ -5038,6 +5140,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Invalid or missing answer. Person -1 denotes a common answer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormIssue"];
+                };
+            };
             /** @description Outcome unknown. Retry the identical operation */
             503: {
                 headers: {
@@ -5374,6 +5485,163 @@ export interface operations {
                 content?: never;
             };
             /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationForms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFormQuery"];
+            };
+        };
+        responses: {
+            /** @description Active forms only. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormList"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewRegistrationForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFormReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Current eligibility estimate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormReview"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or missing answer. Person -1 denotes a common answer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormIssue"];
+                };
+            };
+            /** @description Current projection unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
