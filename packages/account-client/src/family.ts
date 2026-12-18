@@ -57,7 +57,7 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
   async function write(path: string, body: FamilyInput | FamilyReviewInput) {
     const result = receipt(await transport(path, {...options, method: 'POST', body}));
     if (result.requestId !== body.requestId) invalid();
-    if (result.state !== ({apply: 'pending', withdraw: 'withdrawn', approve: 'approved', reject: 'rejected'} as const)[body.action]) invalid();
+    if (body.action !== 'apply' && result.state !== ({withdraw: 'withdrawn', approve: 'approved', reject: 'rejected'} as const)[body.action]) invalid();
     return result;
   }
   return {

@@ -28,3 +28,7 @@ it('rejects a receipt for a different family application', async () => {
     action: 'apply', kind: 'child', requestId: 'c9a0863d-fea1-450f-9cf4-8706ac779abb'
   })).rejects.toThrow();
 });
+it('accepts a later decision returned for the same application key', async () => {
+  const api = createAccountFamilyClient(async () => ({requestId, state: 'withdrawn'}));
+  expect((await api.submitFamilyRequest({action: 'apply', kind: 'elder', requestId})).state).toBe('withdrawn');
+});
