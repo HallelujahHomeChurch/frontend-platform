@@ -111,6 +111,23 @@ it('scales mixed font sizes relative to their block rather than the paper point 
   expect(container.querySelector('[data-sentence-id="s-body"] [data-font-role]')).toHaveStyle({fontSize: '1em'});
 });
 
+it('omits the weekly verse heading only when the original cover has no verse', () => {
+  const metadata = {title: '主題', subtitle: '', date: '2012-01-01', issueNumber: 971};
+  const document = fixture();
+  const {container, rerender} = render(<UI.BulletinEbook document={document} chapter="cover" canonicalMetadata={metadata}/>);
+  expect(container.querySelectorAll('[data-fixed-element="verseLabel"]')).toHaveLength(1);
+  expect(container.querySelector('[data-sentence-id="s-verse"]')).toBeInTheDocument();
+
+  const archive = fixture();
+  const historicalCover = archive.components[0];
+  if (historicalCover.type !== 'cover') throw new Error('fixture');
+  historicalCover.cover.weeklyVerses = [];
+  rerender(<UI.BulletinEbook document={archive} chapter="cover" canonicalMetadata={metadata}/>);
+  expect(container.querySelector('[data-fixed-element="verseLabel"]')).toBeNull();
+  expect(container.querySelector('[data-fixed-element="wordLabel"]')).toBeInTheDocument();
+  expect(container.querySelector('[data-sentence-id="s-welcome"]')).toBeInTheDocument();
+});
+
 it('normalizes weekly verse roles and removes mobile announcement emphasis without mutating source', () => {
   const document = fixture();
   const cover = document.components[0];
