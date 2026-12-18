@@ -65,6 +65,16 @@ function registrationParams<T extends Record<string, string>>(path: T, signal?: 
 
 const publicEventPath = '/api/operations/registrations/pages';
 
+const guestPath = '/api/operations/registrations/guest';
+
+async function anonymousGuest(request: Request): Promise<Request> {
+  return new Request(request.url, {
+    method: 'POST', signal: request.signal, body: await request.text(),
+    headers: {Accept:'application/json','Content-Type':'application/json'},
+    credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error'
+  });
+}
+
 function anonymousPage(request: Request): Request {
   return new Request(request.url, {
     method: 'GET', headers: {Accept: 'application/json'}, signal: request.signal,
@@ -75,13 +85,24 @@ function anonymousPage(request: Request): Request {
 export function createPublicRegistrationClient(options: {baseUrl: string; fetcher?: typeof fetch}) {
   const baseUrl = absoluteBaseUrl(options.baseUrl);
   const fetcher = options.fetcher ?? fetch;
-  const publicApi = createClient<paths>({baseUrl, fetch: input => fetcher(anonymousPage(new Request(input)))});
+  const publicApi = createClient<paths>({baseUrl, fetch: async input => {
+    const incoming = new Request(input);
+    if (incoming.method === 'GET') return fetcher(anonymousPage(incoming));
+    if (incoming.method !== 'POST' || incoming.url !== baseUrl + guestPath) throw new OperationsApiError(400, 'invalid_registration');
+    return fetcher(await anonymousGuest(incoming));
+  }});
   async function read<T>(result: {data?: T; response: Response}): Promise<T> {
     if (!result.response.ok) throw new OperationsApiError(result.response.status);
     if (!result.data) throw new OperationsApiError(502, 'invalid_response');
     return result.data;
   }
   return {
+    async guest(body: Schemas['RegistrationGuestCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationGuestResult']> {
+      registrationParams({link:body.link});
+      const result = await read(await publicApi.POST(guestPath, {body,signal}));
+      if (result.submissionEnabled !== false) throw new OperationsApiError(502, 'invalid_response');
+      return result;
+    },
     async list(signal?: AbortSignal): Promise<Schemas['RegistrationPages']> {
       return read(await publicApi.GET(publicEventPath, {signal}));
     },
@@ -105,6 +126,8 @@ export function createOperationsClient(options: {
   const visitorBookingPrefix = baseUrl + '/api/operations/booking/';
   const authenticatedFetch: typeof fetch = async (input, init) => {
     const incoming = new Request(input, init);
+    if (incoming.url === baseUrl + guestPath) return fetcher(await anonymousGuest(incoming));
+    if (incoming.url.startsWith(baseUrl + guestPath)) throw new OperationsApiError(400, 'invalid_registration');
     const publicPages = baseUrl + publicEventPath;
     if (incoming.url === publicPages || incoming.url.startsWith(publicPages + '/') || incoming.url.startsWith(publicPages + '?')) {
       return fetcher(anonymousPage(incoming));
@@ -126,6 +149,29 @@ export function createOperationsClient(options: {
     fetch: authenticatedFetch
   });
 
+  raw.use({
+    onRequest({options, request, schemaPath}) {
+      if (absoluteBaseUrl(options.baseUrl) !== baseUrl || !request.url.startsWith(baseUrl + '/') ||
+          (schemaPath === guestPath && (request.url !== baseUrl + guestPath || request.method !== 'POST'))) {
+        throw new OperationsApiError(400, 'invalid_registration');
+      }
+    }
+  });
+
+  async function workbook(result: {data?: Blob; error?: unknown; response: Response}): Promise<Blob> {
+    if (!result.response.ok) throw await apiError(result.response, result.error);
+    const type = result.response.headers.get('content-type')?.split(';')[0];
+    if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
+      throw new OperationsApiError(502, 'invalid_response');
+    }
+    // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
+    const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
+    if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
+      throw new OperationsApiError(502, 'invalid_response');
+    }
+    return result.data;
+  }
+
   async function unwrap<T>(request: Promise<{data?: T; error?: unknown; response: Response}>): Promise<T> {
     const result = await request;
     if (result.error !== undefined || !result.response.ok) throw await apiError(result.response, result.error);
@@ -135,21 +181,22 @@ export function createOperationsClient(options: {
 
   return {
     raw,
+    async registrationHandoff(eventId: string, body: Schemas['RegistrationHandoffRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationHandoffStatus']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/handoff', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async registrationHandoffDownload(eventId: string, body: Schemas['RegistrationHandoffDownloadRequest'], signal?: AbortSignal): Promise<Blob> {
+      const result = await raw.POST('/api/admin/operations/registrations/events/{eventId}/handoff/download', {
+        ...registrationParams({eventId}, signal), body, parseAs: 'blob'
+      });
+      return workbook(result);
+    },
     async registrationReportDownload(eventId: string, body: Schemas['RegistrationReportDownloadRequest'], signal?: AbortSignal): Promise<Blob> {
       const result = await raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/download', {
         ...registrationParams({eventId}, signal), body, parseAs: 'blob'
       });
-      if (!result.response.ok) throw await apiError(result.response, result.error);
-      const type = result.response.headers.get('content-type')?.split(';')[0];
-      if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
-        throw new OperationsApiError(502, 'invalid_response');
-      }
-      // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
-      const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
-      if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
-        throw new OperationsApiError(502, 'invalid_response');
-      }
-      return result.data;
+      return workbook(result);
     },
     async registrationReportPreview(eventId: string, body: Schemas['RegistrationReportPreviewRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportPreview']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/preview', {
@@ -393,8 +440,10 @@ async function apiError(response: Response, body: unknown): Promise<OperationsAp
 }
 
 function absoluteBaseUrl(value: string): string {
-  const base = value.replace(/\/$/, '');
-  if (/^https?:\/\//.test(base)) return base;
   const origin = globalThis.location?.origin ?? 'http://localhost';
-  return new URL(base || '/', origin).toString().replace(/\/$/, '');
+  const url = new URL(value || '/', origin);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || /[?#]/.test(url.href)) {
+    throw new OperationsApiError(400, 'invalid_base_url');
+  }
+  return url.href.replace(/\/+$/, '');
 }

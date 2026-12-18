@@ -39,6 +39,30 @@ function receipt(v: unknown, extra: string[] = []): FamilyReceipt {
   return v as unknown as FamilyReceipt;
 }
 
+export type FamilyLinkInput =
+  | {action:'invite'}
+  | {action:'accept'; code:string}
+  | {action:'confirm'|'remove'|'enable'|'disable';linkId:string};
+export interface FamilyLink {
+  linkId: string;
+  state: 'invited' | 'waiting' | 'confirm' | 'linked';
+  displayName?: string;
+  expiresAt?: string;
+  autoJoin: boolean;
+  mutualAutoJoin: boolean;
+}
+export interface FamilyLinkResult {linkId?: string; code?: string; expiresAt?: string; ok?: boolean}
+
+function readLink(value: unknown): FamilyLink {
+  if (!record(value) || Object.keys(value).some(k => !['linkId','state','displayName','expiresAt','autoJoin','mutualAutoJoin'].includes(k)) ||
+      !uuid(value.linkId) || !['invited','waiting','confirm','linked'].some(state => value.state === state) ||
+      ('displayName' in value && typeof value.displayName !== 'string') ||
+      ('expiresAt' in value && (typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt)))) ||
+      typeof value.autoJoin !== 'boolean' || typeof value.mutualAutoJoin !== 'boolean' ||
+      (value.mutualAutoJoin && !value.autoJoin) || (value.autoJoin && value.state !== 'linked')) invalid();
+  return value as unknown as FamilyLink;
+}
+
 export function createAccountFamilyClient(transport: DataRequestsTransport) {
   const mine = '/me/family/requests';
   const staff = '/admin/family/requests';
@@ -61,6 +85,22 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
     return result;
   }
   return {
+    async listFamilyLinks(): Promise<{items: FamilyLink[]}> {
+      const response = await transport('/me/family/links', {...options, method: 'GET'});
+      if (!record(response) || !Array.isArray(response.items)) invalid();
+      return {items:response.items.map(readLink)};
+    },
+    async changeFamilyLink(input: FamilyLinkInput): Promise<FamilyLinkResult> {
+      const value = await transport('/me/family/links', {...options, method: 'POST', body: input});
+      if (!record(value)) invalid();
+      if (input.action !== 'invite') {
+        if (value.ok !== true || Object.keys(value).length !== 1) invalid();
+        return {ok:true};
+      }
+      if (!uuid(value.linkId) || typeof value.code !== 'string' || !/^[A-Z2-7]{20}$/.test(value.code) ||
+          typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt)) || Object.keys(value).length !== 3) invalid();
+      return {linkId: String(value.linkId), code:value.code, expiresAt:value.expiresAt};
+    },
     listMyFamilyRequests: () => list(mine),
     submitFamilyRequest: (input: FamilyInput) => write(mine, input),
     listFamilyRequests: () => list(staff),
