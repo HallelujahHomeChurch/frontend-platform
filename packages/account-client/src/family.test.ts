@@ -43,3 +43,16 @@ it('separates mutual links from no-account requests and rejects injected identit
   expect(transport).toHaveBeenLastCalledWith('/me/family/links', expect.objectContaining({retry: false, method: 'POST', cache: 'no-store'}));
   await expect(client.listFamilyLinks()).rejects.toThrow();
 });
+
+it('keeps family email targeting out of URLs and rejects directory information', async () => {
+  const transport = vi.fn().mockResolvedValue({ok:true});
+  const client = createAccountFamilyClient(transport);
+  const invite = {action:'invite_email', email:'member@example.invalid'} as const;
+  await expect(client.changeFamilyLink(invite)).resolves.toEqual({ok:true});
+  expect(transport).toHaveBeenCalledWith('/me/family/links', {
+    method:'POST', body:invite, cache:'no-store', retry:false, redirect:'error',
+  });
+  await client.changeFamilyLink({action:'withdraw_email'});
+  transport.mockResolvedValueOnce({ok:true, displayName:'private'});
+  await expect(client.changeFamilyLink(invite)).rejects.toThrow();
+});

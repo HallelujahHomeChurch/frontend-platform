@@ -41,6 +41,8 @@ function receipt(v: unknown, extra: string[] = []): FamilyReceipt {
 
 export type FamilyLinkInput =
   | {action:'invite'}
+  | {action:'invite_email'; email:string}
+  | {action:'withdraw_email'}
   | {action:'accept'; code:string}
   | {action:'confirm'|'remove'|'enable'|'disable';linkId:string};
 export interface FamilyLink {

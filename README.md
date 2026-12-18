@@ -615,6 +615,12 @@ send a referrer or follow a redirect. The page link must be a canonical UUID.
 Keep raw links out of logs. Use manageRegistrationSurface only in the staff
 client after reviewing public text. Neither client authorizes admission.
 
+Version 1.1.71 supports private, in-account family invitations by verified
+email. Send invite_email only on explicit submission. The generic acknowledgement
+never identifies an account. Only the recipient sees a pending confirmation.
+withdraw_email cancels all outstanding email invitations from this sender.
+These operations send no email and never opt anyone into group registration.
+
 Version 1.1.70 adds independent family links and bilateral automatic
 companionship. Re-read the list after every change. Never persist an
 invitation, email challenge, proof, preview or download. Only anonymous
