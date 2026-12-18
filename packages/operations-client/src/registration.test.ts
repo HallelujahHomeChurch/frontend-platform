@@ -33,6 +33,7 @@ function fixture(replies: (object | number)[] = []) {
       calls.push(req);
       const reply = replies.shift();
       if (reply === undefined) throw new Error('Unexpected request');
+      if (reply instanceof Response) return reply;
       return typeof reply === 'number'
         ? Response.json({error_code: 'registration_expired'}, {status: reply})
         : Response.json(reply);
@@ -42,6 +43,37 @@ function fixture(replies: (object | number)[] = []) {
 }
 
 describe('native registration', () => {
+  it('requires a binary workbook and preserves the reviewed snapshot on authentication refresh', async () => {
+    const headers = {'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+    const {client, calls, refresh} = fixture([401, new Response(new Uint8Array([80, 75, 3, 4]), {headers}), {}, new Response('', {headers}), new Response('invalid', {headers})]);
+    const download = () => client.registrationReportDownload(eventId, {
+      eventVersion, contextVersion: 'active', status: 'all', search: '', page: 1, pageSize: 10, kind: 'roster',
+      columns: ['label'], arrivedOnly: false, reportVersion: previewId
+    });
+    const file = await download();
+    expect(file.size).toBe(4);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(calls[1]?.headers.get('authorization')).toBe('Bearer renewed');
+    expect(calls[1]?.cache).toBe('no-store');
+    expect(await calls[0]?.text()).toEqual(await calls[1]?.text());
+    for (let i = 0; i < 3; i++) await expect(download()).rejects.toMatchObject({status: 502});
+  });
+
+  it('keeps preferences, ticket decisions, settings and reports on separate private routes', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}, {}]);
+    await client.myRegistrationPreferences(eventId, {eventVersion, entryId, subjectId: personId, action: 'reminders', allow: false});
+    await client.manageRegistrationTravel(eventId, {eventVersion, action: 'approve', revision: entryId, personId});
+    await client.manageRegistrationProgram(eventId, {eventVersion, action: 'query'});
+    const base = {eventVersion, contextVersion: 'active', status: 'all', search: ''} as const;
+    await client.registrationReportSummary(eventId, {...base, includeFinance: false});
+    await client.registrationReportPreview(eventId, {...base, page: 1, pageSize: 20, kind: 'roster', columns: ['label'], arrivedOnly: false});
+    const staff = '/gateway/api/admin/operations/registrations/events/' + eventId + '/';
+    expect(calls.map(req => new URL(req.url).pathname)).toEqual([
+      '/gateway/api/operations/me/registrations/events/' + eventId + '/preferences',
+      staff + 'travel', staff + 'program', staff + 'reports/summary', staff + 'reports/preview'
+    ]);
+    expect(calls.every(r => r.cache === 'no-store' && r.method === 'POST')).toBe(true);
+  });
   it('keeps group creation, review and sealed changes on the selected event', async () => {
     const {client, calls} = fixture([{}, {}, {}, {}]);
     const base = {eventVersion, scope: 'shuttle_back'};

@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 881ad23aaf7faee5da1a67c99b0657b861c0d092
+x-hhc-public-contract-source: 06fe2e35b20b04a1ee25021543b4bf8ac57a8a86
 servers:
   - url: /
     description: Direct service probe base.
@@ -154,6 +154,156 @@ paths:
         '403': { description: Registration authority denied }
         '404': { description: Registration catalog disabled }
         '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/events/{eventId}/preferences:
+    post:
+      tags: [Operations]
+      operationId: myRegistrationPreferences
+      summary: Review ticket choices and inbox permission
+      description: Only the verified owner can consent or change a ticket choice. Send the prior revision on every update after initial creation.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationPreferenceCommand' } } }
+      responses:
+        '200':
+          description: Current event-scoped settings.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationPreferences' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/program:
+    post:
+      tags: [Operations]
+      operationId: manageRegistrationProgram
+      summary: Edit, review or copy selected settings into a closed registration draft
+      description: Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. No intake, publication or delivery. Limit 128 KiB.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationProgramRequest' } } }
+      responses:
+        '200':
+          description: Current settings. An empty event has no draft.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationProgram' } } }
+        '400': { description: Invalid request }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot unavailable }
+        '409': { description: Stale revision or invalid settings }
+        '410': { description: Event unavailable }
+        '503': { description: Read again before retrying }
+
+  /api/admin/operations/registrations/events/{eventId}/travel:
+    post:
+      tags: [Operations]
+      operationId: manageRegistrationTravel
+      summary: Manage travel choices
+      description: Staff must not approve their own application. Reject stale decisions.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:logistics
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationTravelCommand' } } }
+      responses:
+        '200':
+          description: Current event-scoped settings.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationTravelPage' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/reports/summary:
+    post:
+      tags: [Operations]
+      operationId: registrationReportSummary
+      summary: Summary event registration report
+      description: Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:manage
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationReportSummaryRequest' } } }
+      responses:
+        '200':
+          description: Authorized report summary
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationReportSummary' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/reports/preview:
+    post:
+      tags: [Operations]
+      operationId: registrationReportPreview
+      summary: Preview event registration report
+      description: Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:export
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationReportPreviewRequest' } } }
+      responses:
+        '200':
+          description: Authorized report preview
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationReportPreview' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/reports/download:
+    post:
+      tags: [Operations]
+      operationId: registrationReportDownload
+      summary: Download event registration report
+      description: Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:export
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationReportDownloadRequest' } } }
+      responses:
+        '200':
+          description: Authorized report download
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
   /api/admin/operations/registrations/events/{eventId}/groups/list:
     post:
       tags: [Operations]
@@ -2697,6 +2847,7 @@ components:
       required: [total, rows, intakeEnabled]
       properties:
         total: { type: integer, minimum: 0 }
+        preferencesEnabled: { type: boolean }
         intakeEnabled: { type: boolean }
         rows:
           type: array
@@ -2763,6 +2914,536 @@ components:
         category: { type: string }
         name: { type: string }
         details: { type: string }
+    RegistrationReportSummaryRequest:
+      type: object
+      additionalProperties: false
+      required: [contextVersion, eventVersion, status, search, includeFinance]
+      properties:
+        contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+        eventVersion: { type: string, format: uuid }
+        status: { type: string, enum: [all, outstanding, settled] }
+        search: { type: string, maxLength: 100, description: Name fragment without control characters }
+        includeFinance: { type: boolean }
+        includeLogistics: { type: boolean }
+    RegistrationReportPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [contextVersion, eventVersion, status, search, page, pageSize, kind, columns, arrivedOnly]
+      properties:
+        contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+        eventVersion: { type: string, format: uuid }
+        status: { type: string, enum: [all, outstanding, settled] }
+        search: { type: string, maxLength: 100, description: Name fragment without control characters }
+        page: { type: integer, minimum: 1, maximum: 1000000 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport] }
+        columns: { type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment] } }
+        arrivedOnly: { type: boolean }
+        scope: { type: string, maxLength: 42, description: Required only for rooms groups and transport }
+        reportVersion: { type: string, format: uuid, description: Required after the first page and for download }
+    RegistrationReportDownloadRequest:
+      type: object
+      additionalProperties: false
+      required: [contextVersion, eventVersion, status, search, page, pageSize, kind, columns, arrivedOnly, reportVersion]
+      properties:
+        contextVersion: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+        eventVersion: { type: string, format: uuid }
+        status: { type: string, enum: [all, outstanding, settled] }
+        search: { type: string, maxLength: 100, description: Name fragment without control characters }
+        page: { type: integer, minimum: 1, maximum: 1000000 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport] }
+        columns: { type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment] } }
+        arrivedOnly: { type: boolean }
+        scope: { type: string, maxLength: 42, description: Required only for rooms groups and transport }
+        reportVersion: { type: string, format: uuid, description: Required after the first page and for download }
+    RegistrationReportSummary:
+      type: object
+      additionalProperties: false
+      required: [asOf, people]
+      properties:
+        asOf: { type: string, format: date-time }
+        people: { type: integer }
+        confirmed: { type: integer }
+        checkedIn: { type: integer }
+        outbound: { type: integer, description: People in the outbound shuttle plan }
+        inbound: { type: integer, description: People in the return shuttle plan }
+        outstanding:
+          type: object
+          additionalProperties: false
+          required: [people, balance]
+          properties:
+            people: { type: integer }
+            balance: { type: integer, format: int64 }
+    RegistrationReportPreview:
+      type: object
+      additionalProperties: false
+      required: [asOf, total, rows, reportVersion, expiresAt]
+      properties:
+        asOf: { type: string, format: date-time }
+        total: { type: integer }
+        reportVersion: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string, format: uuid }
+              label: { type: string }
+    RegistrationProgramQuestion:
+      type: object
+      additionalProperties: false
+      properties:
+        ID:
+          type: string
+          format: uuid
+        Label:
+          type: string
+        Kind:
+          type: string
+          enum:
+          - short
+          - long
+          - single
+          - multi
+          - dropdown
+          - date
+          - number
+          - member
+        Individual:
+          type: boolean
+        Required:
+          type: boolean
+        Options:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Label:
+                type: string
+            required:
+            - ID
+            - Label
+        When:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              Parent:
+                type: string
+                format: uuid
+              Option:
+                type: string
+                format: uuid
+            required:
+            - Parent
+            - Option
+        Field:
+          type: string
+      required:
+      - ID
+      - Label
+      - Kind
+    RegistrationProgramForm:
+      type: object
+      additionalProperties: false
+      properties:
+        ID:
+          type: string
+          format: uuid
+        Pages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Title:
+                type: string
+              Questions:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegistrationProgramQuestion'
+            required:
+            - ID
+            - Title
+            - Questions
+      required:
+      - ID
+      - Pages
+    RegistrationProgramSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        Layout:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Kind:
+                type: string
+              Text:
+                type: string
+            required:
+            - ID
+            - Kind
+            - Text
+        Rules:
+          type: object
+          additionalProperties: false
+          properties:
+            Audience:
+              type: integer
+              enum:
+              - 1
+              - 2
+              - 3
+            ReviewFull:
+              type: boolean
+            ReviewLate:
+              type: boolean
+          required:
+          - Audience
+        Fees:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Label:
+                type: string
+              Currency:
+                type: string
+              Question:
+                type: string
+                format: uuid
+              Option:
+                type: string
+                format: uuid
+              Amount:
+                type:
+                - integer
+                - 'null'
+            required:
+            - ID
+            - Label
+            - Currency
+        Rooms:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Label:
+                type: string
+              Beds:
+                type: integer
+            required:
+            - ID
+            - Label
+            - Beds
+        Groups:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Question:
+                type: string
+                format: uuid
+              Kind:
+                type: string
+              Label:
+                type: string
+            required:
+            - ID
+            - Kind
+            - Label
+        Notices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Group:
+                type: string
+                format: uuid
+              Body:
+                type: string
+            required:
+            - ID
+            - Body
+        Exports:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Kind:
+                type: string
+              Questions:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+            required:
+            - ID
+            - Kind
+        Charts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              ID:
+                type: string
+                format: uuid
+              Kind:
+                type: string
+              Fee:
+                type: string
+                format: uuid
+              Question:
+                type: string
+                format: uuid
+            required:
+            - ID
+            - Kind
+    RegistrationProgramDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        annual:
+          type: boolean
+        modules:
+          type: array
+          minItems: 1
+          maxItems: 9
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - page
+            - form
+            - rules
+            - fees
+            - rooms
+            - groups
+            - notices
+            - exports
+            - dashboard
+        form:
+          $ref: '#/components/schemas/RegistrationProgramForm'
+        settings:
+          $ref: '#/components/schemas/RegistrationProgramSettings'
+      required:
+      - annual
+      - modules
+      - settings
+    RegistrationProgramRequest:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - query
+          eventVersion:
+            type: string
+            format: uuid
+        required:
+        - action
+        - eventVersion
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - save
+          eventVersion:
+            type: string
+            format: uuid
+          draft:
+            $ref: '#/components/schemas/RegistrationProgramDraft'
+          revision:
+            type: string
+            format: uuid
+        required:
+        - action
+        - eventVersion
+        - draft
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - review
+          eventVersion:
+            type: string
+            format: uuid
+          revision:
+            type: string
+            format: uuid
+        required:
+        - action
+        - eventVersion
+        - revision
+      - type: object
+        additionalProperties: false
+        properties:
+          action:
+            type: string
+            enum:
+            - copy
+          eventVersion:
+            type: string
+            format: uuid
+          sourceEventId:
+            type: string
+            format: uuid
+          sourceEventVersion:
+            type: string
+            format: uuid
+          sourceRevision:
+            type: string
+            format: uuid
+          modules:
+            type: array
+            minItems: 1
+            maxItems: 9
+            uniqueItems: true
+            items:
+              type: string
+              enum:
+              - page
+              - form
+              - rules
+              - fees
+              - rooms
+              - groups
+              - notices
+              - exports
+              - dashboard
+          pages:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+            minItems: 1
+            uniqueItems: true
+        required:
+        - action
+        - eventVersion
+        - sourceEventId
+        - sourceEventVersion
+        - sourceRevision
+        - modules
+    RegistrationProgram:
+      type: object
+      additionalProperties: false
+      properties:
+        eventVersion:
+          type: string
+          format: uuid
+        reviewed:
+          type: boolean
+        draft:
+          $ref: '#/components/schemas/RegistrationProgramDraft'
+        revision:
+          type: string
+          format: uuid
+        sourceEventId:
+          type: string
+          format: uuid
+        sourceRevision:
+          type: string
+          format: uuid
+      required:
+      - eventVersion
+      - reviewed
+    RegistrationPreferenceCommand:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, entryId, subjectId, action]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        entryId: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        revision: { type: string, format: uuid }
+        action: { type: string, enum: [query, reminders, ticket, withdraw] }
+        ticket: { type: string, enum: [self, group] }
+        allow: { type: boolean }
+    RegistrationPreferences:
+      type: object
+      additionalProperties: false
+      required: [travel, reminders]
+      properties:
+        revision: { type: string, format: uuid }
+        travel: { type: boolean }
+        reminders: { type: boolean }
+        ticket: { type: string, enum: [self, group] }
+        pending: { type: string, enum: [self, group] }
+    RegistrationTravelCommand:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, action]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        action: { type: string, enum: [enable, list, approve, reject] }
+        personId: { type: string, format: uuid }
+        revision: { type: string, format: uuid }
+    RegistrationTravelPage:
+      type: object
+      additionalProperties: false
+      required: [enabled, rows]
+      properties:
+        enabled: { type: boolean }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [personId, label, revision, canReview]
+            properties:
+              canReview: { type: boolean }
+              personId: { type: string, format: uuid }
+              revision: { type: string, format: uuid }
+              label: { type: string }
+              ticket: { type: string, enum: [self, group] }
+              pending: { type: string, enum: [self, group] }
     RegistrationGroupListRequest:
       type: object
       additionalProperties: false

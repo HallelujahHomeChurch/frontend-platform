@@ -98,6 +98,47 @@ export function createOperationsClient(options: {
 
   return {
     raw,
+    async registrationReportDownload(eventId: string, body: Schemas['RegistrationReportDownloadRequest'], signal?: AbortSignal): Promise<Blob> {
+      const result = await raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/download', {
+        ...registrationParams({eventId}, signal), body, parseAs: 'blob'
+      });
+      if (!result.response.ok) throw await apiError(result.response, result.error);
+      const type = result.response.headers.get('content-type')?.split(';')[0];
+      if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
+        throw new OperationsApiError(502, 'invalid_response');
+      }
+      // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
+      const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
+      if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
+        throw new OperationsApiError(502, 'invalid_response');
+      }
+      return result.data;
+    },
+    async registrationReportPreview(eventId: string, body: Schemas['RegistrationReportPreviewRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportPreview']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/preview', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async registrationReportSummary(eventId: string, body: Schemas['RegistrationReportSummaryRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportSummary']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/summary', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async manageRegistrationProgram(eventId: string, body: Schemas['RegistrationProgramRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationProgram']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/program', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async manageRegistrationTravel(eventId: string, body: Schemas['RegistrationTravelCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationTravelPage']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/travel', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async myRegistrationPreferences(eventId: string, body: Schemas['RegistrationPreferenceCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationPreferences']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/preferences', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
     async changeRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupChangeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupResult']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/change', {
         ...registrationParams({eventId}, signal), body

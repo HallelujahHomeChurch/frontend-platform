@@ -587,3 +587,13 @@ the published exact version in Admin. Existing renderer artifacts are unchanged.
 The Operations subset is synchronized from producer `74467d366b0f16659d4cc4c67e392eab62e89d9e` for optional managed-member email and the Admin meeting list collection IDs. The 20 pre-existing private service paths are removed from this browser SDK export; consumers must not use it for service-to-service calls. Email remains subject to the producer’s privacy scope. Admin consumers must keep their old-producer collection-ID fallback during the rollback window.
 
 The coordinated 1.1.35 release carries this contract through the existing version-tag workflow after merge and required verification. That workflow publishes all seven packages and the immutable renderer image; it does not activate a consumer or change frozen renderer artifacts. Website/Admin must pin the actually published Operations client and registry lockfiles, retain the old-producer fallbacks, and pass their required checks before release. Earlier candidate artifacts remain identified by their original commit and SHA-256; candidate integration is development evidence only.
+
+The registration pilot uses authenticated POSTs for participant preferences,
+ticket review, event programs, and reports. Each change carries the current
+event version. Copy into a blank draft only from a reviewed source. Omit the
+page selection for the whole form. An empty array is invalid. Reviewers must
+recheck free text, dates and references before publication. Report downloads
+repeat the reviewed filter and reportVersion. Request a fresh preview after
+expiry, revocation or uncertain delivery. Keep the workbook in memory until
+the operator saves it and never send it to the assistant. No client enables
+intake, handles passport images or delivers notifications.
