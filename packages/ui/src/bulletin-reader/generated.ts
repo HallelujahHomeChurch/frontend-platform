@@ -489,6 +489,7 @@ export interface components {
             worship: components["schemas"]["OnlineBulletinItem"][];
             work: components["schemas"]["OnlineBulletinItem"][];
             wordQuestions: components["schemas"]["OnlineBulletinItem"][];
+            /** @description Required array. May be empty only for a verified historical source with no weekly verse on its original cover. */
             weeklyVerses: components["schemas"]["OnlineBulletinBlock"][];
         };
         OnlineBulletinBodySection: {
