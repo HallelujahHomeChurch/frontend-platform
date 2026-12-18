@@ -40,11 +40,12 @@ function receipt(v: unknown, extra: string[] = []): FamilyReceipt {
 }
 
 export type FamilyLinkInput =
-  | {action:'invite'}
-  | {action:'invite_email'; email:string}
-  | {action:'withdraw_email'}
-  | {action:'accept'; code:string}
-  | {action:'confirm'|'remove'|'enable'|'disable';linkId:string};
+  | {action: 'invite_email'; email: string; shareContact?: boolean}
+  | {action: 'confirm'; linkId: string; shareContact?: boolean}
+  | {action: 'invite'; shareContact?: never}
+  | {action: 'withdraw_email'; shareContact?: never}
+  | {action: 'accept'; code: string; shareContact?: never}
+  | {action: 'remove' | 'enable' | 'disable'; linkId: string; shareContact?: never};
 export interface FamilyLink {
   linkId: string;
   state: 'invited' | 'waiting' | 'confirm' | 'linked';
@@ -93,6 +94,10 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
       return {items:response.items.map(readLink)};
     },
     async changeFamilyLink(input: FamilyLinkInput): Promise<FamilyLinkResult> {
+      if (input.shareContact !== undefined &&
+          (typeof input.shareContact !== 'boolean' || (input.action !== 'invite_email' && input.action !== 'confirm'))) {
+        throw new TypeError('Invalid family contact sharing choice');
+      }
       const value = await transport('/me/family/links', {...options, method: 'POST', body: input});
       if (!record(value)) invalid();
       if (input.action !== 'invite') {

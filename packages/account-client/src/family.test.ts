@@ -56,3 +56,35 @@ it('keeps family email targeting out of URLs and rejects directory information',
   transport.mockResolvedValueOnce({ok:true, displayName:'private'});
   await expect(client.changeFamilyLink(invite)).rejects.toThrow();
 });
+
+it('passes an explicit sharing choice only on a directed invitation or confirmation', async () => {
+  const transport = vi.fn().mockResolvedValue({ok: true});
+  const client = createAccountFamilyClient(transport);
+  for (const action of [
+    {action: 'invite_email', email: 'member@example.invalid'},
+    {action: 'confirm', linkId: requestId},
+  ] as const) {
+    for (const body of [action, {...action, shareContact: true}, {...action, shareContact: false}]) {
+      await expect(client.changeFamilyLink(body)).resolves.toEqual({ok: true});
+      expect(transport).toHaveBeenLastCalledWith('/me/family/links', {
+        method: 'POST', body, cache: 'no-store', retry: false, redirect: 'error',
+      });
+    }
+  }
+});
+
+it('rejects misplaced or malformed contact consent before calling the transport', async () => {
+  const transport = vi.fn().mockResolvedValue({ok: true});
+  const client = createAccountFamilyClient(transport);
+  for (const command of [
+    {action: 'invite'}, {action: 'accept', code: 'unused'}, {action: 'withdraw_email'},
+    {action: 'enable', linkId: requestId}, {action: 'disable', linkId: requestId}, {action: 'remove', linkId: requestId},
+  ] as const) {
+    const body = {...command, shareContact: true};
+    // @ts-expect-error A stale payload from a previous form must not grant contact sharing.
+    await expect(client.changeFamilyLink(body)).rejects.toThrow(TypeError);
+  }
+  // @ts-expect-error Do not coerce a string from form state to a consent decision.
+  await expect(client.changeFamilyLink({action: 'confirm', linkId: requestId, shareContact: 'false'})).rejects.toThrow(TypeError);
+  expect(transport).not.toHaveBeenCalled();
+});
