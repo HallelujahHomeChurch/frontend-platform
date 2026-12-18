@@ -290,16 +290,13 @@ it('keeps companion secrets in the authenticated member body and staff matching 
   }
 });
 
-it('keeps rehearsal-only reports and guest verification outside the published SDK', () => {
-  const {client} = fixture();
-  type Preview = Parameters<typeof client.registrationReportPreview>[1];
+it('keeps group ticket documents outside the general report API', async () => {
+  const {client, calls} = fixture([{}]);
   type Download = Parameters<typeof client.registrationReportDownload>[1];
-  type Forbidden = Extract<Preview['kind'] | Download['kind'], 'needs' | 'emergency' | 'ticket'>;
-  const excludesSensitive: [Forbidden] extends [never] ? true : false = true;
-  expect(excludesSensitive).toBe(true);
-  const forbiddenGuest = () => {
-    // @ts-expect-error the isolated inbox has no public gateway route
-    void client.raw.POST('/api/operations/registrations/guest', {body: {action: 'form', link: eventId}});
-  };
-  expect(forbiddenGuest).toBeTypeOf('function');
+  const excludesTicket: 'ticket' extends Download['kind'] ? false : true = true;
+  expect(excludesTicket).toBe(true);
+  await client.registrationHandoff(eventId, {action:'prepare', destinationId:entryId, eventVersion, purpose:'group_booking', operationId:previewId, proofId:personId});
+  expect(calls[0].url).toContain('/' + eventId + '/handoff');
+  expect(calls[0].cache).toBe('no-store');
+  expect(calls[0].url).not.toContain(personId);
 });

@@ -614,3 +614,11 @@ information. Its list, home and page methods never use an account session,
 send a referrer or follow a redirect. The page link must be a canonical UUID.
 Keep raw links out of logs. Use manageRegistrationSurface only in the staff
 client after reviewing public text. Neither client authorizes admission.
+
+Version 1.1.70 adds independent family links and bilateral automatic
+companionship. Re-read the list after every change. Never persist an
+invitation, email challenge, proof, preview or download. Only anonymous
+guest requests may use the guest transport. It omits credentials and cannot
+submit an application. Inbox consent never grants email delivery. Sensitive
+reports and the separate group-booking workbook require current authorization
+and an expiring proof. Reconcile handoff status after ambiguous responses.

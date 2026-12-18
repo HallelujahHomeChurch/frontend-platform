@@ -32,3 +32,14 @@ it('accepts a later decision returned for the same application key', async () =>
   const api = createAccountFamilyClient(async () => ({requestId, state: 'withdrawn'}));
   expect((await api.submitFamilyRequest({action: 'apply', kind: 'elder', requestId})).state).toBe('withdrawn');
 });
+
+it('separates mutual links from no-account requests and rejects injected identities', async () => {
+  const member = {linkId: requestId, state: 'linked', autoJoin: true, mutualAutoJoin: false};
+  const transport = vi.fn().mockResolvedValueOnce({items: [member]}).mockResolvedValueOnce({ok: true})
+    .mockResolvedValueOnce({items: [{...member, ownerId: requestId}]});
+  const client = createAccountFamilyClient(transport);
+  expect((await client.listFamilyLinks()).items).toEqual([member]);
+  await client.changeFamilyLink({action: 'disable', linkId: requestId});
+  expect(transport).toHaveBeenLastCalledWith('/me/family/links', expect.objectContaining({retry: false, method: 'POST', cache: 'no-store'}));
+  await expect(client.listFamilyLinks()).rejects.toThrow();
+});

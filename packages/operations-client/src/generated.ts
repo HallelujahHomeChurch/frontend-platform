@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/operations/registrations/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify one visitor mailbox for a published versioned draft
+         * @description Disabled by default. The synthetic inbox accepts .test only. With separately enabled Notification admission, throttled requests also return challenged and a random challengeId without queuing mail. Proofs last at most ten minutes. Verification grants one query or revocation for at most five minutes. Closed event only, no submission or member lookup. Never log bodies.
+         */
+        post: operations["verifyRegistrationGuest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review and reconcile a group booking batch
+         * @description Requires manage, export, documents, logistics, live verification and destination approval. No agency transmission.
+         */
+        post: operations["registrationHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/handoff/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release one reviewed group booking workbook
+         * @description Requires manage, export, documents, logistics, live verification and destination approval. No agency transmission.
+         */
+        post: operations["registrationHandoffDownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/registrations/query": {
         parameters: {
             query?: never;
@@ -2854,8 +2914,15 @@ export interface components {
             page: number;
             pageSize: number;
             /** @enum {string} */
-            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
-            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport" | "needs" | "emergency" | "ticket";
+            /** Format: uuid */
+            proofId?: string;
+            /**
+             * @description Required only for sensitive reports with live proof. Group ticketing is preview only.
+             * @enum {string}
+             */
+            purpose?: "care" | "emergency" | "group_booking";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment" | "needs" | "emergencyName" | "emergencyPhone" | "eligible")[];
             arrivedOnly: boolean;
             /** @description Required only for rooms groups and transport */
             scope?: string;
@@ -2876,8 +2943,15 @@ export interface components {
             page: number;
             pageSize: number;
             /** @enum {string} */
-            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
-            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport" | "needs" | "emergency";
+            /** Format: uuid */
+            proofId?: string;
+            /**
+             * @description Required only for sensitive reports with live proof.
+             * @enum {string}
+             */
+            purpose?: "care" | "emergency";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment" | "needs" | "emergencyName" | "emergencyPhone")[];
             arrivedOnly: boolean;
             /** @description Required only for rooms groups and transport */
             scope?: string;
@@ -3158,9 +3232,111 @@ export interface components {
             enabled: boolean;
             rows: components["schemas"]["RegistrationCompanionAssignment"][];
         };
+        RegistrationGuestCommand: {
+            /** @enum {string} */
+            action: "form" | "challenge" | "verify" | "query" | "revoke";
+            /** Format: uuid */
+            link: string;
+            /** Format: uuid */
+            eventVersion?: string;
+            /** Format: uuid */
+            programRevision?: string;
+            /** Format: uuid */
+            surfaceRevision?: string;
+            common?: components["schemas"]["RegistrationFormAnswer"][];
+            people?: components["schemas"]["RegistrationFormAnswer"][][];
+            /** Format: email */
+            email?: string;
+            /** Format: uuid */
+            challengeId?: string;
+            proof?: string;
+            /** Format: uuid */
+            receiptId?: string;
+            receipt?: string;
+        };
+        RegistrationGuestResult: {
+            /** @enum {string} */
+            state: "form" | "challenged" | "verified" | "revoked";
+            application?: components["schemas"]["RegistrationVisibleForm"];
+            verificationRequired?: boolean;
+            /** @enum {boolean} */
+            submissionEnabled: false;
+            /** Format: uuid */
+            challengeId?: string;
+            /** Format: uuid */
+            receiptId?: string;
+            receipt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        /** @description Use operationId on prepare and correct. All actions except prepare require batchId. Send personId on correct and receipt, evidenceId on receipt and erase, and outcome on receipt only. Omit all unused fields. */
+        RegistrationHandoffRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            destinationId: string;
+            /**
+             * Format: uuid
+             * @description Short-lived reference verified by the server.
+             */
+            proofId?: string;
+            /** @enum {string} */
+            purpose: "group_booking";
+            /** @enum {string} */
+            action: "prepare" | "status" | "begin" | "receipt" | "correct" | "erase";
+            /** Format: uuid */
+            operationId?: string;
+            /** Format: uuid */
+            batchId?: string;
+            /**
+             * Format: uuid
+             * @description Event-local alias from this batch.
+             */
+            personId?: string;
+            /**
+             * Format: uuid
+             * @description Server-verifiable evidence reference.
+             */
+            evidenceId?: string;
+            /** @enum {string} */
+            outcome?: "accepted" | "rejected";
+        };
+        RegistrationHandoffDownloadRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            destinationId: string;
+            /**
+             * Format: uuid
+             * @description Short-lived reference verified by the server.
+             */
+            proofId?: string;
+            /** @enum {string} */
+            purpose: "group_booking";
+            /** Format: uuid */
+            batchId: string;
+        };
+        RegistrationHandoffStatus: {
+            /** Format: uuid */
+            batchId: string;
+            /** @enum {string} */
+            state: "ready" | "downloaded" | "invalid" | "erasure_required" | "awaiting_individual_receipts" | "reconciled";
+            /**
+             * Format: date-time
+             * @description Last boundary for release and handoff.
+             */
+            expiresAt: string;
+            rows: {
+                /** Format: uuid */
+                personId: string;
+                /** @enum {string} */
+                outcome?: "accepted" | "rejected";
+            }[];
+        };
         RegistrationCompanions: {
             enabled: boolean;
             joined: boolean;
+            automatic?: boolean;
             /** Format: uuid */
             revision?: string;
             code?: string;
@@ -3182,12 +3358,17 @@ export interface components {
             /** @enum {string} */
             ticket?: "self" | "group";
             allow?: boolean;
+            email?: boolean;
         };
         RegistrationPreferences: {
             /** Format: uuid */
             revision?: string;
             travel: boolean;
             reminders: boolean;
+            email?: boolean;
+            emailAvailable?: boolean;
+            /** Format: date-time */
+            latestReminder?: string;
             /** @enum {string} */
             ticket?: "self" | "group";
             /** @enum {string} */
@@ -3532,23 +3713,24 @@ export interface components {
             subjects: string[];
         };
         RegistrationFormList: {
-            rows: {
-                /** Format: uuid */
-                eventId: string;
-                /** Format: uuid */
-                eventVersion: string;
-                /** Format: uuid */
-                programRevision: string;
-                /** Format: uuid */
-                surfaceRevision: string;
-                /** Format: date-time */
-                endsAt: string;
-                /** Format: date-time */
-                visibleUntil: string;
-                form: components["schemas"]["RegistrationProgramForm"];
-                /** @enum {boolean} */
-                submissionEnabled: false;
-            }[];
+            rows: components["schemas"]["RegistrationVisibleForm"][];
+        };
+        RegistrationVisibleForm: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            programRevision: string;
+            /** Format: uuid */
+            surfaceRevision: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            visibleUntil: string;
+            form: components["schemas"]["RegistrationProgramForm"];
+            /** @enum {boolean} */
+            submissionEnabled: false;
         };
         RegistrationFormAnswer: {
             /** Format: uuid */
@@ -4997,6 +5179,222 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    verifyRegistrationGuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationGuestCommand"];
+            };
+        };
+        responses: {
+            /** @description Visitor verification result without admission */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationGuestResult"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verification unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid form */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Synthetic verification cooldown or edge rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Verification service unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationHandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Review and reconcile a group booking batch */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationHandoffStatus"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationHandoffDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationHandoffDownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Release one reviewed group booking workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     queryMyRegistrations: {
         parameters: {
             query?: never;
