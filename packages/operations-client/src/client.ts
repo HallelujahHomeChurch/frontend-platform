@@ -98,6 +98,46 @@ export function createOperationsClient(options: {
 
   return {
     raw,
+    async changeRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupChangeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupResult']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/change', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async queryRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupQueryRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupSnapshot']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/query', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async createRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupCreateRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupCreated']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/create', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async listRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupListRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupList']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/list', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async queryRegistrationFees(eventId: string, body: Schemas['RegistrationFeeQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationFeePage']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/query', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async assessRegistrationFees(eventId: string, body: Schemas['RegistrationFeeAssess'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/assess', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async collectRegistrationFees(eventId: string, body: Schemas['RegistrationFeeCollect'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/collect', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async reverseRegistrationFees(eventId: string, body: Schemas['RegistrationFeeReverse'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/reverse', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
     async issueMyRegistrationPass(eventId: string, body: Schemas['RegistrationPassRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationPass']> {
       return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/pass', {
         ...registrationParams({eventId}, signal), body

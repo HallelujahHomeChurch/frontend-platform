@@ -12,6 +12,14 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.67 candidate adds separate Account family request and review
+transports and Operations finance and assignment actions. Always bind
+a member pass to the selected entry. Preserve session authentication,
+CSRF, private caching and explicit user review for every write. A lost
+response requires reconciliation before retry. Keep the same query
+through reminder preview, recipient review and confirmation. Permissions,
+pilot enrollment and intake remain server decisions.
+
 The 1.1.66 candidate adds the registration client and a private, paged
 event catalog. Use the signed-in user's existing session. A zero retention
 ceiling disables creation, and intake remains disabled independently.

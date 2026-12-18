@@ -42,6 +42,35 @@ function fixture(replies: (object | number)[] = []) {
 }
 
 describe('native registration', () => {
+  it('keeps group creation, review and sealed changes on the selected event', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}]);
+    const base = {eventVersion, scope: 'shuttle_back'};
+    await client.listRegistrationGroups(eventId, {eventVersion});
+    await client.createRegistrationGroups(eventId, {...base, name: '回程', participants: [personId], groups: [{name: '接駁', capacity: 1, details: ''}]});
+    await client.queryRegistrationGroups(eventId, base);
+    await client.changeRegistrationGroups(eventId, {...base, operation: notice.operationId, plan: previewId, revision: entryId, action: 'publish', to: personId, seal: 'proof'});
+    expect(calls.map(r => new URL(r.url).pathname)).toEqual(['list', 'create', 'query', 'change'].map(action =>
+      '/gateway/api/admin/operations/registrations/events/' + eventId + '/groups/' + action));
+    expect(await calls[3].json()).toMatchObject({...base, seal: 'proof'});
+  });
+  it('keeps financial actions separate and binds the member pass to a specific entry', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}, {}]);
+    const base = {eventVersion, operationId: notice.operationId};
+    const versioned = {...base, ledgerVersion: previewId};
+    const line = {personId, itemId: entryId, amount: 150};
+    await client.queryRegistrationFees(eventId, {eventVersion, personId});
+    await client.assessRegistrationFees(eventId, {...base, charges: [{personId, itemId: entryId}]});
+    await client.collectRegistrationFees(eventId, {...versioned, amount: 150, method: 'cash', lines: [line]});
+    await client.reverseRegistrationFees(eventId, {...versioned, reverses: entryId, reason: 'duplicate'});
+    await client.issueMyRegistrationPass(eventId, {eventVersion, subjectId: personId, entryId});
+    for (const [i, action] of ['query', 'assess', 'collect', 'reverse'].entries()) {
+      expect(calls[i].method).toBe('POST');
+      expect(new URL(calls[i].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/' + eventId + '/fees/' + action);
+      expect(calls[i].cache).toBe('no-store');
+    }
+    expect(await calls[2].json()).toMatchObject({lines: [line], ledgerVersion: previewId});
+    expect(await calls[4].json()).toEqual({eventVersion, subjectId: personId, entryId});
+  });
   it('reviews a pending cancellation against the whole party revision', async () => {
     const cancellation = {entryId, entryVersion: previewId, people: 2};
     const pending = {...roster, rows: [{...roster.rows[0], cancellation}]};
