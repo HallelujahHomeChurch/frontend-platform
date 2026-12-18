@@ -5601,7 +5601,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5681,7 +5681,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5761,7 +5761,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5841,7 +5841,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5921,7 +5921,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6001,7 +6001,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6081,7 +6081,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6161,7 +6161,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6241,7 +6241,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6321,7 +6321,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6401,7 +6401,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6481,7 +6481,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Version */
+            /** @description Version, mode or phase changed */
             409: {
                 headers: {
                     [name: string]: unknown;

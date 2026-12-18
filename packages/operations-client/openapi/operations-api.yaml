@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 9f34c4c2776b7cb7d8c2400a42a3a4aa0aeb2928
+x-hhc-public-contract-source: 66564160a5a17c58e1e2f91fa4b82311bf418e05
 servers:
   - url: /
     description: Direct service probe base.
@@ -33,7 +33,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -56,7 +56,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -79,7 +79,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -102,7 +102,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -125,7 +125,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -148,7 +148,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -170,7 +170,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -192,7 +192,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -214,7 +214,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -236,7 +236,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -258,7 +258,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
@@ -280,7 +280,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
         '404': { description: Event unavailable or feature disabled }
-        '409': { description: Version, mode or phase changed }
+        '409': { description: "Version, mode or phase changed" }
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
