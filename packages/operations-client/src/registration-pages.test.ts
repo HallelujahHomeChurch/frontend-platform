@@ -36,7 +36,7 @@ it('never retries a denied page', async () => {
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 
-it('keeps guest credentials in the POST body without login or retries', async () => {
+it.each([baseUrl,baseUrl+':443','https://WWW.example.test/'])('keeps guest credentials in the POST body without login or retries on %s', async (url) => {
   const fetcher = vi.fn(async (input: RequestInfo | URL) => {
     const req = input instanceof Request ? input : new Request(input);
     expect(req.method).toBe('POST');
@@ -51,9 +51,13 @@ it('keeps guest credentials in the POST body without login or retries', async ()
     return Response.json({}, {status:401});
   });
   const forbidden = vi.fn(async () => { throw new Error('no token'); });
-  const auth = createOperationsClient({baseUrl,fetcher,getAccessToken:forbidden,refreshAfterUnauthorized:forbidden});
+  const auth = createOperationsClient({baseUrl:url,fetcher,getAccessToken:forbidden,refreshAfterUnauthorized:forbidden});
   await auth.raw.POST('/api/operations/registrations/guest',{body:{action:'form',link},headers:{Authorization:'unused',Cookie:'unused'}});
-  await expect(createPublicRegistrationClient({baseUrl,fetcher}).guest({action:'form',link})).rejects.toMatchObject({status:401});
+  await expect(createPublicRegistrationClient({baseUrl:url,fetcher}).guest({action:'form',link})).rejects.toMatchObject({status:401});
   expect(forbidden).not.toHaveBeenCalled();
   expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it.each(['?hidden', '#fragment', '?', '#'])('rejects ambiguous base URL %s', suffix => {
+  expect(() => createPublicRegistrationClient({baseUrl: baseUrl + suffix})).toThrow();
 });

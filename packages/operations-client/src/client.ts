@@ -87,7 +87,9 @@ export function createPublicRegistrationClient(options: {baseUrl: string; fetche
   const fetcher = options.fetcher ?? fetch;
   const publicApi = createClient<paths>({baseUrl, fetch: async input => {
     const incoming = new Request(input);
-    return fetcher(incoming.url === baseUrl + guestPath ? await anonymousGuest(incoming) : anonymousPage(incoming));
+    if (incoming.method === 'GET') return fetcher(anonymousPage(incoming));
+    if (incoming.method !== 'POST' || incoming.url !== baseUrl + guestPath) throw new OperationsApiError(400, 'invalid_registration');
+    return fetcher(await anonymousGuest(incoming));
   }});
   async function read<T>(result: {data?: T; response: Response}): Promise<T> {
     if (!result.response.ok) throw new OperationsApiError(result.response.status);
@@ -429,8 +431,10 @@ async function apiError(response: Response, body: unknown): Promise<OperationsAp
 }
 
 function absoluteBaseUrl(value: string): string {
-  const base = value.replace(/\/$/, '');
-  if (/^https?:\/\//.test(base)) return base;
   const origin = globalThis.location?.origin ?? 'http://localhost';
-  return new URL(base || '/', origin).toString().replace(/\/$/, '');
+  const url = new URL(value || '/', origin);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || /[?#]/.test(url.href)) {
+    throw new OperationsApiError(400, 'invalid_base_url');
+  }
+  return url.href.replace(/\/+$/, '');
 }
