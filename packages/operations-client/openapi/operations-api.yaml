@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: f4b482ea5d672d0525105a504fa8326205564784
+x-hhc-public-contract-source: fcd92cbd72a2c9375ec7402cbfaac9efdcd7617d
 servers:
   - url: /
     description: Direct service probe base.
@@ -182,27 +182,6 @@ paths:
         '409': { description: Stale revision or invalid schedule }
         '410': { description: Event unavailable }
         '503': { description: Read again before retrying }
-  /api/operations/registrations/guest:
-    post:
-      tags: [Operations]
-      operationId: verifyRegistrationGuest
-      summary: Verify a synthetic mailbox for one published form in isolation
-      description: Isolated test inbox only. This route is not mounted in production or at the public gateway. No admission, payment, provider delivery or participant lookup. Only the same versioned single-person draft may be verified. Never log secrets.
-      x-hhc-visibility: public
-      security: []
-      requestBody:
-        required: true
-        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationGuestCommand' } } }
-      responses:
-        '200':
-          description: Isolated guest verification response
-          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationGuestResult' } } }
-        '400': { description: Invalid command }
-        '403': { description: Verification unavailable }
-        '404': { description: Pilot disabled }
-        '422': { description: Invalid form }
-        '429': { description: Verification cooldown }
-        '503': { description: Verification service unavailable }
   /api/operations/registrations/pages:
     get:
       tags: [Operations]
@@ -3130,9 +3109,8 @@ components:
         search: { type: string, maxLength: 100, description: Name fragment without control characters }
         page: { type: integer, minimum: 1, maximum: 1000000 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
-        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport, needs, emergency, ticket] }
-        purpose: { type: string, enum: [care, emergency, group_booking], description: Required only for sensitive reports with live proof. Group ticketing is preview only. }
-        columns: { type: array, minItems: 1, maxItems: 3, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment, needs, emergencyName, emergencyPhone, eligible] } }
+        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport] }
+        columns: { type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment] } }
         arrivedOnly: { type: boolean }
         scope: { type: string, maxLength: 42, description: Required only for rooms groups and transport }
         reportVersion: { type: string, format: uuid, description: Required after the first page and for download }
@@ -3147,9 +3125,8 @@ components:
         search: { type: string, maxLength: 100, description: Name fragment without control characters }
         page: { type: integer, minimum: 1, maximum: 1000000 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
-        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport, needs, emergency] }
-        purpose: { type: string, enum: [care, emergency], description: Required only for sensitive reports with live proof. }
-        columns: { type: array, minItems: 1, maxItems: 3, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment, needs, emergencyName, emergencyPhone] } }
+        kind: { type: string, enum: [roster, checkin, payments, rooms, groups, transport] }
+        columns: { type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: { type: string, enum: [label, state, checkedIn, balance, assignment] } }
         arrivedOnly: { type: boolean }
         scope: { type: string, maxLength: 42, description: Required only for rooms groups and transport }
         reportVersion: { type: string, format: uuid, description: Required after the first page and for download }
@@ -3661,6 +3638,7 @@ components:
       properties:
         eventVersion: { type: string, format: uuid }
         action: { type: string, enum: [list, enable, disable] }
+        policyRevision: { type: string, format: uuid, description: Required for enable and disable only. Use the last observed policy revision. }
     RegistrationCompanion:
       type: object
       additionalProperties: false
@@ -3682,8 +3660,9 @@ components:
     RegistrationCompanionList:
       type: object
       additionalProperties: false
-      required: [enabled, rows]
+      required: [enabled, rows, policyRevision]
       properties:
+        policyRevision: { type: string, format: uuid }
         enabled: { type: boolean }
         rows: { type: array, items: { $ref: '#/components/schemas/RegistrationCompanionAssignment' } }
     RegistrationCompanions:
@@ -3697,36 +3676,6 @@ components:
         code: { type: string }
         expiresAt: { type: string, format: date-time }
         rows: { type: array, items: { $ref: '#/components/schemas/RegistrationCompanion' } }
-    RegistrationGuestCommand:
-      type: object
-      additionalProperties: false
-      required: [action, link]
-      properties:
-        action: { type: string, enum: [form, challenge, verify, query, revoke] }
-        link: { type: string, format: uuid }
-        eventVersion: { type: string, format: uuid }
-        programRevision: { type: string, format: uuid }
-        surfaceRevision: { type: string, format: uuid }
-        common: { type: array, items: { $ref: '#/components/schemas/RegistrationFormAnswer' } }
-        people: { type: array, minItems: 1, maxItems: 1, items: { type: array, items: { $ref: '#/components/schemas/RegistrationFormAnswer' } } }
-        email: { type: string, format: email }
-        challengeId: { type: string, format: uuid }
-        proof: { type: string, pattern: '^[a-zA-Z0-9_-]{43}$' }
-        receiptId: { type: string, format: uuid }
-        receipt: { type: string, pattern: '^[a-zA-Z0-9_-]{43}$' }
-    RegistrationGuestResult:
-      type: object
-      additionalProperties: false
-      required: [state, submissionEnabled]
-      properties:
-        state: { type: string, enum: [form, challenged, verified, revoked] }
-        application: { $ref: '#/components/schemas/RegistrationVisibleForm' }
-        verificationRequired: { type: boolean }
-        submissionEnabled: { type: boolean, enum: [false] }
-        challengeId: { type: string, format: uuid }
-        receiptId: { type: string, format: uuid }
-        receipt: { type: string, pattern: '^[a-zA-Z0-9_-]{43}$' }
-        expiresAt: { type: string, format: date-time }
     RegistrationPreferenceCommand:
       type: object
       additionalProperties: false
@@ -4123,44 +4072,42 @@ components:
         rows:
           type: array
           items:
-            $ref: '#/components/schemas/RegistrationVisibleForm'
-    RegistrationVisibleForm:
-      type: object
-      additionalProperties: false
-      required:
-      - eventId
-      - eventVersion
-      - programRevision
-      - surfaceRevision
-      - endsAt
-      - visibleUntil
-      - form
-      - submissionEnabled
-      properties:
-        eventId:
-          type: string
-          format: uuid
-        eventVersion:
-          type: string
-          format: uuid
-        programRevision:
-          type: string
-          format: uuid
-        surfaceRevision:
-          type: string
-          format: uuid
-        endsAt:
-          type: string
-          format: date-time
-        visibleUntil:
-          type: string
-          format: date-time
-        form:
-          $ref: '#/components/schemas/RegistrationProgramForm'
-        submissionEnabled:
-          type: boolean
-          enum:
-          - false
+            type: object
+            additionalProperties: false
+            required:
+            - eventId
+            - eventVersion
+            - programRevision
+            - surfaceRevision
+            - endsAt
+            - visibleUntil
+            - form
+            - submissionEnabled
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              eventVersion:
+                type: string
+                format: uuid
+              programRevision:
+                type: string
+                format: uuid
+              surfaceRevision:
+                type: string
+                format: uuid
+              endsAt:
+                type: string
+                format: date-time
+              visibleUntil:
+                type: string
+                format: date-time
+              form:
+                $ref: '#/components/schemas/RegistrationProgramForm'
+              submissionEnabled:
+                type: boolean
+                enum:
+                - false
     RegistrationFormAnswer:
       type: object
       additionalProperties: false

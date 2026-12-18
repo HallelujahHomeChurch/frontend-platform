@@ -144,26 +144,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/operations/registrations/guest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify a synthetic mailbox for one published form in isolation
-         * @description Isolated test inbox only. This route is not mounted in production or at the public gateway. No admission, payment, provider delivery or participant lookup. Only the same versioned single-person draft may be verified. Never log secrets.
-         */
-        post: operations["verifyRegistrationGuest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/operations/registrations/pages": {
         parameters: {
             query?: never;
@@ -2874,13 +2854,8 @@ export interface components {
             page: number;
             pageSize: number;
             /** @enum {string} */
-            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport" | "needs" | "emergency" | "ticket";
-            /**
-             * @description Required only for sensitive reports with live proof. Group ticketing is preview only.
-             * @enum {string}
-             */
-            purpose?: "care" | "emergency" | "group_booking";
-            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment" | "needs" | "emergencyName" | "emergencyPhone" | "eligible")[];
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
             arrivedOnly: boolean;
             /** @description Required only for rooms groups and transport */
             scope?: string;
@@ -2901,13 +2876,8 @@ export interface components {
             page: number;
             pageSize: number;
             /** @enum {string} */
-            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport" | "needs" | "emergency";
-            /**
-             * @description Required only for sensitive reports with live proof.
-             * @enum {string}
-             */
-            purpose?: "care" | "emergency";
-            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment" | "needs" | "emergencyName" | "emergencyPhone")[];
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
             arrivedOnly: boolean;
             /** @description Required only for rooms groups and transport */
             scope?: string;
@@ -3160,6 +3130,11 @@ export interface components {
             eventVersion: string;
             /** @enum {string} */
             action: "list" | "enable" | "disable";
+            /**
+             * Format: uuid
+             * @description Required for enable and disable only. Use the last observed policy revision.
+             */
+            policyRevision?: string;
         };
         RegistrationCompanion: {
             /** Format: uuid */
@@ -3178,6 +3153,8 @@ export interface components {
             roommateId?: string;
         };
         RegistrationCompanionList: {
+            /** Format: uuid */
+            policyRevision: string;
             enabled: boolean;
             rows: components["schemas"]["RegistrationCompanionAssignment"][];
         };
@@ -3190,43 +3167,6 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             rows: components["schemas"]["RegistrationCompanion"][];
-        };
-        RegistrationGuestCommand: {
-            /** @enum {string} */
-            action: "form" | "challenge" | "verify" | "query" | "revoke";
-            /** Format: uuid */
-            link: string;
-            /** Format: uuid */
-            eventVersion?: string;
-            /** Format: uuid */
-            programRevision?: string;
-            /** Format: uuid */
-            surfaceRevision?: string;
-            common?: components["schemas"]["RegistrationFormAnswer"][];
-            people?: components["schemas"]["RegistrationFormAnswer"][][];
-            /** Format: email */
-            email?: string;
-            /** Format: uuid */
-            challengeId?: string;
-            proof?: string;
-            /** Format: uuid */
-            receiptId?: string;
-            receipt?: string;
-        };
-        RegistrationGuestResult: {
-            /** @enum {string} */
-            state: "form" | "challenged" | "verified" | "revoked";
-            application?: components["schemas"]["RegistrationVisibleForm"];
-            verificationRequired?: boolean;
-            /** @enum {boolean} */
-            submissionEnabled: false;
-            /** Format: uuid */
-            challengeId?: string;
-            /** Format: uuid */
-            receiptId?: string;
-            receipt?: string;
-            /** Format: date-time */
-            expiresAt?: string;
         };
         RegistrationPreferenceCommand: {
             /** Format: uuid */
@@ -3592,24 +3532,23 @@ export interface components {
             subjects: string[];
         };
         RegistrationFormList: {
-            rows: components["schemas"]["RegistrationVisibleForm"][];
-        };
-        RegistrationVisibleForm: {
-            /** Format: uuid */
-            eventId: string;
-            /** Format: uuid */
-            eventVersion: string;
-            /** Format: uuid */
-            programRevision: string;
-            /** Format: uuid */
-            surfaceRevision: string;
-            /** Format: date-time */
-            endsAt: string;
-            /** Format: date-time */
-            visibleUntil: string;
-            form: components["schemas"]["RegistrationProgramForm"];
-            /** @enum {boolean} */
-            submissionEnabled: false;
+            rows: {
+                /** Format: uuid */
+                eventId: string;
+                /** Format: uuid */
+                eventVersion: string;
+                /** Format: uuid */
+                programRevision: string;
+                /** Format: uuid */
+                surfaceRevision: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** Format: date-time */
+                visibleUntil: string;
+                form: components["schemas"]["RegistrationProgramForm"];
+                /** @enum {boolean} */
+                submissionEnabled: false;
+            }[];
         };
         RegistrationFormAnswer: {
             /** Format: uuid */
@@ -5560,72 +5499,6 @@ export interface operations {
                 content?: never;
             };
             /** @description Read again before retrying */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    verifyRegistrationGuest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegistrationGuestCommand"];
-            };
-        };
-        responses: {
-            /** @description Isolated guest verification response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationGuestResult"];
-                };
-            };
-            /** @description Invalid command */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Verification unavailable */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Pilot disabled */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid form */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Verification cooldown */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Verification service unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
