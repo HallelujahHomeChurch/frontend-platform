@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: b47de3d65bf84e38841510e94f389eb509a24eed
+x-hhc-public-contract-source: 9f34c4c2776b7cb7d8c2400a42a3a4aa0aeb2928
 servers:
   - url: /
     description: Direct service probe base.
@@ -3380,7 +3380,7 @@ components:
       properties:
         entryId: { type: string, format: uuid }
         entryVersion: { type: string, format: uuid }
-        state: { type: string, enum: [pending, confirmed, rejected] }
+        state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
         mode: { type: string, enum: [trial, live] }
         submittedAt: { type: string, format: date-time }
     RegistrationWindowAnswer:
@@ -3397,7 +3397,7 @@ components:
       properties:
         entryId: { type: string, format: uuid }
         entryVersion: { type: string, format: uuid }
-        state: { type: string, enum: [pending, confirmed, rejected] }
+        state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
         mode: { type: string, enum: [trial, live] }
         submittedAt: { type: string, format: date-time }
         userId: { type: string, format: uuid }

@@ -3068,7 +3068,7 @@ export interface components {
             /** Format: uuid */
             entryVersion: string;
             /** @enum {string} */
-            state: "pending" | "confirmed" | "rejected";
+            state: "pending" | "confirmed" | "cancel_pending" | "canceled" | "rejected";
             /** @enum {string} */
             mode: "trial" | "live";
             /** Format: date-time */
@@ -3084,7 +3084,7 @@ export interface components {
             /** Format: uuid */
             entryVersion: string;
             /** @enum {string} */
-            state: "pending" | "confirmed" | "rejected";
+            state: "pending" | "confirmed" | "cancel_pending" | "canceled" | "rejected";
             /** @enum {string} */
             mode: "trial" | "live";
             /** Format: date-time */
