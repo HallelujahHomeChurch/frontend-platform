@@ -615,6 +615,11 @@ send a referrer or follow a redirect. The page link must be a canonical UUID.
 Keep raw links out of logs. Use manageRegistrationSurface only in the staff
 client after reviewing public text. Neither client authorizes admission.
 
+Version 1.1.72 accepts an optional boolean `shareContact` on `invite_email`
+and `confirm` only. Ask each person separately before sharing their own name
+and phone for emergency contact use. Omit the field for legacy requests.
+Family lists and acknowledgements still return no contact details.
+
 Version 1.1.71 supports private, in-account family invitations by verified
 email. Send invite_email only on explicit submission. The generic acknowledgement
 never identifies an account. Only the recipient sees a pending confirmation.
