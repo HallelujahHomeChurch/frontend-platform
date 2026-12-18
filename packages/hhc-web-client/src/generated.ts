@@ -4803,6 +4803,7 @@ export interface components {
             worship: components["schemas"]["ReaderItem"][];
             work: components["schemas"]["ReaderItem"][];
             wordQuestions: components["schemas"]["ReaderItem"][];
+            /** @description Required array. May be empty only for a verified historical source with no weekly verse on its original cover. */
             weeklyVerses: components["schemas"]["ReaderBlock"][];
         };
         ReaderBodySection: {
@@ -5721,6 +5722,7 @@ export interface components {
             worship: components["schemas"]["OnlineBulletinItem"][];
             work: components["schemas"]["OnlineBulletinItem"][];
             wordQuestions: components["schemas"]["OnlineBulletinItem"][];
+            /** @description Required array. May be empty only for a verified historical source with no weekly verse on its original cover. */
             weeklyVerses: components["schemas"]["OnlineBulletinBlock"][];
         };
         OnlineBulletinBodySection: {

@@ -2031,8 +2031,9 @@
             }
           },
           "weeklyVerses": {
+            "description": "Required array. May be empty only for a verified historical source with no weekly verse on its original cover.",
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 4096,
             "items": {
               "$ref": "#/components/schemas/OnlineBulletinBlock"
