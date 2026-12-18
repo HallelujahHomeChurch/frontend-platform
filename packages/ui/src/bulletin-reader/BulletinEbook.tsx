@@ -168,7 +168,9 @@ export function BulletinEbook({document, chapter, canonicalMetadata, showDetails
       switch (component.type) {
         case 'cover': return <div key={id} data-component-id={id}>{pictures(id)}{([
           ['welcomeLabel', component.cover.welcome.map(value => block(value, id))], ['worshipLabel', items(component.cover.worship, id)], ['workLabel', items(component.cover.work, id)], ['wordLabel', items(component.cover.wordQuestions, id)], ['verseLabel', component.cover.weeklyVerses.map(value => block(value, id, 'p', undefined, 'verse'))],
-        ] as [Fixed, ReactNode][]).map(([element, content]) => <section key={element} className={element === 'verseLabel' ? 'hhc-ebook-divider' : undefined}><h2 data-fixed-element={element}>{label(element).replace(/[：:]\s*$/, '')}</h2>{content}</section>)}</div>;
+        ] as [Fixed, ReactNode][])
+          .filter(([element]) => element !== 'verseLabel' || component.cover.weeklyVerses.length > 0)
+          .map(([element, content]) => <section key={element} className={element === 'verseLabel' ? 'hhc-ebook-divider' : undefined}><h2 data-fixed-element={element}>{label(element).replace(/[：:]\s*$/, '')}</h2>{content}</section>)}</div>;
         case 'bodySection': {
           const body = component.bodySection;
           return <section key={id} data-component-id={id}>{pictures(id)}
