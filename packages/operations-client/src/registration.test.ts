@@ -273,3 +273,33 @@ it('binds a whole exception to the observed extra seats and the decision reason'
   expect(await calls[1]!.json()).toEqual(command);
   expect(new URL(calls[1]!.url).pathname).toMatch(/\/approve$/);
 });
+
+it('keeps companion secrets in the authenticated member body and staff matching on the staff host path', async () => {
+  const command = {action: 'join', eventVersion, entryId, subjectId: personId, code: 'ABCDEFGHIJKLMNOP'} as const;
+  const {client, calls} = fixture([{enabled: true, joined: true, rows: []}, {enabled: true, rows: []}]);
+  await client.myRegistrationCompanions(eventId, command);
+  await client.manageRegistrationCompanions(eventId, {action: 'list', eventVersion});
+  expect(await calls[0]!.json()).toEqual(command);
+  expect(calls.map(c => new URL(c.url).pathname)).toEqual([
+    '/gateway/api/operations/me/registrations/events/' + eventId + '/companions',
+    '/gateway/api/admin/operations/registrations/events/' + eventId + '/companions'
+  ]);
+  for (const call of calls) {
+    expect(call.cache).toBe('no-store');
+    expect(new URL(call.url).search).toBe('');
+  }
+});
+
+it('keeps rehearsal-only reports and guest verification outside the published SDK', () => {
+  const {client} = fixture();
+  type Preview = Parameters<typeof client.registrationReportPreview>[1];
+  type Download = Parameters<typeof client.registrationReportDownload>[1];
+  type Forbidden = Extract<Preview['kind'] | Download['kind'], 'needs' | 'emergency' | 'ticket'>;
+  const excludesSensitive: [Forbidden] extends [never] ? true : false = true;
+  expect(excludesSensitive).toBe(true);
+  const forbiddenGuest = () => {
+    // @ts-expect-error the isolated inbox has no public gateway route
+    void client.raw.POST('/api/operations/registrations/guest', {body: {action: 'form', link: eventId}});
+  };
+  expect(forbiddenGuest).toBeTypeOf('function');
+});

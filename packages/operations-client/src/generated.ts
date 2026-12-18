@@ -264,6 +264,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operations/me/registrations/events/{eventId}/companions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review independent travel companions and roommate preferences
+         * @description One confirmed participant at a time. Use the latest revision. Invite returns a single-use secret once. Do not log or persist codes in a browser. No registration or room assignment is made.
+         */
+        post: operations["myRegistrationCompanions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/events/{eventId}/program": {
         parameters: {
             query?: never;
@@ -298,6 +318,26 @@ export interface paths {
          * @description Staff must not approve their own application. Reject stale decisions.
          */
         post: operations["manageRegistrationTravel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/companions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage mutual roommate visibility for logistics staff
+         * @description Requires explicit management and logistics permissions. Only mutual preferences can be shown.
+         */
+        post: operations["manageRegistrationCompanions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3070,6 +3110,64 @@ export interface components {
             /** Format: uuid */
             sourceRevision?: string;
         };
+        RegistrationCompanionCommand: {
+            /** @enum {string} */
+            action: "query" | "invite" | "join" | "leave" | "choose" | "clear" | "revoke";
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            revision?: string;
+            code?: string;
+            /** Format: uuid */
+            personId?: string;
+        };
+        RegistrationCompanionDeskCommand: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            action: "list" | "enable" | "disable";
+            /**
+             * Format: uuid
+             * @description Required for enable and disable only. Use the last observed policy revision.
+             */
+            policyRevision?: string;
+        };
+        RegistrationCompanion: {
+            /** Format: uuid */
+            personId: string;
+            label: string;
+            selected: boolean;
+            mutual: boolean;
+        };
+        RegistrationCompanionAssignment: {
+            /** Format: uuid */
+            personId: string;
+            label: string;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            roommateId?: string;
+        };
+        RegistrationCompanionList: {
+            /** Format: uuid */
+            policyRevision: string;
+            enabled: boolean;
+            rows: components["schemas"]["RegistrationCompanionAssignment"][];
+        };
+        RegistrationCompanions: {
+            enabled: boolean;
+            joined: boolean;
+            /** Format: uuid */
+            revision?: string;
+            code?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            rows: components["schemas"]["RegistrationCompanion"][];
+        };
         RegistrationPreferenceCommand: {
             /** Format: uuid */
             eventVersion: string;
@@ -5766,6 +5864,81 @@ export interface operations {
             };
         };
     };
+    myRegistrationCompanions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationCompanionCommand"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCompanions"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     manageRegistrationProgram: {
         parameters: {
             query?: never;
@@ -5863,6 +6036,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrationTravelPage"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationCompanions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationCompanionDeskCommand"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationCompanionList"];
                 };
             };
             /** @description Invalid command or trusted identity */

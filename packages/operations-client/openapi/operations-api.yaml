@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: d6ade77b7b06becea5bbf4806784b0f39985a689
+x-hhc-public-contract-source: fcd92cbd72a2c9375ec7402cbfaac9efdcd7617d
 servers:
   - url: /
     description: Direct service probe base.
@@ -302,6 +302,30 @@ paths:
         '409': { description: "Plan, roster or event changed" }
         '410': { description: Event closed or unavailable }
         '503': { description: Current projection unavailable }
+  /api/operations/me/registrations/events/{eventId}/companions:
+    post:
+      tags: [Operations]
+      operationId: myRegistrationCompanions
+      summary: Review independent travel companions and roommate preferences
+      description: One confirmed participant at a time. Use the latest revision. Invite returns a single-use secret once. Do not log or persist codes in a browser. No registration or room assignment is made.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCompanionCommand' } } }
+      responses:
+        '200':
+          description: Current event-scoped settings.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCompanions' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
   /api/admin/operations/registrations/events/{eventId}/program:
     post:
       tags: [Operations]
@@ -346,6 +370,31 @@ paths:
         '200':
           description: Current event-scoped settings.
           content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationTravelPage' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Pilot disabled }
+        '409': { description: "Plan, roster or event changed" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/events/{eventId}/companions:
+    post:
+      tags: [Operations]
+      operationId: manageRegistrationCompanions
+      summary: Manage mutual roommate visibility for logistics staff
+      description: Requires explicit management and logistics permissions. Only mutual preferences can be shown.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:logistics
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCompanionDeskCommand' } } }
+      responses:
+        '200':
+          description: Current event-scoped settings.
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationCompanionList' } } }
         '400': { description: Invalid command or trusted identity }
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
@@ -3570,6 +3619,63 @@ components:
       required:
       - eventVersion
       - reviewed
+    RegistrationCompanionCommand:
+      type: object
+      additionalProperties: false
+      required: [action, eventVersion, entryId, subjectId]
+      properties:
+        action: { type: string, enum: [query, invite, join, leave, choose, clear, revoke] }
+        eventVersion: { type: string, format: uuid }
+        entryId: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        revision: { type: string, format: uuid }
+        code: { type: string, pattern: '^[A-Z2-7]{16}$' }
+        personId: { type: string, format: uuid }
+    RegistrationCompanionDeskCommand:
+      type: object
+      additionalProperties: false
+      required: [eventVersion, action]
+      properties:
+        eventVersion: { type: string, format: uuid }
+        action: { type: string, enum: [list, enable, disable] }
+        policyRevision: { type: string, format: uuid, description: Required for enable and disable only. Use the last observed policy revision. }
+    RegistrationCompanion:
+      type: object
+      additionalProperties: false
+      required: [personId, label, selected, mutual]
+      properties:
+        personId: { type: string, format: uuid }
+        label: { type: string }
+        selected: { type: boolean }
+        mutual: { type: boolean }
+    RegistrationCompanionAssignment:
+      type: object
+      additionalProperties: false
+      required: [personId, label, groupId]
+      properties:
+        personId: { type: string, format: uuid }
+        label: { type: string }
+        groupId: { type: string, format: uuid }
+        roommateId: { type: string, format: uuid }
+    RegistrationCompanionList:
+      type: object
+      additionalProperties: false
+      required: [enabled, rows, policyRevision]
+      properties:
+        policyRevision: { type: string, format: uuid }
+        enabled: { type: boolean }
+        rows: { type: array, items: { $ref: '#/components/schemas/RegistrationCompanionAssignment' } }
+    RegistrationCompanions:
+      type: object
+      additionalProperties: false
+      required: [enabled, joined, rows]
+      properties:
+        enabled: { type: boolean }
+        joined: { type: boolean }
+        revision: { type: string, format: uuid }
+        code: { type: string }
+        expiresAt: { type: string, format: date-time }
+        rows: { type: array, items: { $ref: '#/components/schemas/RegistrationCompanion' } }
     RegistrationPreferenceCommand:
       type: object
       additionalProperties: false
