@@ -2874,6 +2874,8 @@ export interface components {
             /** Format: uuid */
             link: string;
             /** Format: date-time */
+            visibleUntil: string;
+            /** Format: date-time */
             endsAt: string;
             layout: {
                 /** @enum {string} */

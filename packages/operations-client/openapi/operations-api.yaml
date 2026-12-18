@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 64f1ef456c27dcce56edfb5bcda142944a68f083
+x-hhc-public-contract-source: 9176389db6987c19e822ebc3ebcdecb7cba55557
 servers:
   - url: /
     description: Direct service probe base.
@@ -3095,9 +3095,10 @@ components:
     RegistrationPage:
       type: object
       additionalProperties: false
-      required: [link, endsAt, layout]
+      required: [link, endsAt, visibleUntil, layout]
       properties:
         link: { type: string, format: uuid }
+        visibleUntil: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         layout:
           type: array
