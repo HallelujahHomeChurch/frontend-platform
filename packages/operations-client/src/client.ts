@@ -61,6 +61,37 @@ function registrationParams<T extends Record<string, string>>(path: T, signal?: 
   return {params: {path}, signal, redirect: 'error', cache: 'no-store'} as const;
 }
 
+const publicEventPath = '/api/operations/registrations/pages';
+
+function anonymousPage(request: Request): Request {
+  return new Request(request.url, {
+    method: 'GET', headers: {Accept: 'application/json'}, signal: request.signal,
+    credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error'
+  });
+}
+
+export function createPublicRegistrationClient(options: {baseUrl: string; fetcher?: typeof fetch}) {
+  const baseUrl = absoluteBaseUrl(options.baseUrl);
+  const fetcher = options.fetcher ?? fetch;
+  const publicApi = createClient<paths>({baseUrl, fetch: input => fetcher(anonymousPage(new Request(input)))});
+  async function read<T>(result: {data?: T; response: Response}): Promise<T> {
+    if (!result.response.ok) throw new OperationsApiError(result.response.status);
+    if (!result.data) throw new OperationsApiError(502, 'invalid_response');
+    return result.data;
+  }
+  return {
+    async list(signal?: AbortSignal): Promise<Schemas['RegistrationPages']> {
+      return read(await publicApi.GET(publicEventPath, {signal}));
+    },
+    async home(signal?: AbortSignal): Promise<Schemas['RegistrationPages']> {
+      return read(await publicApi.GET('/api/operations/registrations/pages/home', {signal}));
+    },
+    async page(link: string, signal?: AbortSignal): Promise<Schemas['RegistrationPage']> {
+      return read(await publicApi.GET('/api/operations/registrations/pages/{link}', registrationParams({link}, signal)));
+    }
+  };
+}
+
 export function createOperationsClient(options: {
   baseUrl: string;
   getAccessToken: () => Promise<string | null>;
@@ -72,6 +103,10 @@ export function createOperationsClient(options: {
   const visitorBookingPrefix = baseUrl + '/api/operations/booking/';
   const authenticatedFetch: typeof fetch = async (input, init) => {
     const incoming = new Request(input, init);
+    const publicPages = baseUrl + publicEventPath;
+    if (incoming.url === publicPages || incoming.url.startsWith(publicPages + '/') || incoming.url.startsWith(publicPages + '?')) {
+      return fetcher(anonymousPage(incoming));
+    }
     if (incoming.url.startsWith(visitorBookingPrefix)) {
       return fetcher(new Request(withToken(incoming, null), {credentials: 'omit'}));
     }
@@ -121,6 +156,11 @@ export function createOperationsClient(options: {
     },
     async registrationReportSummary(eventId: string, body: Schemas['RegistrationReportSummaryRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportSummary']> {
       return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/summary', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async manageRegistrationSurface(eventId: string, body: Schemas['RegistrationSurfaceRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationSurface']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/surface', {
         ...registrationParams({eventId}, signal), body
       }));
     },

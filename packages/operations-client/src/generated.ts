@@ -124,6 +124,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/events/{eventId}/surface": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage public information visibility without changing admission
+         * @description Query with eventVersion only. Schedule requires programRevision of the reviewed published layout, revision if previously configured, from and until (microsecond precision, until no later than event end or archive), listed and featured (requires listed). Each schedule creates a fresh link. Rotate and withdraw require eventVersion and revision only. Confirm manually that layout contains public information only before scheduling.
+         */
+        post: operations["manageRegistrationSurface"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read listed introductions
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["listRegistrationPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read featured listed introductions
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["listRegistrationHomePages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a current public introduction by opaque link
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["getRegistrationPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operations/me/registrations/events/{eventId}/preferences": {
         parameters: {
             query?: never;
@@ -2757,6 +2837,53 @@ export interface components {
                 label: string;
             }[];
         };
+        RegistrationSurfaceRequest: {
+            /** @enum {string} */
+            action: "query" | "schedule" | "rotate" | "withdraw";
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision?: string;
+            /** Format: uuid */
+            programRevision?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            listed?: boolean;
+            featured?: boolean;
+        };
+        RegistrationSurface: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision?: string;
+            /** Format: uuid */
+            programRevision?: string;
+            enabled: boolean;
+            /** Format: uuid */
+            link?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            listed?: boolean;
+            featured?: boolean;
+        };
+        RegistrationPage: {
+            /** Format: uuid */
+            link: string;
+            /** Format: date-time */
+            endsAt: string;
+            layout: {
+                /** @enum {string} */
+                kind: "heading" | "paragraph" | "schedule" | "location";
+                text: string;
+            }[];
+        };
+        RegistrationPages: {
+            rows: components["schemas"]["RegistrationPage"][];
+        };
         RegistrationProgramQuestion: {
             /** Format: uuid */
             ID: string;
@@ -5045,6 +5172,206 @@ export interface operations {
                 content?: never;
             };
             /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationSurface: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationSurfaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Current schedule. Enabled includes future schedules. Program revision is present only for an eligible layout. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationSurface"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision or invalid schedule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Read again before retrying */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPages"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationHomePages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPages"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRegistrationPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPage"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
             503: {
                 headers: {
                     [name: string]: unknown;

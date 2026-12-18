@@ -597,3 +597,9 @@ repeat the reviewed filter and reportVersion. Request a fresh preview after
 expiry, revocation or uncertain delivery. Keep the workbook in memory until
 the operator saves it and never send it to the assistant. No client enables
 intake, handles passport images or delivers notifications.
+
+Use createPublicRegistrationClient with the current site origin for event
+information. Its list, home and page methods never use an account session,
+send a referrer or follow a redirect. The page link must be a canonical UUID.
+Keep raw links out of logs. Use manageRegistrationSurface only in the staff
+client after reviewing public text. Neither client authorizes admission.
