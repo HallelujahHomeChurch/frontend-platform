@@ -41,6 +41,8 @@ function searchOptions(query: ResourceSearchQuery, signal?: AbortSignal) {
 export class OperationsApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly question?: string;
+  readonly person?: number;
 
   constructor(status: number, code?: string, message = 'Operations request failed') {
     super(message);
@@ -61,6 +63,37 @@ function registrationParams<T extends Record<string, string>>(path: T, signal?: 
   return {params: {path}, signal, redirect: 'error', cache: 'no-store'} as const;
 }
 
+const publicEventPath = '/api/operations/registrations/pages';
+
+function anonymousPage(request: Request): Request {
+  return new Request(request.url, {
+    method: 'GET', headers: {Accept: 'application/json'}, signal: request.signal,
+    credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error'
+  });
+}
+
+export function createPublicRegistrationClient(options: {baseUrl: string; fetcher?: typeof fetch}) {
+  const baseUrl = absoluteBaseUrl(options.baseUrl);
+  const fetcher = options.fetcher ?? fetch;
+  const publicApi = createClient<paths>({baseUrl, fetch: input => fetcher(anonymousPage(new Request(input)))});
+  async function read<T>(result: {data?: T; response: Response}): Promise<T> {
+    if (!result.response.ok) throw new OperationsApiError(result.response.status);
+    if (!result.data) throw new OperationsApiError(502, 'invalid_response');
+    return result.data;
+  }
+  return {
+    async list(signal?: AbortSignal): Promise<Schemas['RegistrationPages']> {
+      return read(await publicApi.GET(publicEventPath, {signal}));
+    },
+    async home(signal?: AbortSignal): Promise<Schemas['RegistrationPages']> {
+      return read(await publicApi.GET('/api/operations/registrations/pages/home', {signal}));
+    },
+    async page(link: string, signal?: AbortSignal): Promise<Schemas['RegistrationPage']> {
+      return read(await publicApi.GET('/api/operations/registrations/pages/{link}', registrationParams({link}, signal)));
+    }
+  };
+}
+
 export function createOperationsClient(options: {
   baseUrl: string;
   getAccessToken: () => Promise<string | null>;
@@ -72,6 +105,10 @@ export function createOperationsClient(options: {
   const visitorBookingPrefix = baseUrl + '/api/operations/booking/';
   const authenticatedFetch: typeof fetch = async (input, init) => {
     const incoming = new Request(input, init);
+    const publicPages = baseUrl + publicEventPath;
+    if (incoming.url === publicPages || incoming.url.startsWith(publicPages + '/') || incoming.url.startsWith(publicPages + '?')) {
+      return fetcher(anonymousPage(incoming));
+    }
     if (incoming.url.startsWith(visitorBookingPrefix)) {
       return fetcher(new Request(withToken(incoming, null), {credentials: 'omit'}));
     }
@@ -98,6 +135,119 @@ export function createOperationsClient(options: {
 
   return {
     raw,
+    async registrationReportDownload(eventId: string, body: Schemas['RegistrationReportDownloadRequest'], signal?: AbortSignal): Promise<Blob> {
+      const result = await raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/download', {
+        ...registrationParams({eventId}, signal), body, parseAs: 'blob'
+      });
+      if (!result.response.ok) throw await apiError(result.response, result.error);
+      const type = result.response.headers.get('content-type')?.split(';')[0];
+      if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
+        throw new OperationsApiError(502, 'invalid_response');
+      }
+      // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
+      const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
+      if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
+        throw new OperationsApiError(502, 'invalid_response');
+      }
+      return result.data;
+    },
+    async registrationReportPreview(eventId: string, body: Schemas['RegistrationReportPreviewRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportPreview']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/preview', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async registrationReportSummary(eventId: string, body: Schemas['RegistrationReportSummaryRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationReportSummary']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/reports/summary', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async listRegistrationForms(body: Schemas['RegistrationFormQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationFormList']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/forms/query', {
+        signal, redirect: 'error', cache: 'no-store', body
+      }));
+    },
+    async reviewRegistrationForm(eventId: string, body: Schemas['RegistrationFormReviewRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationFormReview']> {
+      const result = await raw.POST('/api/operations/me/registrations/events/{eventId}/forms/review', {
+        ...registrationParams({eventId}, signal), body
+      });
+      if (!result.response.ok || !result.data) {
+        const issue = result.error as Partial<Schemas['RegistrationFormIssue']> | undefined;
+        const status = result.response.status;
+        if (status === 422 && issue && typeof issue.error === 'string' &&
+            ['invalid_answer', 'required_answer', 'hidden_answer'].includes(issue.error)) {
+          const location: {question?: string; person?: number} = {};
+          if (typeof issue.question === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(issue.question)) {
+            location.question = issue.question;
+          }
+          if (typeof issue.person === 'number' && Number.isInteger(issue.person) && issue.person >= -1 && issue.person < body.subjects.length) {
+            location.person = issue.person;
+          }
+          throw Object.assign(new OperationsApiError(status, issue.error), location);
+        }
+        throw new OperationsApiError(result.response.ok ? 502 : status, 'invalid_review');
+      }
+      return result.data;
+    },
+    async manageRegistrationSurface(eventId: string, body: Schemas['RegistrationSurfaceRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationSurface']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/surface', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async manageRegistrationProgram(eventId: string, body: Schemas['RegistrationProgramRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationProgram']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/program', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async manageRegistrationTravel(eventId: string, body: Schemas['RegistrationTravelCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationTravelPage']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/travel', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async myRegistrationPreferences(eventId: string, body: Schemas['RegistrationPreferenceCommand'], signal?: AbortSignal): Promise<Schemas['RegistrationPreferences']> {
+      return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/preferences', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async changeRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupChangeRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupResult']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/change', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async queryRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupQueryRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupSnapshot']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/query', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async createRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupCreateRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupCreated']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/create', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async listRegistrationGroups(eventId: string, body: Schemas['RegistrationGroupListRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationGroupList']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/groups/list', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async queryRegistrationFees(eventId: string, body: Schemas['RegistrationFeeQuery'], signal?: AbortSignal): Promise<Schemas['RegistrationFeePage']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/query', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async assessRegistrationFees(eventId: string, body: Schemas['RegistrationFeeAssess'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/assess', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async collectRegistrationFees(eventId: string, body: Schemas['RegistrationFeeCollect'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/collect', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
+    async reverseRegistrationFees(eventId: string, body: Schemas['RegistrationFeeReverse'], signal?: AbortSignal): Promise<Schemas['RegistrationFeeReceipt']> {
+      return unwrap(raw.POST('/api/admin/operations/registrations/events/{eventId}/fees/reverse', {
+        ...registrationParams({eventId}, signal), body
+      }));
+    },
     async issueMyRegistrationPass(eventId: string, body: Schemas['RegistrationPassRequest'], signal?: AbortSignal): Promise<Schemas['RegistrationPass']> {
       return unwrap(raw.POST('/api/operations/me/registrations/events/{eventId}/pass', {
         ...registrationParams({eventId}, signal), body

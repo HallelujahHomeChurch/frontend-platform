@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a complete member party
-         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 16 KiB.
+         * @description Available only with a configured registration authority. During the same event version, an authorized matching retry returns the original decision. A version change requires reconciliation before resubmission. Body limit is 64 KiB.
          */
         post: operations["submitMyRegistration"];
         delete?: never;
@@ -124,6 +124,406 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/events/{eventId}/surface": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage public information visibility without changing admission
+         * @description Query with eventVersion only. Schedule requires programRevision of the reviewed published layout, revision if previously configured, from and until (microsecond precision, until no later than event end or archive), listed and featured (requires listed). Each schedule creates a fresh link. Rotate and withdraw require eventVersion and revision only. Confirm manually that layout contains public information only before scheduling.
+         */
+        post: operations["manageRegistrationSurface"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read listed introductions
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["listRegistrationPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read featured listed introductions
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["listRegistrationHomePages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/registrations/pages/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a current public introduction by opaque link
+         * @description Anonymous information only. No credentials, protected identity, admission or editing. Never log raw links. Render only as text and do not cache.
+         */
+        get: operations["getRegistrationPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/forms/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List reviewed forms for an eligible member party
+         * @description Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+         */
+        post: operations["listRegistrationForms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/events/{eventId}/forms/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check eligibility and conditional answers without reserving a place
+         * @description Isolated pilot only. Verify current ownership and versions. No admission or persisted answers.
+         */
+        post: operations["reviewRegistrationForm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/events/{eventId}/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review ticket choices and inbox permission
+         * @description Only the verified owner can consent or change a ticket choice. Send the prior revision on every update after initial creation.
+         */
+        post: operations["myRegistrationPreferences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit, review or copy selected settings into a closed registration draft
+         * @description Pilot only. Review is tied to a saved revision. Copy requires a reviewed source and empty destination. Intake remains disabled. Limit 128 KiB.
+         */
+        post: operations["manageRegistrationProgram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/travel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage travel choices
+         * @description Staff must not approve their own application. Reject stale decisions.
+         */
+        post: operations["manageRegistrationTravel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/reports/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Summary event registration report
+         * @description Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+         */
+        post: operations["registrationReportSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/reports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview event registration report
+         * @description Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+         */
+        post: operations["registrationReportPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/reports/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download event registration report
+         * @description Requires manage. Finance filters, payments or finance totals require finance. Assignment scopes and logistics totals require logistics. Report previews and downloads also require export.
+         */
+        post: operations["registrationReportDownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/groups/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List registration groups
+         * @description Requires explicit manage and logistics. Select participants by current entry alias. Bind publication to the reviewed seal. Omit an unassigned side of a move.
+         */
+        post: operations["listRegistrationGroups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/groups/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create registration groups
+         * @description Requires explicit manage and logistics. Select participants by current entry alias. Bind publication to the reviewed seal. Omit an unassigned side of a move.
+         */
+        post: operations["createRegistrationGroups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/groups/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query registration groups
+         * @description Requires explicit manage and logistics. Select participants by current entry alias. Bind publication to the reviewed seal. Omit an unassigned side of a move.
+         */
+        post: operations["queryRegistrationGroups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/groups/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change registration groups
+         * @description Requires explicit manage and logistics. Select participants by current entry alias. Bind publication to the reviewed seal. Omit an unassigned side of a move.
+         */
+        post: operations["changeRegistrationGroups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/fees/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query registration fees
+         * @description Requires explicit manage and finance. Use event-local roster person IDs. Standard registration fee item is 00000000-0000-4000-8000-000000000001. Omit due for pending assessment. Omit ledgerVersion only for the first assessment. Up to 100 lines and 16 KiB.
+         */
+        post: operations["queryRegistrationFees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/fees/assess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assess registration fees
+         * @description Requires explicit manage and finance and collect. Use event-local roster person IDs. Standard registration fee item is 00000000-0000-4000-8000-000000000001. Omit due for pending assessment. Omit ledgerVersion only for the first assessment. Up to 100 lines and 16 KiB.
+         */
+        post: operations["assessRegistrationFees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/fees/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect registration fees
+         * @description Requires explicit manage and finance and collect. Use event-local roster person IDs. Standard registration fee item is 00000000-0000-4000-8000-000000000001. Omit due for pending assessment. Omit ledgerVersion only for the first assessment. Up to 100 lines and 16 KiB.
+         */
+        post: operations["collectRegistrationFees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/events/{eventId}/fees/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse registration fees
+         * @description Requires explicit manage and finance and refund. Use event-local roster person IDs. Standard registration fee item is 00000000-0000-4000-8000-000000000001. Omit due for pending assessment. Omit ledgerVersion only for the first assessment. Up to 100 lines and 16 KiB.
+         */
+        post: operations["reverseRegistrationFees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/events/{eventId}/roster": {
         parameters: {
             query?: never;
@@ -155,7 +555,7 @@ export interface paths {
         put?: never;
         /**
          * Preview a scoped registration notice
-         * @description Use an authorized selection, immutable content and canonical lowercase UUIDs. Future time with microsecond precision. Preview expires after at most five minutes. No recipients or contact details in the response.
+         * @description Requires manage and notify plus finance for outstanding. Use an authorized selection, immutable content and canonical lowercase UUIDs. Future time with microsecond precision. Preview expires after at most five minutes. No recipients or contact details in the response.
          */
         post: operations["previewRegistrationNotice"];
         delete?: never;
@@ -175,7 +575,7 @@ export interface paths {
         put?: never;
         /**
          * Review all display labels for a pending registration notice
-         * @description Repeat the original preview body including its operation UUID. Requires current display permission. Returns one display label per account. Never creates or confirms a schedule.
+         * @description Requires manage and notify plus finance for outstanding. Repeat the original preview body including its operation UUID. Requires current display permission. Returns one display label per account. Never creates or confirms a schedule.
          */
         post: operations["reviewRegistrationNoticeRecipients"];
         delete?: never;
@@ -195,7 +595,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm an unchanged registration notice schedule
-         * @description Human confirmation only. Use a separate operation UUID. Recheck event, roster, authority, consent and complete audience. An accepted schedule is not proof of delivery.
+         * @description Requires manage and notify plus finance for outstanding. Human confirmation only. Use a separate operation UUID. Recheck event, roster, authority, consent and complete audience. An accepted schedule is not proof of delivery.
          */
         post: operations["confirmRegistrationNotice"];
         delete?: never;
@@ -2311,6 +2711,11 @@ export interface components {
         RegistrationPassRequest: {
             /** Format: uuid */
             eventVersion: string;
+            /**
+             * Format: uuid
+             * @description Always supply on new clients. Required after rebooking.
+             */
+            entryId?: string;
             /** Format: uuid */
             subjectId: string;
         };
@@ -2334,6 +2739,7 @@ export interface components {
         };
         MyRegistrationPage: {
             total: number;
+            preferencesEnabled?: boolean;
             intakeEnabled: boolean;
             rows: {
                 /** Format: uuid */
@@ -2348,6 +2754,7 @@ export interface components {
                 endsAt: string;
                 /** @enum {string} */
                 state: "pending" | "confirmed" | "cancel_pending";
+                groups?: components["schemas"]["MyRegistrationGroup"][];
                 /** @description Event-local aliases in subject order. Omitted without a display key. */
                 labels?: string[];
                 subjects: string[];
@@ -2377,6 +2784,513 @@ export interface components {
                 open: boolean;
                 archived: boolean;
             }[];
+        };
+        MyRegistrationGroup: {
+            /** Format: uuid */
+            subjectId: string;
+            category: string;
+            name: string;
+            details: string;
+        };
+        RegistrationReportSummaryRequest: {
+            contextVersion: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            status: "all" | "outstanding" | "settled";
+            /** @description Name fragment without control characters */
+            search: string;
+            includeFinance: boolean;
+            includeLogistics?: boolean;
+        };
+        RegistrationReportPreviewRequest: {
+            contextVersion: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            status: "all" | "outstanding" | "settled";
+            /** @description Name fragment without control characters */
+            search: string;
+            page: number;
+            pageSize: number;
+            /** @enum {string} */
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
+            arrivedOnly: boolean;
+            /** @description Required only for rooms groups and transport */
+            scope?: string;
+            /**
+             * Format: uuid
+             * @description Required after the first page and for download
+             */
+            reportVersion?: string;
+        };
+        RegistrationReportDownloadRequest: {
+            contextVersion: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            status: "all" | "outstanding" | "settled";
+            /** @description Name fragment without control characters */
+            search: string;
+            page: number;
+            pageSize: number;
+            /** @enum {string} */
+            kind: "roster" | "checkin" | "payments" | "rooms" | "groups" | "transport";
+            columns: ("label" | "state" | "checkedIn" | "balance" | "assignment")[];
+            arrivedOnly: boolean;
+            /** @description Required only for rooms groups and transport */
+            scope?: string;
+            /**
+             * Format: uuid
+             * @description Required after the first page and for download
+             */
+            reportVersion: string;
+        };
+        RegistrationReportSummary: {
+            /** Format: date-time */
+            asOf: string;
+            people: number;
+            confirmed?: number;
+            checkedIn?: number;
+            /** @description People in the outbound shuttle plan */
+            outbound?: number;
+            /** @description People in the return shuttle plan */
+            inbound?: number;
+            outstanding?: {
+                people: number;
+                /** Format: int64 */
+                balance: number;
+            };
+        };
+        RegistrationReportPreview: {
+            /** Format: date-time */
+            asOf: string;
+            total: number;
+            /** Format: uuid */
+            reportVersion: string;
+            /** Format: date-time */
+            expiresAt: string;
+            rows: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+            }[];
+        };
+        RegistrationSurfaceRequest: {
+            /** @enum {string} */
+            action: "query" | "schedule" | "rotate" | "withdraw";
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision?: string;
+            /** Format: uuid */
+            programRevision?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            listed?: boolean;
+            featured?: boolean;
+        };
+        RegistrationSurface: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision?: string;
+            /** Format: uuid */
+            programRevision?: string;
+            enabled: boolean;
+            /** Format: uuid */
+            link?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            listed?: boolean;
+            featured?: boolean;
+        };
+        RegistrationPage: {
+            /** Format: uuid */
+            link: string;
+            /** Format: date-time */
+            visibleUntil: string;
+            /** Format: date-time */
+            endsAt: string;
+            layout: {
+                /** @enum {string} */
+                kind: "heading" | "paragraph" | "schedule" | "location";
+                text: string;
+            }[];
+        };
+        RegistrationPages: {
+            rows: components["schemas"]["RegistrationPage"][];
+        };
+        RegistrationProgramQuestion: {
+            /** Format: uuid */
+            ID: string;
+            Label: string;
+            /** @enum {string} */
+            Kind: "short" | "long" | "single" | "multi" | "dropdown" | "date" | "number" | "member";
+            Individual?: boolean;
+            Required?: boolean;
+            Options?: {
+                /** Format: uuid */
+                ID: string;
+                Label: string;
+            }[];
+            When?: {
+                /** Format: uuid */
+                Parent: string;
+                /** Format: uuid */
+                Option: string;
+            }[];
+            Field?: string;
+        };
+        RegistrationProgramForm: {
+            /** Format: uuid */
+            ID: string;
+            Pages: {
+                /** Format: uuid */
+                ID: string;
+                Title: string;
+                Questions: components["schemas"]["RegistrationProgramQuestion"][];
+            }[];
+        };
+        RegistrationProgramSettings: {
+            Layout?: {
+                /** Format: uuid */
+                ID: string;
+                Kind: string;
+                Text: string;
+            }[];
+            Rules?: {
+                /** @enum {integer} */
+                Audience: 1 | 2 | 3;
+                ReviewFull?: boolean;
+                ReviewLate?: boolean;
+            };
+            Fees?: {
+                /** Format: uuid */
+                ID: string;
+                Label: string;
+                Currency: string;
+                /** Format: uuid */
+                Question?: string;
+                /** Format: uuid */
+                Option?: string;
+                Amount?: number | null;
+            }[];
+            Rooms?: {
+                /** Format: uuid */
+                ID: string;
+                Label: string;
+                Beds: number;
+            }[];
+            Groups?: {
+                /** Format: uuid */
+                ID: string;
+                /** Format: uuid */
+                Question?: string;
+                Kind: string;
+                Label: string;
+            }[];
+            Notices?: {
+                /** Format: uuid */
+                ID: string;
+                /** Format: uuid */
+                Group?: string;
+                Body: string;
+            }[];
+            Exports?: {
+                /** Format: uuid */
+                ID: string;
+                Kind: string;
+                Questions?: string[];
+            }[];
+            Charts?: {
+                /** Format: uuid */
+                ID: string;
+                Kind: string;
+                /** Format: uuid */
+                Fee?: string;
+                /** Format: uuid */
+                Question?: string;
+            }[];
+        };
+        RegistrationProgramDraft: {
+            annual: boolean;
+            modules: ("page" | "form" | "rules" | "fees" | "rooms" | "groups" | "notices" | "exports" | "dashboard")[];
+            form?: components["schemas"]["RegistrationProgramForm"];
+            settings: components["schemas"]["RegistrationProgramSettings"];
+        };
+        RegistrationProgramRequest: {
+            /** @enum {string} */
+            action: "query";
+            /** Format: uuid */
+            eventVersion: string;
+        } | {
+            /** @enum {string} */
+            action: "save";
+            /** Format: uuid */
+            eventVersion: string;
+            draft: components["schemas"]["RegistrationProgramDraft"];
+            /** Format: uuid */
+            revision?: string;
+        } | {
+            /** @enum {string} */
+            action: "review";
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision: string;
+        } | {
+            /** @enum {string} */
+            action: "copy";
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            sourceEventId: string;
+            /** Format: uuid */
+            sourceEventVersion: string;
+            /** Format: uuid */
+            sourceRevision: string;
+            modules: ("page" | "form" | "rules" | "fees" | "rooms" | "groups" | "notices" | "exports" | "dashboard")[];
+            pages?: string[];
+        };
+        RegistrationProgram: {
+            /** Format: uuid */
+            eventVersion: string;
+            reviewed: boolean;
+            draft?: components["schemas"]["RegistrationProgramDraft"];
+            /** Format: uuid */
+            revision?: string;
+            /** Format: uuid */
+            sourceEventId?: string;
+            /** Format: uuid */
+            sourceRevision?: string;
+        };
+        RegistrationPreferenceCommand: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            revision?: string;
+            /** @enum {string} */
+            action: "query" | "reminders" | "ticket" | "withdraw";
+            /** @enum {string} */
+            ticket?: "self" | "group";
+            allow?: boolean;
+        };
+        RegistrationPreferences: {
+            /** Format: uuid */
+            revision?: string;
+            travel: boolean;
+            reminders: boolean;
+            /** @enum {string} */
+            ticket?: "self" | "group";
+            /** @enum {string} */
+            pending?: "self" | "group";
+        };
+        RegistrationTravelCommand: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            action: "enable" | "list" | "approve" | "reject";
+            /** Format: uuid */
+            personId?: string;
+            /** Format: uuid */
+            revision?: string;
+        };
+        RegistrationTravelPage: {
+            enabled: boolean;
+            rows: {
+                canReview: boolean;
+                /** Format: uuid */
+                personId: string;
+                /** Format: uuid */
+                revision: string;
+                label: string;
+                /** @enum {string} */
+                ticket?: "self" | "group";
+                /** @enum {string} */
+                pending?: "self" | "group";
+            }[];
+        };
+        RegistrationGroupListRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+        };
+        RegistrationGroupList: {
+            scopes: string[];
+            categories: {
+                [key: string]: string;
+            };
+        };
+        RegistrationGroupQueryRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            scope: string;
+        };
+        RegistrationGroupDefinition: {
+            name: string;
+            details: string;
+            capacity: number;
+        };
+        RegistrationGroupCreateRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            scope: string;
+            name: string;
+            groups: components["schemas"]["RegistrationGroupDefinition"][];
+            participants: string[];
+        };
+        RegistrationGroupCreated: {
+            /** Format: uuid */
+            plan: string;
+        };
+        RegistrationGroupAudience: {
+            seal: string;
+            count: number;
+        };
+        RegistrationGroupView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            details: string;
+            capacity: number;
+            published: string | null;
+            publish?: components["schemas"]["RegistrationGroupAudience"];
+            withdraw?: components["schemas"]["RegistrationGroupAudience"];
+        };
+        RegistrationGroupPerson: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            draft: string | null;
+            visible: string | null;
+        };
+        RegistrationGroupSnapshot: {
+            /** Format: uuid */
+            event: string;
+            /** Format: uuid */
+            version: string;
+            scope: string;
+            revision: string;
+            /** Format: uuid */
+            plan: string;
+            /** @enum {string} */
+            mode: "assign" | "survey" | "view";
+            groups: components["schemas"]["RegistrationGroupView"][];
+            people: components["schemas"]["RegistrationGroupPerson"][];
+        };
+        RegistrationGroupChangeRequest: {
+            /** Format: uuid */
+            eventVersion: string;
+            scope: string;
+            /** Format: uuid */
+            plan: string;
+            /** Format: uuid */
+            operation: string;
+            revision: string;
+            /** @enum {string} */
+            action: "move" | "publish" | "withdraw";
+            /** Format: uuid */
+            from?: string;
+            /** Format: uuid */
+            to?: string;
+            people?: string[];
+            seal?: string;
+        };
+        RegistrationGroupResult: {
+            /** Format: uuid */
+            revision: string;
+            changedRecipients: number;
+        };
+        RegistrationFeeItem: {
+            /** Format: uuid */
+            itemId: string;
+            due?: number;
+            paid: number;
+        };
+        RegistrationFeeCharge: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            itemId: string;
+            due?: number;
+        };
+        RegistrationFeeLine: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            itemId: string;
+            amount: number;
+        };
+        RegistrationFeePayment: {
+            /** Format: uuid */
+            revision: string;
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "transfer";
+            lines: components["schemas"]["RegistrationFeeLine"][];
+        };
+        RegistrationFeePage: {
+            /** @enum {string} */
+            currency: "TWD";
+            /** Format: uuid */
+            ledgerVersion?: string;
+            items: components["schemas"]["RegistrationFeeItem"][];
+            payments: components["schemas"]["RegistrationFeePayment"][];
+        };
+        RegistrationFeeReceipt: {
+            /** Format: uuid */
+            ledgerVersion: string;
+            amount: number;
+        };
+        RegistrationFeeQuery: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            personId: string;
+        };
+        RegistrationFeeAssess: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            ledgerVersion?: string;
+            /** @enum {string} */
+            reason?: "correction" | "waiver";
+            charges: components["schemas"]["RegistrationFeeCharge"][];
+        };
+        RegistrationFeeCollect: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            ledgerVersion: string;
+            /** @enum {string} */
+            method: "cash" | "transfer";
+            amount: number;
+            lines: components["schemas"]["RegistrationFeeLine"][];
+        };
+        RegistrationFeeReverse: {
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: uuid */
+            ledgerVersion: string;
+            /** Format: uuid */
+            reverses: string;
+            /** @enum {string} */
+            reason: "wrong_allocation" | "duplicate" | "refund";
         };
         RegistrationRosterQuery: {
             contextVersion: string;
@@ -2421,6 +3335,7 @@ export interface components {
             }[];
         };
         RegistrationNoticeRequest: {
+            search?: string;
             contextVersion: string;
             /** Format: uuid */
             eventVersion: string;
@@ -2475,6 +3390,11 @@ export interface components {
         } | {
             /** @enum {string} */
             action: "publish" | "unpublish" | "open" | "close" | "archive";
+            /**
+             * Format: uuid
+             * @description Required for publish or open when a program exists. Must match the reviewed draft.
+             */
+            programRevision?: string;
             /** Format: uuid */
             operationId: string;
             /** Format: uuid */
@@ -2498,11 +3418,73 @@ export interface components {
             open: boolean;
             archived: boolean;
         };
+        RegistrationFormQuery: {
+            subjects: string[];
+        };
+        RegistrationFormList: {
+            rows: {
+                /** Format: uuid */
+                eventId: string;
+                /** Format: uuid */
+                eventVersion: string;
+                /** Format: uuid */
+                programRevision: string;
+                /** Format: uuid */
+                surfaceRevision: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** Format: date-time */
+                visibleUntil: string;
+                form: components["schemas"]["RegistrationProgramForm"];
+                /** @enum {boolean} */
+                submissionEnabled: false;
+            }[];
+        };
+        RegistrationFormAnswer: {
+            /** Format: uuid */
+            question: string;
+            values: string[];
+        };
+        RegistrationFormApplication: {
+            /** Format: uuid */
+            programRevision: string;
+            /** Format: uuid */
+            surfaceRevision: string;
+            common: components["schemas"]["RegistrationFormAnswer"][];
+            people: components["schemas"]["RegistrationFormAnswer"][][];
+        };
+        RegistrationFormReviewRequest: {
+            subjects: string[];
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            programRevision: string;
+            /** Format: uuid */
+            surfaceRevision: string;
+            common: components["schemas"]["RegistrationFormAnswer"][];
+            people: components["schemas"]["RegistrationFormAnswer"][][];
+        };
+        RegistrationFormReview: {
+            /** @enum {string} */
+            state: "confirmed" | "pending";
+            late: boolean;
+            full: boolean;
+            /** @enum {boolean} */
+            submissionEnabled: false;
+        };
+        RegistrationFormIssue: {
+            /** @enum {string} */
+            error: "invalid_answer" | "required_answer" | "hidden_answer";
+            /** Format: uuid */
+            question?: string;
+            person?: number;
+        };
         RegistrationSubmission: {
             /** Format: uuid */
             eventVersion: string;
             /** Format: uuid */
             operationId: string;
+            application?: components["schemas"]["RegistrationFormApplication"];
             subjects: string[];
         };
         RegistrationChange: {
@@ -4163,6 +5145,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Invalid or missing answer. Person -1 denotes a common answer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormIssue"];
+                };
+            };
             /** @description Outcome unknown. Retry the identical operation */
             503: {
                 headers: {
@@ -4299,6 +5290,1413 @@ export interface operations {
                 content?: never;
             };
             /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationSurface: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationSurfaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Current schedule. Enabled includes future schedules. Program revision is present only for an eligible layout. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationSurface"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision or invalid schedule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Read again before retrying */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPages"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationHomePages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPages"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRegistrationPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public information */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPage"];
+                };
+            };
+            /** @description Invalid request or identity headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationForms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFormQuery"];
+            };
+        };
+        responses: {
+            /** @description Active forms only. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormList"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviewRegistrationForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFormReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Current eligibility estimate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormReview"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid or missing answer. Person -1 denotes a common answer. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFormIssue"];
+                };
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    myRegistrationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationPreferenceCommand"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationPreferences"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationProgramRequest"];
+            };
+        };
+        responses: {
+            /** @description Current settings. An empty event has no draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationProgram"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision or invalid settings */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Read again before retrying */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationTravel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationTravelCommand"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationTravelPage"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pilot disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationReportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReportSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Authorized report summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationReportSummary"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationReportPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReportPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Authorized report preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationReportPreview"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationReportDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationReportDownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Authorized report download */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRegistrationGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationGroupListRequest"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped assignment data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationGroupList"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Groups disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createRegistrationGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationGroupCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped assignment data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationGroupCreated"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Groups disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    queryRegistrationGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationGroupQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped assignment data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationGroupSnapshot"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Groups disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeRegistrationGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationGroupChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Current event-scoped assignment data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationGroupResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Groups disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plan, roster or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    queryRegistrationFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFeeQuery"];
+            };
+        };
+        responses: {
+            /** @description TWD whole units. Assessment posts zero cash flow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFeePage"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration fees disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ledger, person or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assessRegistrationFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFeeAssess"];
+            };
+        };
+        responses: {
+            /** @description TWD whole units. Assessment posts zero cash flow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFeeReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration fees disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ledger, person or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    collectRegistrationFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFeeCollect"];
+            };
+        };
+        responses: {
+            /** @description TWD whole units. Assessment posts zero cash flow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFeeReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration fees disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ledger, person or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reverseRegistrationFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationFeeReverse"];
+            };
+        };
+        responses: {
+            /** @description TWD whole units. Assessment posts zero cash flow. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationFeeReceipt"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration fees disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ledger, person or event changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

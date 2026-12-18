@@ -12,6 +12,20 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.67 candidate adds separate Account family request and review
+transports and Operations finance and assignment actions. Always bind
+a member pass to the selected entry. Preserve session authentication,
+CSRF, private caching and explicit user review for every write. A lost
+response requires reconciliation before retry. Keep the same query
+through reminder preview, recipient review and confirmation. Permissions,
+pilot enrollment and intake remain server decisions.
+
+Use the reviewed program revision for publication. Keep the current
+event, program and surface revisions together for conditional form
+review. A successful preview reserves no seats. Registration pages use
+the anonymous client and expire at the earlier of the two deadlines.
+Report downloads require a fresh, single-use review for the same scope.
+
 The 1.1.66 candidate adds the registration client and a private, paged
 event catalog. Use the signed-in user's existing session. A zero retention
 ceiling disables creation, and intake remains disabled independently.
@@ -579,3 +593,19 @@ the published exact version in Admin. Existing renderer artifacts are unchanged.
 The Operations subset is synchronized from producer `74467d366b0f16659d4cc4c67e392eab62e89d9e` for optional managed-member email and the Admin meeting list collection IDs. The 20 pre-existing private service paths are removed from this browser SDK export; consumers must not use it for service-to-service calls. Email remains subject to the producer’s privacy scope. Admin consumers must keep their old-producer collection-ID fallback during the rollback window.
 
 The coordinated 1.1.35 release carries this contract through the existing version-tag workflow after merge and required verification. That workflow publishes all seven packages and the immutable renderer image; it does not activate a consumer or change frozen renderer artifacts. Website/Admin must pin the actually published Operations client and registry lockfiles, retain the old-producer fallbacks, and pass their required checks before release. Earlier candidate artifacts remain identified by their original commit and SHA-256; candidate integration is development evidence only.
+
+The registration pilot uses authenticated POSTs for participant preferences,
+ticket review, event programs, and reports. Each change carries the current
+event version. Copy into a blank draft only from a reviewed source. Omit the
+page selection for the whole form. An empty array is invalid. Reviewers must
+recheck free text, dates and references before publication. Report downloads
+repeat the reviewed filter and reportVersion. Request a fresh preview after
+expiry, revocation or uncertain delivery. Keep the workbook in memory until
+the operator saves it and never send it to the assistant. No client enables
+intake, handles passport images or delivers notifications.
+
+Use createPublicRegistrationClient with the current site origin for event
+information. Its list, home and page methods never use an account session,
+send a referrer or follow a redirect. The page link must be a canonical UUID.
+Keep raw links out of logs. Use manageRegistrationSurface only in the staff
+client after reviewing public text. Neither client authorizes admission.

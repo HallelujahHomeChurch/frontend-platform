@@ -33,6 +33,7 @@ function fixture(replies: (object | number)[] = []) {
       calls.push(req);
       const reply = replies.shift();
       if (reply === undefined) throw new Error('Unexpected request');
+      if (reply instanceof Response) return reply;
       return typeof reply === 'number'
         ? Response.json({error_code: 'registration_expired'}, {status: reply})
         : Response.json(reply);
@@ -42,6 +43,66 @@ function fixture(replies: (object | number)[] = []) {
 }
 
 describe('native registration', () => {
+  it('requires a binary workbook and preserves the reviewed snapshot on authentication refresh', async () => {
+    const headers = {'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+    const {client, calls, refresh} = fixture([401, new Response(new Uint8Array([80, 75, 3, 4]), {headers}), {}, new Response('', {headers}), new Response('invalid', {headers})]);
+    const download = () => client.registrationReportDownload(eventId, {
+      eventVersion, contextVersion: 'active', status: 'all', search: '', page: 1, pageSize: 10, kind: 'roster',
+      columns: ['label'], arrivedOnly: false, reportVersion: previewId
+    });
+    const file = await download();
+    expect(file.size).toBe(4);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(calls[1]?.headers.get('authorization')).toBe('Bearer renewed');
+    expect(calls[1]?.cache).toBe('no-store');
+    expect(await calls[0]?.text()).toEqual(await calls[1]?.text());
+    for (let i = 0; i < 3; i++) await expect(download()).rejects.toMatchObject({status: 502});
+  });
+
+  it('keeps preferences, ticket decisions, settings and reports on separate private routes', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}, {}]);
+    await client.myRegistrationPreferences(eventId, {eventVersion, entryId, subjectId: personId, action: 'reminders', allow: false});
+    await client.manageRegistrationTravel(eventId, {eventVersion, action: 'approve', revision: entryId, personId});
+    await client.manageRegistrationProgram(eventId, {eventVersion, action: 'query'});
+    const base = {eventVersion, contextVersion: 'active', status: 'all', search: ''} as const;
+    await client.registrationReportSummary(eventId, {...base, includeFinance: false});
+    await client.registrationReportPreview(eventId, {...base, page: 1, pageSize: 20, kind: 'roster', columns: ['label'], arrivedOnly: false});
+    const staff = '/gateway/api/admin/operations/registrations/events/' + eventId + '/';
+    expect(calls.map(req => new URL(req.url).pathname)).toEqual([
+      '/gateway/api/operations/me/registrations/events/' + eventId + '/preferences',
+      staff + 'travel', staff + 'program', staff + 'reports/summary', staff + 'reports/preview'
+    ]);
+    expect(calls.every(r => r.cache === 'no-store' && r.method === 'POST')).toBe(true);
+  });
+  it('keeps group creation, review and sealed changes on the selected event', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}]);
+    const base = {eventVersion, scope: 'shuttle_back'};
+    await client.listRegistrationGroups(eventId, {eventVersion});
+    await client.createRegistrationGroups(eventId, {...base, name: '回程', participants: [personId], groups: [{name: '接駁', capacity: 1, details: ''}]});
+    await client.queryRegistrationGroups(eventId, base);
+    await client.changeRegistrationGroups(eventId, {...base, operation: notice.operationId, plan: previewId, revision: entryId, action: 'publish', to: personId, seal: 'proof'});
+    expect(calls.map(r => new URL(r.url).pathname)).toEqual(['list', 'create', 'query', 'change'].map(action =>
+      '/gateway/api/admin/operations/registrations/events/' + eventId + '/groups/' + action));
+    expect(await calls[3].json()).toMatchObject({...base, seal: 'proof'});
+  });
+  it('keeps financial actions separate and binds the member pass to a specific entry', async () => {
+    const {client, calls} = fixture([{}, {}, {}, {}, {}]);
+    const base = {eventVersion, operationId: notice.operationId};
+    const versioned = {...base, ledgerVersion: previewId};
+    const line = {personId, itemId: entryId, amount: 150};
+    await client.queryRegistrationFees(eventId, {eventVersion, personId});
+    await client.assessRegistrationFees(eventId, {...base, charges: [{personId, itemId: entryId}]});
+    await client.collectRegistrationFees(eventId, {...versioned, amount: 150, method: 'cash', lines: [line]});
+    await client.reverseRegistrationFees(eventId, {...versioned, reverses: entryId, reason: 'duplicate'});
+    await client.issueMyRegistrationPass(eventId, {eventVersion, subjectId: personId, entryId});
+    for (const [i, action] of ['query', 'assess', 'collect', 'reverse'].entries()) {
+      expect(calls[i].method).toBe('POST');
+      expect(new URL(calls[i].url).pathname).toBe('/gateway/api/admin/operations/registrations/events/' + eventId + '/fees/' + action);
+      expect(calls[i].cache).toBe('no-store');
+    }
+    expect(await calls[2].json()).toMatchObject({lines: [line], ledgerVersion: previewId});
+    expect(await calls[4].json()).toEqual({eventVersion, subjectId: personId, entryId});
+  });
   it('reviews a pending cancellation against the whole party revision', async () => {
     const cancellation = {entryId, entryVersion: previewId, people: 2};
     const pending = {...roster, rows: [{...roster.rows[0], cancellation}]};
@@ -177,4 +238,24 @@ it('queries my own registrations without accepting a caller identity', async () 
   expect(calls[0].cache).toBe('no-store');
   expect(calls[0].redirect).toBe('error');
   expect(await calls[0].json()).toEqual(query);
+});
+
+it('uses authenticated no-store review and exposes only the validated answer location on 422', async () => {
+  const {client, calls} = fixture([{rows:[]}]);
+  await client.listRegistrationForms({subjects:[personId]});
+  expect(new URL(calls[0]!.url).pathname).toBe('/gateway/api/operations/me/registrations/forms/query');
+  expect(calls[0]?.cache).toBe('no-store');
+  const test = createOperationsClient({
+    baseUrl: '/gateway', getAccessToken: async () => 'test', refreshAfterUnauthorized: async () => null,
+    fetcher: async (input) => {
+      const request = new Request(input);
+      expect(request.url.endsWith('/' + eventId + '/forms/review')).toBe(true);
+      expect(request.cache).toBe('no-store');
+      return Response.json({error:'required_answer',question:entryId,person:-1,message:'private answer'}, {status:422});
+    }
+  });
+  const review = test.reviewRegistrationForm(eventId, {eventVersion, programRevision:previewId, surfaceRevision:entryId,
+    subjects:[personId], common:[], people:[[]]});
+  await expect(review).rejects.toMatchObject({status:422,code:'required_answer',question:entryId,person:-1});
+  await expect(review).rejects.not.toThrow('private answer');
 });
