@@ -1,0 +1,89 @@
+import {describe, expect, it, vi} from 'vitest';
+import {createRegistrationWindowsClient, type RegistrationWindow, type RegistrationWindowSubmission} from './index.js';
+
+const eventId = '10000000-0000-4000-8000-000000000001';
+const eventVersion = '20000000-0000-4000-8000-000000000001';
+const schedule: RegistrationWindow = {
+  eventId, title: 'Event', opensAt: '2027-01-01T00:00:00Z', closesAt: '2027-01-02T00:00:00Z',
+  endsAt: '2027-01-03T00:00:00Z', paused: false, testerIds: [eventId], managerIds: [],
+  draft: {annual: false, modules: [], settings: {}}
+};
+const submission: RegistrationWindowSubmission = {
+  eventId, eventVersion, mode: 'trial', operationId: eventId, subjects: [eventId],
+  application: {programRevision: eventId, surfaceRevision: eventVersion, common: [], people: [[]]}
+};
+const options = {
+  baseUrl: '/gateway',
+  getAccessToken: async () => 'initial',
+  refreshAfterUnauthorized: async () => { throw new Error('unexpected refresh'); }
+};
+
+describe('registration windows', () => {
+  it('posts each private command only to its own audience with all identifiers in JSON', async () => {
+    const sent: [string, unknown][] = [];
+    const {admin, me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+      const request = input instanceof Request ? input : new Request(input);
+      expect(request.method).toBe('POST');
+      expect(request.cache).toBe('no-store');
+      expect(request.redirect).toBe('error');
+      expect(request.referrerPolicy).toBe('no-referrer');
+      expect(request.headers.get('authorization')).toBe('Bearer initial');
+      expect(request.headers.get('content-type')).toBe('application/json');
+      const url = new URL(request.url);
+      sent.push([url.pathname + url.search, await request.json()]);
+      return Response.json({rows: [], managed: []});
+    }});
+    const staff = '/gateway/api/admin/operations/registrations/windows/';
+    const member = '/gateway/api/operations/me/registrations/windows/';
+    const desk = {eventId, mode: 'live', page: 1, size: 100} as const;
+    const decision = {eventId, mode: 'trial', entryId: eventId, entryVersion: eventVersion, decision: 'reject'} as const;
+    const reset = {eventId, eventVersion};
+    const edit = {...schedule, eventVersion};
+    await admin.query({eventId});
+    await admin.preview(schedule);
+    await admin.save(edit);
+    await admin.desk(desk);
+    await admin.decide(decision);
+    await admin.reset(reset);
+    expect(await me.query({})).toEqual({rows: [], managed: []});
+    await me.review(submission);
+    await me.submit(submission);
+    await me.desk(desk);
+    await me.decide(decision);
+    await me.reset(reset);
+    expect(sent).toEqual([
+      [staff + 'query', {eventId}], [staff + 'preview', schedule], [staff + 'save', edit],
+      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset],
+      [member + 'query', {}], [member + 'review', submission], [member + 'submit', submission],
+      [member + 'desk', desk], [member + 'decide', decision], [member + 'reset', reset]
+    ]);
+  });
+
+  it('refreshes a 401 once and preserves mode, operation ID and body, then stops on conflict', async () => {
+    const refreshAfterUnauthorized = vi.fn(async () => 'renewed');
+    const tokens: (string | null)[] = [];
+    const live = {...submission, mode: 'live'} as const;
+    const {me} = createRegistrationWindowsClient({...options, refreshAfterUnauthorized, fetcher: async input => {
+      const request = input instanceof Request ? input : new Request(input);
+      expect(await request.json()).toEqual(live);
+      tokens.push(request.headers.get('authorization'));
+      return Response.json({error: 'stale_version'}, {status: tokens.length === 1 ? 401 : 409});
+    }});
+    await expect(me.submit(live)).rejects.toMatchObject({status: 409, code: 'stale_version'});
+    expect(tokens).toEqual(['Bearer initial', 'Bearer renewed']);
+    expect(refreshAfterUnauthorized).toHaveBeenCalledExactlyOnceWith('initial');
+  });
+
+  it('propagates cancellation and denies unexpected base URLs before dispatch', async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      new Request(input).signal.throwIfAborted();
+      return Response.json({});
+    });
+    expect(() => createRegistrationWindowsClient({...options, fetcher, baseUrl: '/gateway?override'})).toThrow();
+    controller.abort();
+    const {admin} = createRegistrationWindowsClient({...options, fetcher});
+    await expect(admin.query({}, controller.signal)).rejects.toMatchObject({name: 'AbortError'});
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+});

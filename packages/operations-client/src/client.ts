@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch';
+import {registrationWindows} from './registration-windows.js';
 import type {components, operations, paths} from './generated.js';
 import type {OperationsAccessSnapshot} from './access.js';
 
@@ -115,17 +116,24 @@ export function createPublicRegistrationClient(options: {baseUrl: string; fetche
   };
 }
 
-export function createOperationsClient(options: {
+export type OperationsClientOptions = {
   baseUrl: string;
   getAccessToken: () => Promise<string | null>;
   refreshAfterUnauthorized: (rejectedToken: string) => Promise<string | null>;
   fetcher?: typeof fetch;
-}) {
+};
+
+export function createRegistrationWindowsClient(options: OperationsClientOptions) {
+  const {raw, unwrap} = operationsTransport(options);
+  return registrationWindows(raw, unwrap);
+}
+
+function operationsTransport(options: OperationsClientOptions) {
   const fetcher = options.fetcher ?? fetch;
   const baseUrl = absoluteBaseUrl(options.baseUrl);
   const visitorBookingPrefix = baseUrl + '/api/operations/booking/';
   const authenticatedFetch: typeof fetch = async (input, init) => {
-    const incoming = new Request(input, init);
+    const incoming = input instanceof Request && !init ? input : new Request(input, init);
     if (incoming.url === baseUrl + guestPath) return fetcher(await anonymousGuest(incoming));
     if (incoming.url.startsWith(baseUrl + guestPath)) throw new OperationsApiError(400, 'invalid_registration');
     const publicPages = baseUrl + publicEventPath;
@@ -158,6 +166,19 @@ export function createOperationsClient(options: {
     }
   });
 
+  async function unwrap<T>(request: Promise<{data?: T; error?: unknown; response: Response}>): Promise<T> {
+    const result = await request;
+    if (result.error !== undefined || !result.response.ok) throw await apiError(result.response, result.error);
+    if (result.data === undefined) throw new OperationsApiError(result.response.status, 'invalid_response');
+    return result.data;
+  }
+
+  return {raw, unwrap};
+}
+
+export function createOperationsClient(options: OperationsClientOptions) {
+  const {raw, unwrap} = operationsTransport(options);
+
   async function workbook(result: {data?: Blob; error?: unknown; response: Response}): Promise<Blob> {
     if (!result.response.ok) throw await apiError(result.response, result.error);
     const type = result.response.headers.get('content-type')?.split(';')[0];
@@ -169,13 +190,6 @@ export function createOperationsClient(options: {
     if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
       throw new OperationsApiError(502, 'invalid_response');
     }
-    return result.data;
-  }
-
-  async function unwrap<T>(request: Promise<{data?: T; error?: unknown; response: Response}>): Promise<T> {
-    const result = await request;
-    if (result.error !== undefined || !result.response.ok) throw await apiError(result.response, result.error);
-    if (result.data === undefined) throw new OperationsApiError(result.response.status, 'invalid_response');
     return result.data;
   }
 
@@ -423,7 +437,7 @@ function withToken(request: Request, token: string | null): Request {
   headers.set('accept', 'application/json');
   if (token) headers.set('authorization', `Bearer ${token}`);
   else headers.delete('authorization');
-  return new Request(request, {headers});
+  return new Request(request, {headers, referrerPolicy: request.referrerPolicy});
 }
 
 async function apiError(response: Response, body: unknown): Promise<OperationsApiError> {
