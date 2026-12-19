@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: ea2d18f3b8e42fe9e1544a0af2fb7e97860e1824
+x-hhc-public-contract-source: dc8b8a0ea67f2989ef75f9022c268f0175be83a5
 servers:
   - url: /
     description: Direct service probe base.
@@ -30,6 +30,29 @@ paths:
         '200':
           description: Download the three-tab annual office workbook
           content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/office-check:
+    post:
+      tags: [Operations]
+      operationId: checkRegistrationWindowOffice
+      summary: Inspect or confirm one pending document revision
+      description: Requires current manage and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:documents
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeCheck' } } }
+      responses:
+        '200':
+          description: Inspect or confirm one pending document revision
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeResult' } } }
         '400': { description: Invalid command or trusted identity }
         '401': { description: Authentication required }
         '403': { description: Registration authority denied }
@@ -3504,6 +3527,61 @@ components:
         until: { type: string, format: date-time }
         headers: { type: array, maxItems: 14, items: { type: string } }
         rows: { type: array, maxItems: 10000, items: { type: array, maxItems: 14, items: { type: string } } }
+        targets: { type: object, additionalProperties: { $ref: '#/components/schemas/RegistrationOfficeTarget' } }
+    RegistrationOfficeTarget:
+      type: object
+      additionalProperties: false
+      required: [entryId, subjectId, snapshotId]
+      properties:
+        entryId: {type: string, format: uuid}
+        subjectId: {type: string, format: uuid}
+        snapshotId: {type: string, format: uuid}
+    RegistrationWindowOfficeCheck:
+      type: object
+      additionalProperties: false
+      required: [eventId,eventVersion,proofId,action,entryId,subjectId,snapshotId]
+      properties:
+        eventId: {type: string, format: uuid}
+        eventVersion: {type: string, format: uuid}
+        proofId: {type: string, format: uuid}
+        action: {type: string, enum: [inspect,confirm]}
+        entryId: {type: string, format: uuid}
+        subjectId: {type: string, format: uuid}
+        snapshotId: {type: string, format: uuid}
+        inspectionId: {type: string, format: uuid}
+    RegistrationWindowOfficeResult:
+      type: object
+      additionalProperties: false
+      required: [Event,Version,Entry,Subject,Snapshot,Proof,Until,Checked,Document]
+      properties:
+        Event: {type: string, format: uuid}
+        Version: {type: string, format: uuid}
+        Entry: {type: string, format: uuid}
+        Subject: {type: string, format: uuid}
+        Snapshot: {type: string, format: uuid}
+        Proof: {type: string, format: uuid}
+        Until: {type: string, format: date-time}
+        Checked: {type: boolean}
+        Document:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [Name,Birthday,Gender,Revision,Passport]
+          properties:
+            Name: {type: string}
+            Birthday: {type: string}
+            Gender: {type: string}
+            Revision: {type: string, format: uuid}
+            Passport:
+              type: object
+              additionalProperties: false
+              required: [Family,Given,Number,Expiry,Nationality,IssuingCountry]
+              properties:
+                Family: {type: string}
+                Given: {type: string}
+                Number: {type: string}
+                Expiry: {type: string}
+                Nationality: {type: string}
+                IssuingCountry: {type: string}
     RegistrationWindowReset:
       type: object
       additionalProperties: false
@@ -3544,8 +3622,15 @@ components:
         surfaceRevision: { type: string, format: uuid }
         layout: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowLayout' } }
         form: { $ref: '#/components/schemas/RegistrationProgramForm' }
-        receipt: { $ref: '#/components/schemas/RegistrationWindowReceipt' }
+        dependentTicketSubjects:
+          type: array
+          minItems: 1
+          maxItems: 99
+          uniqueItems: true
+          description: Dependent subject references on the applicant's own live receipt for separate Account checks
+          items: { type: string, format: uuid }
         ticketFollowUp: { type: boolean, description: Eligible to check the original applicant's ticket status via Account }
+        receipt: { $ref: '#/components/schemas/RegistrationWindowReceipt' }
     RegistrationWindowMemberList:
       type: object
       additionalProperties: false
