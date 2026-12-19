@@ -1570,6 +1570,20 @@ describe('HHC UI primitives', () => {
     expect(onPageChange).toHaveBeenCalledWith(2);
   });
 
+  it('jumps to a birthday without committing until the day is chosen', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn();
+    render(<DatePicker quickNavigation label="Birthday" value="2026-12-02" onChange={save}
+      labels={{calendar:'Choose date',previous:'Previous',next:'Next'}}/>);
+    await user.click(screen.getByRole('button',{name:/Choose date/}));
+    const [year, month] = screen.getAllByRole('combobox');
+    await user.selectOptions(year, '1984');
+    await user.selectOptions(month, 'Feb');
+    expect(save).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button',{name:/February 29, 1984/}));
+    expect(save).toHaveBeenCalledWith('1984-02-29');
+  });
+
   it('keeps dates before the borrowing window unavailable', async () => {
     const user = userEvent.setup();
     render(<DatePicker label="Booking day" value="2026-12-02" minValue="2026-12-02"
@@ -1642,4 +1656,20 @@ it.each(['mouse', 'touch'] as const)('toggles a custom Button Menu trigger repea
   expect(onOutside).toHaveBeenCalledOnce();
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   expect(screen.getByRole('button', {name: 'Outside'})).toHaveFocus();
+});
+
+it.each(['mouse', 'touch'] as const)('closes an open Select on a second %s press', async pointer => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(<Select label="Relationship" items={[{id:'mother',label:'Mother'}]} onSelectionChange={change}/>);
+  const trigger = screen.getByRole('button',{name:/Relationship/});
+  const press = () => pointer === 'mouse' ? user.click(trigger) : user.pointer([{keys:'[TouchA>]',target:trigger},{keys:'[/TouchA]'}]);
+  for (let cycle = 0; cycle < 2; cycle++) {
+    await press();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await press();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded','false');
+  }
+  expect(change).not.toHaveBeenCalled();
 });
