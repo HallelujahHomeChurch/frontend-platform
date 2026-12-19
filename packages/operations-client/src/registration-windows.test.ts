@@ -87,3 +87,30 @@ describe('registration windows', () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 });
+
+it('keeps office proofs admin-only, no-store and single use even on a 401', async () => {
+  const body = {eventId, eventVersion, proofId: eventId};
+  const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+    const r = input as Request;
+    expect(r.cache).toBe('no-store');
+    expect(r.redirect).toBe('error');
+    expect(r.referrerPolicy).toBe('no-referrer');
+    expect(r.method).toBe('POST');
+    expect(new URL(r.url).pathname).toMatch(/^\/gateway\/api\/admin\/operations\/registrations\/windows\/office-(download|view)$/);
+    expect(await r.json()).toMatchObject(body);
+    return Response.json({}, {status: 401});
+  });
+  const {admin, me} = createRegistrationWindowsClient({...options, fetcher});
+  expect(me).not.toHaveProperty('officeView');
+  expect(me).not.toHaveProperty('officeDownload');
+  await expect(admin.officeView({...body, view: 'missing'})).rejects.toMatchObject({status: 401});
+  await expect(admin.officeDownload(body)).rejects.toMatchObject({status: 401});
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('rejects a disguised error page in place of the office workbook', async () => {
+  const {admin} = createRegistrationWindowsClient({...options, fetcher: async () => new Response('unauthorized', {
+    headers: {'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
+  })});
+  await expect(admin.officeDownload({eventId, eventVersion, proofId: eventId})).rejects.toMatchObject({status: 502});
+});

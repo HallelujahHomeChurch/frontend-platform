@@ -9,11 +9,57 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 66564160a5a17c58e1e2f91fa4b82311bf418e05
+x-hhc-public-contract-source: 524028bc4c391096f1f4cc60a417cf9e4c9a95cd
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/admin/operations/registrations/windows/office-download:
+    post:
+      tags: [Operations]
+      operationId: downloadRegistrationWindowOffice
+      summary: Download the three-tab annual office workbook
+      description: Requires current manage, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:export
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeDownload' } } }
+      responses:
+        '200':
+          description: Download the three-tab annual office workbook
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/office-view:
+    post:
+      tags: [Operations]
+      operationId: viewRegistrationWindowOffice
+      summary: Read one annual office table
+      description: Requires current manage and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:logistics
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeView' } } }
+      responses:
+        '200':
+          description: Read one annual office table
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeTable' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
   /api/admin/operations/registrations/windows/query:
     post:
       tags: [Operations]
@@ -3351,6 +3397,7 @@ components:
         paused: { type: boolean }
         phase: { type: string, enum: [scheduled, open, closed, paused] }
         trialCount: { type: integer, minimum: 0 }
+        officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
         liveCount: { type: integer, minimum: 0 }
     RegistrationWindowPreview:
       type: object
@@ -3429,6 +3476,34 @@ components:
         entryVersion: { type: string, format: uuid }
         mode: { type: string, enum: [trial, live] }
         decision: { type: string, enum: [approve, reject] }
+    RegistrationWindowOfficeDownload:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, proofId]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        proofId: { type: string, format: uuid }
+    RegistrationWindowOfficeView:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, proofId, view]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        proofId: { type: string, format: uuid }
+        view: { type: string, enum: [roster, tickets, missing] }
+    RegistrationWindowOfficeTable:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, view, until, headers, rows]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        view: { type: string, enum: [roster, tickets, missing] }
+        until: { type: string, format: date-time }
+        headers: { type: array, maxItems: 14, items: { type: string } }
+        rows: { type: array, maxItems: 10000, items: { type: array, maxItems: 14, items: { type: string } } }
     RegistrationWindowReset:
       type: object
       additionalProperties: false
