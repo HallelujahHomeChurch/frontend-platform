@@ -360,16 +360,18 @@ export interface ProductAccountMenuProps extends Pick<AccountMenuProps, 'user' |
     website: ProductAccountDestination;
     account: ProductAccountDestination;
     booking?: ProductAccountDestination;
+    secureTransfer?: ProductAccountDestination;
     admin?: ProductAccountDestination;
   };
 }
 
 export function ProductAccountMenu({destinations, ...props}: ProductAccountMenuProps) {
-  const {website, account, booking, admin} = destinations;
+  const {website, account, booking, secureTransfer, admin} = destinations;
   const links: AccountMenuLink[] = [
     {id: 'website', ...website},
     {id: 'account', ...account},
     ...(booking ? [{id: 'booking', ...booking}] : []),
+    ...(secureTransfer ? [{id: 'secure-transfer', ...secureTransfer}] : []),
     ...(admin ? [{id: 'admin', ...admin}] : [])
   ];
   return <AccountMenu {...props} links={links} />;

@@ -18,6 +18,7 @@ export const staffPermissionCatalog = [
   'operations:resources:read', 'operations:resources:write',
   'operations:reservations:read', 'operations:reservations:approve',
   'operations:registrations:manage', 'operations:registrations:assigned',
+  'operations:secure-transfer:receive',
   'memberships:read', 'memberships:manage',
   'audit:read'
 ] as const;
@@ -48,6 +49,7 @@ export const adminDestinations = [
   {id: 'presenter-line', path: '/presenter/line', permission: 'presenter:line:manage'},
   {id: 'donation-sandbox', path: '/donations/sandbox', permission: 'donations:sandbox:test'},
   {id: 'registrations', path: '/operations/registrations', permission: 'operations:registrations:manage'},
+  {id: 'secure-transfer', path: '/secure', permission: 'operations:secure-transfer:receive'},
   {id: 'data-requests', path: '/data-requests', permission: '*'}
 ] as const;
 
@@ -55,10 +57,14 @@ export type AdminDestination = typeof adminDestinations[number];
 export type AdminDestinationId = AdminDestination['id'];
 
 export function authorizedAdminDestinations(permissions: readonly string[]): AdminDestination[] {
-  // Account requires a named registration grant even for wildcard staff.
-  return adminDestinations.filter(destination => destination.id === 'registrations'
-    ? permissions.includes(destination.permission) || permissions.includes('operations:registrations:assigned')
-    : hasPermission(permissions, destination.permission));
+  // A wildcard alone cannot authorize either destination.
+  return adminDestinations.filter(destination => {
+    if (destination.id === 'secure-transfer') return permissions.includes(destination.permission);
+    if (destination.id === 'registrations') {
+      return permissions.includes(destination.permission) || permissions.includes('operations:registrations:assigned');
+    }
+    return hasPermission(permissions, destination.permission);
+  });
 }
 
 export function findAdminDestination(id: string): AdminDestination | undefined {
