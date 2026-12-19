@@ -60,10 +60,13 @@ export type FamilyLinkInput =
   | {action: 'invite_email'; email: string; shareContact?: boolean; relationship?: FamilyRelationship}
   | {action: 'confirm'; linkId: string; shareContact?: boolean; relationship?: FamilyRelationship}
   | {action: 'invite'; shareContact?: never}
+  | {action: 'withdraw_sent'; linkId:string; shareContact?:never}
   | {action: 'withdraw_email'; shareContact?: never}
   | {action: 'accept'; code: string; shareContact?: never}
   | {action: 'remove' | 'enable' | 'disable'; linkId: string; shareContact?: never};
 export interface FamilyLink {
+  outgoing?: true;
+  maskedEmail?: string;
   linkId: string;
   state: 'invited' | 'waiting' | 'confirm' | 'linked';
   displayName?: string;
@@ -109,7 +112,7 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
   return {
     async searchFamily(query: string): Promise<FamilyMatch[]> {
       const text = query.trim();
-      if ([...text].length < 2 || [...text].length > 64 || text.includes('@')) throw new TypeError('Invalid family search');
+      if ([...text].length < 2 || [...text].length > 254 || /[\p{Cc}]/u.test(text)) throw new TypeError('Invalid family search');
       const response = await transport('/me/family/links', {...options, method:'POST', body:{action:'search',query:text}});
       if (!record(response) || !Array.isArray(response.matches) || response.matches.length > 5) invalid();
       return response.matches.map((item: unknown) => {
@@ -122,7 +125,7 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
     async listFamilyLinks(): Promise<{items: FamilyLink[]; discoverable?: boolean}> {
       const response = await transport('/me/family/links', {...options, method: 'GET'});
       if (!record(response) || !Array.isArray(response.items)) invalid();
-      const items = response.items.map(readLink);
+      const items: FamilyLink[] = response.items.map(readLink);
       if (response.relationships !== undefined) {
         if (!record(response.relationships)) invalid();
         const links = new Map(items.map(item => [item.linkId, item]));
@@ -135,6 +138,23 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
         }
       }
       if (response.discoverable !== undefined && typeof response.discoverable !== 'boolean') invalid();
+      // Sender receipts are separate from real link IDs and never grant contact access.
+      if (response.outgoing !== undefined) {
+        if (!Array.isArray(response.outgoing)) invalid();
+        const ids = new Set(items.map(item => item.linkId));
+        for (const sent of response.outgoing) {
+          if (!record(sent) || Object.keys(sent).some(k=>!['id','nickname','maskedEmail','relationship','expiresAt'].includes(k)) ||
+              !uuid(sent.id) || ids.has(sent.id as string) ||
+              typeof sent.maskedEmail !== 'string' || !/^[^@\s]\*{3}@[^@\s]\*{3}$/u.test(sent.maskedEmail) ||
+              (sent.nickname !== undefined && (typeof sent.nickname !== 'string' || !sent.nickname.trim() || sent.nickname.includes('@'))) ||
+              (sent.relationship !== undefined && !isFamilyRelationship(sent.relationship)) ||
+              typeof sent.expiresAt !== 'string' || !Number.isFinite(Date.parse(sent.expiresAt))) invalid();
+          ids.add(sent.id as string);
+          items.push({linkId:sent.id as string, state:'waiting', outgoing:true,
+            displayName:sent.nickname ?? sent.maskedEmail, maskedEmail:sent.maskedEmail,
+            expiresAt:sent.expiresAt, relationship:sent.relationship, autoJoin:false, mutualAutoJoin:false});
+        }
+      }
       return response.discoverable === undefined ? {items} : {items,discoverable:response.discoverable};
     },
     async changeFamilyLink(input: FamilyLinkInput): Promise<FamilyLinkResult> {
