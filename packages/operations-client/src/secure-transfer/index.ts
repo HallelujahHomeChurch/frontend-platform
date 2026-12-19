@@ -162,3 +162,5 @@ export async function openClaimedTransfer(ctx: TransferContext, kid: string, pri
   check(header.expiresAtMs > Date.now())
   return text
 }
+
+export * from './client.js'
