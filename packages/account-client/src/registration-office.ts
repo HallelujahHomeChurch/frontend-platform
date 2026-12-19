@@ -4,7 +4,7 @@ import type {DataRequestsOptions} from './data-requests.js';
 type Action = 'roster' | 'tickets' | 'missing' | 'download';
 type Passenger = {entryId: string; subjectId: string; snapshotId: string};
 export type OfficeChallenge = {
-  authorityId?: string;
+  authorityId: string;
   assignmentId?: string;
   eventId: string;
   eventVersion: string;
@@ -18,10 +18,10 @@ export function createRegistrationOfficeClient(send: Transport) {
     async challenge(input: OfficeChallenge, signal?: AbortSignal): Promise<string> {
       const {eventId, eventVersion, action} = input;
       const scope = {
-        ...(input.authorityId !== undefined ? {authorityId:input.authorityId} : {}),
+        authorityId: input.authorityId,
         ...(input.assignmentId !== undefined ? {assignmentId:input.assignmentId} : {})
       };
-      if ((input.assignmentId && !input.authorityId) || !Object.values(scope).every(valid)) throw new TypeError('Invalid authority');
+      if (!Object.values(scope).every(valid)) throw new TypeError('Invalid authority');
       const person = input.action === 'inspect' || input.action === 'confirm'
         ? {entryId: input.entryId, subjectId: input.subjectId, snapshotId: input.snapshotId,
           ...(input.action === 'confirm' ? {inspectionId: input.inspectionId} : {})} : {};
