@@ -130,3 +130,9 @@ it('reads masked sent invitations separately and withdraws one receipt',async()=
   await api.changeFamilyLink({action:'withdraw_sent',linkId:requestId});
   await expect(api.listFamilyLinks()).rejects.toThrow();
 });
+
+it('declines only an incoming invitation, never sends a general unlink command',async()=>{
+  const transport=vi.fn().mockResolvedValue({ok:true});
+  await createAccountFamilyClient(transport).changeFamilyLink({action:'decline',linkId:requestId});
+  expect(transport).toHaveBeenCalledWith('/me/family/links',expect.objectContaining({body:{action:'decline',linkId:requestId}}));
+});

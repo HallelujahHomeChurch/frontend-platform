@@ -63,7 +63,7 @@ export type FamilyLinkInput =
   | {action: 'withdraw_sent'; linkId:string; shareContact?:never}
   | {action: 'withdraw_email'; shareContact?: never}
   | {action: 'accept'; code: string; shareContact?: never}
-  | {action: 'remove' | 'enable' | 'disable'; linkId: string; shareContact?: never};
+  | {action: 'decline' | 'remove' | 'enable' | 'disable'; linkId: string; shareContact?: never};
 export interface FamilyLink {
   outgoing?: true;
   maskedEmail?: string;
