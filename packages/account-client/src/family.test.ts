@@ -88,3 +88,20 @@ it('rejects misplaced or malformed contact consent before calling the transport'
   await expect(client.changeFamilyLink({action: 'confirm', linkId: requestId, shareContact: 'false'})).rejects.toThrow(TypeError);
   expect(transport).not.toHaveBeenCalled();
 });
+
+it('distinguishes the sender’s description from my own label and accepts older lists', async () => {
+  const item = {linkId: requestId, state:'linked', autoJoin:false, mutualAutoJoin:false};
+  const relationships = {[requestId]:'mother'};
+  const send = vi.fn().mockResolvedValueOnce({items:[{...item,state:'confirm'}], relationships})
+    .mockResolvedValueOnce({items:[item],relationships})
+    .mockResolvedValueOnce({items:[] ,relationships})
+    .mockResolvedValueOnce({items:[item], relationships:{[requestId]:'other:  '}})
+    .mockResolvedValue({ok:true});
+  const api = createAccountFamilyClient(send);
+  expect((await api.listFamilyLinks()).items[0]).toEqual({...item,state:'confirm',invitedAs:'mother'});
+  expect((await api.listFamilyLinks()).items[0]).toEqual({...item,relationship:'mother'});
+  await expect(api.listFamilyLinks()).rejects.toThrow();
+  await expect(api.listFamilyLinks()).rejects.toThrow();
+  await expect(api.changeFamilyLink({action:'relationship',linkId:requestId,relationship:'other:阿姨'})).resolves.toEqual({ok:true});
+  await expect(api.changeFamilyLink({action:'relationship',linkId:requestId,relationship:'other:'})).rejects.toThrow();
+});
