@@ -95,6 +95,7 @@ type Local = Awaited<ReturnType<typeof createTransferDevice>> & { deviceId: stri
 async function keyStore(
   owner: string,
   operation: 'get' | 'put' | 'delete',
+  expectedId?: string,
   record?: Local,
 ): Promise<Local | undefined> {
   valid(owner)
@@ -108,12 +109,17 @@ async function keyStore(
     return await new Promise<Local | undefined>((resolve, reject) => {
       const tx = db.transaction('devices', operation === 'get' ? 'readonly' : 'readwrite')
       const store = tx.objectStore('devices')
-      const r =
-        operation === 'put'
-          ? store.put(record, owner)
-          : operation === 'delete'
-            ? store.delete(owner)
-            : store.get(owner)
+      const r = store.get(owner)
+      if (operation !== 'get') {
+        r.onsuccess = () => {
+          if (r.result?.deviceId !== expectedId) {
+            if (operation === 'put') tx.abort()
+            return
+          }
+          if (operation === 'put') store.put(record, owner)
+          else store.delete(owner)
+        }
+      }
       tx.oncomplete = () => resolve(operation === 'get' ? r.result : undefined)
       tx.onabort = () => reject(new Error('Device storage unavailable'))
     })
@@ -149,6 +155,10 @@ export function staffTransfers(post: TransferPost, accountId: string) {
     })
     valid(opened.protectedHeader.typ === 'hhc-device-proof' && opened.plaintext.length === 36)
     signal?.throwIfAborted()
+    if (action === 'approve' || action === 'claim' || action === 'register') {
+      valid((await local()).deviceId === device.deviceId)
+      signal?.throwIfAborted()
+    }
     return response(await post(base + action, { ...details, otp, proof: decode(opened.plaintext) }, signal))
   }
   async function devices(signal?: AbortSignal) {
@@ -171,19 +181,27 @@ export function staffTransfers(post: TransferPost, accountId: string) {
   return {
     devices,
     async register(otp: string, signal?: AbortSignal) {
-      const found = await devices(signal)
-      valid(!found.localId)
-      const device = { deviceId: crypto.randomUUID(), ...(await createTransferDevice()) }
-      signal?.throwIfAborted()
-      await keyStore(accountId, 'put', device)
-      valid((await prove('register', device, otp, signal)).ok === true)
+      // Serialize enrollment through the server response as well as the local write.
+      valid(navigator.locks)
+      await navigator.locks.request('hhc-transfer-register:' + accountId, { ifAvailable: true }, async lock => {
+        valid(lock)
+        const previous = await keyStore(accountId, 'get')
+        const found = await devices(signal)
+        valid(!found.localId)
+        const device = { deviceId: crypto.randomUUID(), ...(await createTransferDevice()) }
+        signal?.throwIfAborted()
+        await keyStore(accountId, 'put', previous?.deviceId, device)
+        valid((await prove('register', device, otp, signal)).ok === true)
+      })
     },
-    async approve(otp: string, signal?: AbortSignal) {
-      valid((await prove('approve', await local(), otp, signal)).ok === true)
+    async approve(otp: string, deviceId: string, signal?: AbortSignal) {
+      const device = await local()
+      valid(device.deviceId === deviceId)
+      valid((await prove('approve', device, otp, signal)).ok === true)
     },
     async revoke(deviceId: string, otp: string, signal?: AbortSignal) {
       valid(response(await post(base + 'revoke', { deviceId, otp }, signal)).ok === true)
-      if ((await keyStore(accountId, 'get'))?.deviceId === deviceId) await keyStore(accountId, 'delete')
+      await keyStore(accountId, 'delete', deviceId)
     },
     async count(signal?: AbortSignal) {
       const { count } = await prove('count', await local(), undefined, signal)
@@ -205,8 +223,9 @@ export function staffTransfers(post: TransferPost, accountId: string) {
       )
       return rows as TransferRow[]
     },
-    async claim(row: TransferRow, otp: string, signal?: AbortSignal) {
+    async claim(row: TransferRow, otp: string, deviceId: string, signal?: AbortSignal) {
       const device = await local()
+      valid(device.deviceId === deviceId)
       const deadline = Date.now() + 60000
       const data = await prove('claim', device, otp, signal, row.id)
       const ctx = data.context as TransferContext

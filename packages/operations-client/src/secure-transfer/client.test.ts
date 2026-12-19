@@ -65,10 +65,53 @@ it('binds every inbox and count read to a fresh device challenge without OTP', a
       return { rows: [], count: 0 }
     })
     const client = staffTransfers(post, 'staff')
+    await expect(client.approve('123456', 'other')).rejects.toThrow()
+    await expect(client.claim({id: 'row', name: '', sentAt: 1, expiresAt: 2, passwordRequired: false}, '123456', 'other')).rejects.toThrow()
+    expect(post).not.toHaveBeenCalled()
     await client.inbox()
     await client.count()
     await client.inbox()
     expect(post).toHaveBeenCalledTimes(6)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('never replaces or deletes a device installed by another tab', async () => {
+  const put = vi.fn()
+  const remove = vi.fn()
+  vi.stubGlobal('navigator', { locks: { request: (_: string, _options: unknown, fn: (lock: object) => unknown) => fn({}) } })
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      const open = {
+        onsuccess: () => {},
+        result: {
+          close: () => {},
+          transaction: (_: string, mode: string) => {
+            const read = { result: { deviceId: mode === 'readonly' ? 'old' : 'new' }, onsuccess: () => {} }
+            const tx = {
+              oncomplete: () => {},
+              onabort: () => {},
+              abort: () => tx.onabort(),
+              objectStore: () => ({ get: () => read, put, delete: remove }),
+            }
+            queueMicrotask(() => { read.onsuccess(); tx.oncomplete() })
+            return tx
+          },
+        },
+      }
+      queueMicrotask(() => open.onsuccess())
+      return open
+    },
+  })
+  try {
+    const post = vi.fn().mockResolvedValueOnce({ devices: [] }).mockResolvedValueOnce({ ok: true })
+    const client = staffTransfers(post, 'staff')
+    await expect(client.register('123456')).rejects.toThrow()
+    await client.revoke('old', '123456')
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(put).not.toHaveBeenCalled()
+    expect(remove).not.toHaveBeenCalled()
   } finally {
     vi.unstubAllGlobals()
   }
