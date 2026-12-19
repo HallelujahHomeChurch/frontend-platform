@@ -45,6 +45,9 @@ describe('registration windows', () => {
     await admin.desk(desk);
     await admin.decide(decision);
     await admin.reset(reset);
+    const pause = {eventId, controlVersion: eventVersion, paused: true};
+    await admin.pause(pause);
+    expect(me).not.toHaveProperty('pause');
     expect(await me.query({})).toEqual({rows: [], managed: []});
     await me.review(submission);
     await me.submit(submission);
@@ -53,7 +56,7 @@ describe('registration windows', () => {
     await me.reset(reset);
     expect(sent).toEqual([
       [staff + 'query', {eventId}], [staff + 'preview', schedule], [staff + 'save', edit],
-      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset],
+      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause],
       [member + 'query', {}], [member + 'review', submission], [member + 'submit', submission],
       [member + 'desk', desk], [member + 'decide', decision], [member + 'reset', reset]
     ]);

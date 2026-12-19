@@ -31,6 +31,9 @@ export function registrationWindows(
 ) {
   return {
     admin: {
+      pause(body: components['schemas']['RegistrationWindowControl'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowControlResult']> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/pause', {...options, signal, body}));
+      },
       officeCheck(body: components['schemas']['RegistrationWindowOfficeCheck'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeResult']> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-check', {...options, signal, body}));
       },

@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: dc8b8a0ea67f2989ef75f9022c268f0175be83a5
+x-hhc-public-contract-source: 0422531835e84f6f00bc05e5db1bc9e2451466a6
 servers:
   - url: /
     description: Direct service probe base.
@@ -19,7 +19,7 @@ paths:
       tags: [Operations]
       operationId: downloadRegistrationWindowOffice
       summary: Download the three-tab annual office workbook
-      description: Requires current manage, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      description: Requires current manage or active assigned access to this event, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:registrations:export
       security: [{ gatewayPrincipal: [] }]
@@ -42,7 +42,7 @@ paths:
       tags: [Operations]
       operationId: checkRegistrationWindowOffice
       summary: Inspect or confirm one pending document revision
-      description: Requires current manage and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
+      description: Requires current manage or active assigned access to this event, and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:registrations:documents
       security: [{ gatewayPrincipal: [] }]
@@ -65,7 +65,7 @@ paths:
       tags: [Operations]
       operationId: viewRegistrationWindowOffice
       summary: Read one annual office table
-      description: Requires current manage and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      description: Requires current manage or active assigned access to this event, and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
       x-hhc-visibility: admin
       x-hhc-required-permission: operations:registrations:logistics
       security: [{ gatewayPrincipal: [] }]
@@ -89,7 +89,7 @@ paths:
       operationId: queryAdminRegistrationWindow
       summary: List schedules or retrieve an authorized configuration by event ID
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -158,7 +158,7 @@ paths:
       operationId: deskAdminRegistrationWindow
       summary: Read one page of authorized answers for an explicit mode
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -181,7 +181,7 @@ paths:
       operationId: decideAdminRegistrationWindow
       summary: Approve or reject a versioned entry in the selected mode
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -198,13 +198,36 @@ paths:
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/pause:
+    post:
+      tags: [Operations]
+      operationId: pauseAdminRegistrationWindow
+      summary: Pause intake for an assigned window or restore the existing schedule as a global manager
+      x-hhc-visibility: admin
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowControl' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowControlResult' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
   /api/admin/operations/registrations/windows/reset:
     post:
       tags: [Operations]
       operationId: resetAdminRegistrationWindow
-      summary: Clear trial entries only and refresh the event version
+      summary: Clear trial entries using trialVersion as eventVersion without changing live authority
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -335,7 +358,7 @@ paths:
     post:
       tags: [Operations]
       operationId: resetMyRegistrationWindow
-      summary: Clear trial entries only and refresh the event version
+      summary: Clear trial entries using trialVersion as eventVersion without changing live authority
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       requestBody:
@@ -3419,6 +3442,8 @@ components:
         endsAt: { type: string, format: date-time }
         paused: { type: boolean }
         phase: { type: string, enum: [scheduled, open, closed, paused] }
+        controlVersion: { type: string, format: uuid }
+        trialVersion: { type: string, format: uuid, description: Opaque version for reset only. Requery the desk before resetting. }
         trialCount: { type: integer, minimum: 0 }
         officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
         liveCount: { type: integer, minimum: 0 }
@@ -3582,6 +3607,21 @@ components:
                 Expiry: {type: string}
                 Nationality: {type: string}
                 IssuingCountry: {type: string}
+    RegistrationWindowControl:
+      type: object
+      additionalProperties: false
+      required: [eventId, controlVersion, paused]
+      properties:
+        eventId: { type: string, format: uuid }
+        controlVersion: { type: string, format: uuid }
+        paused: { type: boolean, description: Assigned staff may only send true. }
+    RegistrationWindowControlResult:
+      type: object
+      additionalProperties: false
+      required: [eventId, paused]
+      properties:
+        eventId: { type: string, format: uuid }
+        paused: { type: boolean }
     RegistrationWindowReset:
       type: object
       additionalProperties: false

@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Download the three-tab annual office workbook
-         * @description Requires current manage, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+         * @description Requires current manage or active assigned access to this event, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
          */
         post: operations["downloadRegistrationWindowOffice"];
         delete?: never;
@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Inspect or confirm one pending document revision
-         * @description Requires current manage and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
+         * @description Requires current manage or active assigned access to this event, and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
          */
         post: operations["checkRegistrationWindowOffice"];
         delete?: never;
@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Read one annual office table
-         * @description Requires current manage and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+         * @description Requires current manage or active assigned access to this event, and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
          */
         post: operations["viewRegistrationWindowOffice"];
         delete?: never;
@@ -149,6 +149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/windows/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause intake for an assigned window or restore the existing schedule as a global manager */
+        post: operations["pauseAdminRegistrationWindow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/windows/reset": {
         parameters: {
             query?: never;
@@ -158,7 +175,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear trial entries only and refresh the event version */
+        /** Clear trial entries using trialVersion as eventVersion without changing live authority */
         post: operations["resetAdminRegistrationWindow"];
         delete?: never;
         options?: never;
@@ -260,7 +277,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear trial entries only and refresh the event version */
+        /** Clear trial entries using trialVersion as eventVersion without changing live authority */
         post: operations["resetMyRegistrationWindow"];
         delete?: never;
         options?: never;
@@ -3104,6 +3121,13 @@ export interface components {
             paused: boolean;
             /** @enum {string} */
             phase: "scheduled" | "open" | "closed" | "paused";
+            /** Format: uuid */
+            controlVersion?: string;
+            /**
+             * Format: uuid
+             * @description Opaque version for reset only. Requery the desk before resetting.
+             */
+            trialVersion?: string;
             trialCount: number;
             /** @description Admin-only availability hint for annual office views */
             officeTables?: boolean;
@@ -3270,6 +3294,19 @@ export interface components {
                     IssuingCountry: string;
                 };
             } | null;
+        };
+        RegistrationWindowControl: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            controlVersion: string;
+            /** @description Assigned staff may only send true. */
+            paused: boolean;
+        };
+        RegistrationWindowControlResult: {
+            /** Format: uuid */
+            eventId: string;
+            paused: boolean;
         };
         RegistrationWindowReset: {
             /** Format: uuid */
@@ -6267,6 +6304,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrationWindowReceipt"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable or feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version, mode or phase changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Window expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid registration data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pauseAdminRegistrationWindow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowControl"];
+            };
+        };
+        responses: {
+            /** @description Private registration window response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowControlResult"];
                 };
             };
             /** @description Invalid command */

@@ -101,3 +101,10 @@ it('requires the explicit registration grant even for wildcard staff', () => {
   expect(authorizedAdminDestinations(['*'])).not.toContainEqual(entry);
   expect(authorizedAdminDestinations(['*', 'operations:registrations:manage'])).toContainEqual(entry);
 });
+
+it('opens only the registration destination for explicitly assigned staff', () => {
+  const desk = ['operations:registrations:assigned'];
+  expect(authorizedAdminDestinations(desk).map(d => d.id)).toEqual(['registrations']);
+  expect(hasPermission(desk, 'operations:registrations:manage')).toBe(false);
+  expect(canAccessAdmin(['operations:registrations:logistics'])).toBe(false);
+});
