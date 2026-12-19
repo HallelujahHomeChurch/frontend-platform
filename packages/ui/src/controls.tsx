@@ -7,6 +7,8 @@ import {
   type ButtonProps as AriaButtonProps,
   Calendar,
   CalendarCell,
+  CalendarMonthPicker,
+  CalendarYearPicker,
   CalendarGrid,
   CalendarGridBody,
   CalendarGridHeader,
@@ -192,6 +194,12 @@ export function Select({label, placeholder, items, variant = 'default', selected
     const onClick = (event: MouseEvent) => {
       if (!pointerStartedOutsideRef.current || event.composedPath().includes(popover)) return;
       pointerStartedOutsideRef.current = false;
+      // Touch presses activate on click. Consume the closing click so it
+      // cannot reopen the trigger after this capture listener dismisses it.
+      if (triggerRef.current && event.composedPath().includes(triggerRef.current)) {
+        event.stopPropagation();
+        shouldRestoreFocusRef.current = true;
+      }
       setOpen(false);
       if (shouldRestoreFocusRef.current) triggerRef.current?.focus();
     };
@@ -359,6 +367,7 @@ export function ExpandableSearchField({label, submitLabel, clearLabel, closeLabe
 }
 
 export interface DatePickerProps {
+  quickNavigation?: boolean;
   minValue?: string;
   label: string;
   value?: string | null;
@@ -368,7 +377,7 @@ export interface DatePickerProps {
   isRequired?: boolean;
 }
 
-export function DatePicker({label, value, minValue, onChange, labels, ...props}: DatePickerProps) {
+export function DatePicker({label, value, minValue, onChange, labels, quickNavigation, ...props}: DatePickerProps) {
   return (
     <AriaDatePicker
       {...props}
@@ -391,7 +400,21 @@ export function DatePicker({label, value, minValue, onChange, labels, ...props}:
           <Calendar className="hhc-calendar">
             <header className="hhc-calendar__header">
               <AriaButton slot="previous" className="hhc-calendar__nav" aria-label={labels.previous}>‹</AriaButton>
-              <Heading />
+              {quickNavigation ? <div className="hhc-calendar__jump">
+                <Heading className="hhc-sr-only" />
+                <CalendarYearPicker visibleYears={250}>
+                  {picker => <select aria-label={picker['aria-label']} value={picker.value}
+                    onChange={event => picker.onChange(Number(event.target.value))}>
+                    {picker.items.map(item => <option key={item.id} value={item.id}>{item.formatted}</option>)}
+                  </select>}
+                </CalendarYearPicker>
+                <CalendarMonthPicker format="short">
+                  {picker => <select aria-label={picker['aria-label']} value={picker.value}
+                    onChange={event => picker.onChange(Number(event.target.value))}>
+                    {picker.items.map(item => <option key={item.id} value={item.id}>{item.formatted}</option>)}
+                  </select>}
+                </CalendarMonthPicker>
+              </div> : <Heading />}
               <AriaButton slot="next" className="hhc-calendar__nav" aria-label={labels.next}>›</AriaButton>
             </header>
             <CalendarGrid className="hhc-calendar__grid">

@@ -39,9 +39,26 @@ function receipt(v: unknown, extra: string[] = []): FamilyReceipt {
   return v as unknown as FamilyReceipt;
 }
 
+export const familyRelationships = [
+  'father','mother','spouse','son','daughter','olderBrother','olderSister','youngerBrother','youngerSister',
+  'grandfather','grandmother','maternalGrandfather','maternalGrandmother','grandson','granddaughter','daughtersSon','daughtersDaughter',
+] as const;
+export type FamilyRelationship = typeof familyRelationships[number] | `other:${string}`;
+export function isFamilyRelationship(value: unknown): value is FamilyRelationship {
+  if (typeof value !== 'string') return false;
+  if (familyRelationships.some(term => term === value)) return true;
+  const custom = value.slice(6);
+  return value.startsWith('other:') && custom.trim() === custom && [...custom].length > 0 &&
+    [...custom].length <= 32 && !/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/u.test(custom);
+}
+
+export interface FamilyMatch {token: string; nickname: string; maskedEmail: string}
 export type FamilyLinkInput =
-  | {action: 'invite_email'; email: string; shareContact?: boolean}
-  | {action: 'confirm'; linkId: string; shareContact?: boolean}
+  | {action: 'discoverability'; discoverable: boolean; shareContact?: never}
+  | {action: 'invite_choice'; token: string; shareContact?: boolean; relationship?: FamilyRelationship}
+  | {action: 'relationship'; linkId: string; relationship: FamilyRelationship | 'unset'; shareContact?: never}
+  | {action: 'invite_email'; email: string; shareContact?: boolean; relationship?: FamilyRelationship}
+  | {action: 'confirm'; linkId: string; shareContact?: boolean; relationship?: FamilyRelationship}
   | {action: 'invite'; shareContact?: never}
   | {action: 'withdraw_email'; shareContact?: never}
   | {action: 'accept'; code: string; shareContact?: never}
@@ -50,6 +67,8 @@ export interface FamilyLink {
   linkId: string;
   state: 'invited' | 'waiting' | 'confirm' | 'linked';
   displayName?: string;
+  relationship?: FamilyRelationship;
+  invitedAs?: FamilyRelationship;
   expiresAt?: string;
   autoJoin: boolean;
   mutualAutoJoin: boolean;
@@ -88,14 +107,46 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
     return result;
   }
   return {
-    async listFamilyLinks(): Promise<{items: FamilyLink[]}> {
+    async searchFamily(query: string): Promise<FamilyMatch[]> {
+      const text = query.trim();
+      if ([...text].length < 2 || [...text].length > 64 || text.includes('@')) throw new TypeError('Invalid family search');
+      const response = await transport('/me/family/links', {...options, method:'POST', body:{action:'search',query:text}});
+      if (!record(response) || !Array.isArray(response.matches) || response.matches.length > 5) invalid();
+      return response.matches.map((item: unknown) => {
+        if (!record(item) || Object.keys(item).length !== 3 || !uuid(item.token) ||
+          typeof item.nickname !== 'string' || !item.nickname.trim() || item.nickname.includes('@') ||
+          typeof item.maskedEmail !== 'string' || !/^[^@\s]\*{3}@[^@\s]\*{3}$/u.test(item.maskedEmail)) invalid();
+        return item as unknown as FamilyMatch;
+      });
+    },
+    async listFamilyLinks(): Promise<{items: FamilyLink[]; discoverable?: boolean}> {
       const response = await transport('/me/family/links', {...options, method: 'GET'});
       if (!record(response) || !Array.isArray(response.items)) invalid();
-      return {items:response.items.map(readLink)};
+      const items = response.items.map(readLink);
+      if (response.relationships !== undefined) {
+        if (!record(response.relationships)) invalid();
+        const links = new Map(items.map(item => [item.linkId, item]));
+        for (const [id, term] of Object.entries(response.relationships)) {
+          const item = links.get(id);
+          if (!item || !isFamilyRelationship(term)) invalid();
+          if (item.state === 'linked') item.relationship = term;
+          else if (item.state === 'confirm') item.invitedAs = term;
+          else invalid();
+        }
+      }
+      if (response.discoverable !== undefined && typeof response.discoverable !== 'boolean') invalid();
+      return response.discoverable === undefined ? {items} : {items,discoverable:response.discoverable};
     },
     async changeFamilyLink(input: FamilyLinkInput): Promise<FamilyLinkResult> {
+      if (input.action === 'invite_choice' && !uuid(input.token)) throw new TypeError('Invalid family choice');
+      if (input.action === 'relationship' || 'relationship' in input) {
+        if (!['relationship','invite_email','invite_choice','confirm'].includes(input.action) ||
+            !(input.action === 'relationship' && input.relationship === 'unset') && !isFamilyRelationship(input.relationship)) {
+          throw new TypeError('Invalid family relationship');
+        }
+      }
       if (input.shareContact !== undefined &&
-          (typeof input.shareContact !== 'boolean' || (input.action !== 'invite_email' && input.action !== 'confirm'))) {
+          (typeof input.shareContact !== 'boolean' || (input.action !== 'invite_email' && input.action !== 'invite_choice' && input.action !== 'confirm'))) {
         throw new TypeError('Invalid family contact sharing choice');
       }
       const value = await transport('/me/family/links', {...options, method: 'POST', body: input});
