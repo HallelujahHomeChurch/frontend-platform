@@ -270,6 +270,9 @@
   .hhc-date-picker__dialog { outline: none; }
   .hhc-calendar__header { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; text-align: center; }
   .hhc-calendar__header h2 { margin: 0; font-size: 1rem; }
+  .hhc-calendar__jump { display: flex; min-width: 0; gap: 4px; justify-content: center; }
+  .hhc-calendar__jump select { font: inherit; font-size: 1rem; min-width: 0; min-height: 44px; padding-inline: 4px; color: var(--hhc-text); background: var(--hhc-surface-raised); border: 1px solid var(--hhc-control-border); border-radius: var(--hhc-radius-md); }
+  .hhc-calendar__jump select:focus-visible { outline: 2px solid var(--hhc-primary); }
   .hhc-calendar__grid { border-spacing: 4px; }
   .hhc-calendar__weekday { color: var(--hhc-text-muted); font-size: .75rem; font-weight: 600; }
   .hhc-calendar__cell { width: 36px; height: 36px; border-radius: 50%; text-align: center; line-height: 36px; cursor: pointer; }
