@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 0422531835e84f6f00bc05e5db1bc9e2451466a6
+x-hhc-public-contract-source: dcf249a80cd8be02a1cad3966f76a651d09a3627
 servers:
   - url: /
     description: Direct service probe base.
