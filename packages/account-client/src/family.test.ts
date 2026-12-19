@@ -118,3 +118,21 @@ it('limits opt-in nickname lookup and passes only the selected token back', asyn
   await api.changeFamilyLink({action:'invite_choice',token:requestId,relationship:'mother',shareContact:true});
   await expect(api.searchFamily('小安')).rejects.toThrow();
 });
+
+it('reads masked sent invitations separately and withdraws one receipt',async()=>{
+  const sent={id:requestId,maskedEmail:'a***@b***',expiresAt:'2030-04-01T00:00:00Z',relationship:'mother'};
+  const transport=vi.fn().mockResolvedValueOnce({matches:[]}).mockResolvedValueOnce({items:[],outgoing:[sent]})
+    .mockResolvedValueOnce({ok:true}).mockResolvedValueOnce({items:[],outgoing:[{...sent,maskedEmail:'a@b.example'}]});
+  const api=createAccountFamilyClient(transport);
+  await api.searchFamily('ab@ex');
+  expect(transport).toHaveBeenCalledWith('/me/family/links',expect.objectContaining({body:{action:'search',query:'ab@ex'}}));
+  expect((await api.listFamilyLinks()).items[0]).toMatchObject({state:'waiting',outgoing:true,displayName:'a***@b***',relationship:'mother'});
+  await api.changeFamilyLink({action:'withdraw_sent',linkId:requestId});
+  await expect(api.listFamilyLinks()).rejects.toThrow();
+});
+
+it('declines only an incoming invitation, never sends a general unlink command',async()=>{
+  const transport=vi.fn().mockResolvedValue({ok:true});
+  await createAccountFamilyClient(transport).changeFamilyLink({action:'decline',linkId:requestId});
+  expect(transport).toHaveBeenCalledWith('/me/family/links',expect.objectContaining({body:{action:'decline',linkId:requestId}}));
+});

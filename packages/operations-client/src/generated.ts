@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/admin/operations/registrations/windows/office-download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download the three-tab annual office workbook
+         * @description Requires current manage or active assigned access to this event, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+         */
+        post: operations["downloadRegistrationWindowOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/windows/office-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect or confirm one pending document revision
+         * @description Requires current manage or active assigned access to this event, and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
+         */
+        post: operations["checkRegistrationWindowOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/registrations/windows/office-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read one annual office table
+         * @description Requires current manage or active assigned access to this event, and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+         */
+        post: operations["viewRegistrationWindowOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/windows/query": {
         parameters: {
             query?: never;
@@ -89,6 +149,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/windows/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause intake for an assigned window or restore the existing schedule as a global manager */
+        post: operations["pauseAdminRegistrationWindow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/windows/reset": {
         parameters: {
             query?: never;
@@ -98,7 +175,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear trial entries only and refresh the event version */
+        /** Clear trial entries using trialVersion as eventVersion without changing live authority */
         post: operations["resetAdminRegistrationWindow"];
         delete?: never;
         options?: never;
@@ -200,7 +277,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clear trial entries only and refresh the event version */
+        /** Clear trial entries using trialVersion as eventVersion without changing live authority */
         post: operations["resetMyRegistrationWindow"];
         delete?: never;
         options?: never;
@@ -3044,7 +3121,16 @@ export interface components {
             paused: boolean;
             /** @enum {string} */
             phase: "scheduled" | "open" | "closed" | "paused";
+            /** Format: uuid */
+            controlVersion?: string;
+            /**
+             * Format: uuid
+             * @description Opaque version for reset only. Requery the desk before resetting.
+             */
+            trialVersion?: string;
             trialCount: number;
+            /** @description Admin-only availability hint for annual office views */
+            officeTables?: boolean;
             liveCount: number;
         };
         RegistrationWindowPreview: {
@@ -3118,6 +3204,110 @@ export interface components {
             /** @enum {string} */
             decision: "approve" | "reject";
         };
+        RegistrationWindowOfficeDownload: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            proofId: string;
+        };
+        RegistrationWindowOfficeView: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            proofId: string;
+            /** @enum {string} */
+            view: "roster" | "tickets" | "missing";
+        };
+        RegistrationWindowOfficeTable: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** @enum {string} */
+            view: "roster" | "tickets" | "missing";
+            /** Format: date-time */
+            until: string;
+            headers: string[];
+            rows: string[][];
+            targets?: {
+                [key: string]: components["schemas"]["RegistrationOfficeTarget"];
+            };
+        };
+        RegistrationOfficeTarget: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            snapshotId: string;
+        };
+        RegistrationWindowOfficeCheck: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            proofId: string;
+            /** @enum {string} */
+            action: "inspect" | "confirm";
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            snapshotId: string;
+            /** Format: uuid */
+            inspectionId?: string;
+        };
+        RegistrationWindowOfficeResult: {
+            /** Format: uuid */
+            Event: string;
+            /** Format: uuid */
+            Version: string;
+            /** Format: uuid */
+            Entry: string;
+            /** Format: uuid */
+            Subject: string;
+            /** Format: uuid */
+            Snapshot: string;
+            /** Format: uuid */
+            Proof: string;
+            /** Format: date-time */
+            Until: string;
+            Checked: boolean;
+            Document: {
+                Name: string;
+                Birthday: string;
+                Gender: string;
+                /** Format: uuid */
+                Revision: string;
+                Passport: {
+                    Family: string;
+                    Given: string;
+                    Number: string;
+                    Expiry: string;
+                    Nationality: string;
+                    IssuingCountry: string;
+                };
+            } | null;
+        };
+        RegistrationWindowControl: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            controlVersion: string;
+            /** @description Assigned staff may only send true. */
+            paused: boolean;
+        };
+        RegistrationWindowControlResult: {
+            /** Format: uuid */
+            eventId: string;
+            paused: boolean;
+        };
         RegistrationWindowReset: {
             /** Format: uuid */
             eventId: string;
@@ -3154,6 +3344,10 @@ export interface components {
             surfaceRevision: string;
             layout: components["schemas"]["RegistrationWindowLayout"][];
             form?: components["schemas"]["RegistrationProgramForm"];
+            /** @description Dependent subject references on the applicant's own live receipt for separate Account checks */
+            dependentTicketSubjects?: string[];
+            /** @description Eligible to check the original applicant's ticket status via Account */
+            ticketFollowUp?: boolean;
             receipt?: components["schemas"]["RegistrationWindowReceipt"];
         };
         RegistrationWindowMemberList: {
@@ -5551,6 +5745,225 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    downloadRegistrationWindowOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowOfficeDownload"];
+            };
+        };
+        responses: {
+            /** @description Download the three-tab annual office workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed, or selection exceeds 10000 people */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkRegistrationWindowOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowOfficeCheck"];
+            };
+        };
+        responses: {
+            /** @description Inspect or confirm one pending document revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowOfficeResult"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed, or selection exceeds 10000 people */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    viewRegistrationWindowOffice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowOfficeView"];
+            };
+        };
+        responses: {
+            /** @description Read one annual office table */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowOfficeTable"];
+                };
+            };
+            /** @description Invalid command or trusted identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration roster disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Roster or event version changed, or selection exceeds 10000 people */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event closed or unavailable */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     queryAdminRegistrationWindow: {
         parameters: {
             query?: never;
@@ -5891,6 +6304,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegistrationWindowReceipt"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable or feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version, mode or phase changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Window expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid registration data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pauseAdminRegistrationWindow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowControl"];
+            };
+        };
+        responses: {
+            /** @description Private registration window response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowControlResult"];
                 };
             };
             /** @description Invalid command */

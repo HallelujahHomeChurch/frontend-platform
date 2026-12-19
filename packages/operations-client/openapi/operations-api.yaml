@@ -9,18 +9,87 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 66564160a5a17c58e1e2f91fa4b82311bf418e05
+x-hhc-public-contract-source: dcf249a80cd8be02a1cad3966f76a651d09a3627
 servers:
   - url: /
     description: Direct service probe base.
 paths:
+  /api/admin/operations/registrations/windows/office-download:
+    post:
+      tags: [Operations]
+      operationId: downloadRegistrationWindowOffice
+      summary: Download the three-tab annual office workbook
+      description: Requires current manage or active assigned access to this event, logistics, documents and export permissions and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:export
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeDownload' } } }
+      responses:
+        '200':
+          description: Download the three-tab annual office workbook
+          content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/office-check:
+    post:
+      tags: [Operations]
+      operationId: checkRegistrationWindowOffice
+      summary: Inspect or confirm one pending document revision
+      description: Requires current manage or active assigned access to this event, and logistics permissions, document scope and an independent single-use proof per operation. Only a confirmed applicant with an active mandate can be reviewed. Confirmation requires a matching recent inspection. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:documents
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeCheck' } } }
+      responses:
+        '200':
+          description: Inspect or confirm one pending document revision
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeResult' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/office-view:
+    post:
+      tags: [Operations]
+      operationId: viewRegistrationWindowOffice
+      summary: Read one annual office table
+      description: Requires current manage or active assigned access to this event, and logistics permissions, documents for tickets and a single-use office review. Confirmed, individually authorized and checked documents only. Disabled until the provider is configured.
+      x-hhc-visibility: admin
+      x-hhc-required-permission: operations:registrations:logistics
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeView' } } }
+      responses:
+        '200':
+          description: Read one annual office table
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowOfficeTable' } } }
+        '400': { description: Invalid command or trusted identity }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Registration roster disabled }
+        '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
+        '410': { description: Event closed or unavailable }
+        '503': { description: Current projection unavailable }
   /api/admin/operations/registrations/windows/query:
     post:
       tags: [Operations]
       operationId: queryAdminRegistrationWindow
       summary: List schedules or retrieve an authorized configuration by event ID
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -89,7 +158,7 @@ paths:
       operationId: deskAdminRegistrationWindow
       summary: Read one page of authorized answers for an explicit mode
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -112,7 +181,7 @@ paths:
       operationId: decideAdminRegistrationWindow
       summary: Approve or reject a versioned entry in the selected mode
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -129,13 +198,36 @@ paths:
         '410': { description: Window expired }
         '422': { description: Invalid registration data }
         '503': { description: Authorization or storage unavailable }
+  /api/admin/operations/registrations/windows/pause:
+    post:
+      tags: [Operations]
+      operationId: pauseAdminRegistrationWindow
+      summary: Pause intake for an assigned window or restore the existing schedule as a global manager
+      x-hhc-visibility: admin
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowControl' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowControlResult' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
   /api/admin/operations/registrations/windows/reset:
     post:
       tags: [Operations]
       operationId: resetAdminRegistrationWindow
-      summary: Clear trial entries only and refresh the event version
+      summary: Clear trial entries using trialVersion as eventVersion without changing live authority
       x-hhc-visibility: admin
-      x-hhc-required-permission: operations:registrations:manage
+      x-hhc-required-any-permissions: [operations:registrations:manage, operations:registrations:assigned]
       security: [{ gatewayPrincipal: [] }]
       requestBody:
         required: true
@@ -266,7 +358,7 @@ paths:
     post:
       tags: [Operations]
       operationId: resetMyRegistrationWindow
-      summary: Clear trial entries only and refresh the event version
+      summary: Clear trial entries using trialVersion as eventVersion without changing live authority
       x-hhc-visibility: authenticated
       security: [{ gatewayPrincipal: [] }]
       requestBody:
@@ -3350,7 +3442,10 @@ components:
         endsAt: { type: string, format: date-time }
         paused: { type: boolean }
         phase: { type: string, enum: [scheduled, open, closed, paused] }
+        controlVersion: { type: string, format: uuid }
+        trialVersion: { type: string, format: uuid, description: Opaque version for reset only. Requery the desk before resetting. }
         trialCount: { type: integer, minimum: 0 }
+        officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
         liveCount: { type: integer, minimum: 0 }
     RegistrationWindowPreview:
       type: object
@@ -3429,6 +3524,104 @@ components:
         entryVersion: { type: string, format: uuid }
         mode: { type: string, enum: [trial, live] }
         decision: { type: string, enum: [approve, reject] }
+    RegistrationWindowOfficeDownload:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, proofId]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        proofId: { type: string, format: uuid }
+    RegistrationWindowOfficeView:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, proofId, view]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        proofId: { type: string, format: uuid }
+        view: { type: string, enum: [roster, tickets, missing] }
+    RegistrationWindowOfficeTable:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, view, until, headers, rows]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        view: { type: string, enum: [roster, tickets, missing] }
+        until: { type: string, format: date-time }
+        headers: { type: array, maxItems: 14, items: { type: string } }
+        rows: { type: array, maxItems: 10000, items: { type: array, maxItems: 14, items: { type: string } } }
+        targets: { type: object, additionalProperties: { $ref: '#/components/schemas/RegistrationOfficeTarget' } }
+    RegistrationOfficeTarget:
+      type: object
+      additionalProperties: false
+      required: [entryId, subjectId, snapshotId]
+      properties:
+        entryId: {type: string, format: uuid}
+        subjectId: {type: string, format: uuid}
+        snapshotId: {type: string, format: uuid}
+    RegistrationWindowOfficeCheck:
+      type: object
+      additionalProperties: false
+      required: [eventId,eventVersion,proofId,action,entryId,subjectId,snapshotId]
+      properties:
+        eventId: {type: string, format: uuid}
+        eventVersion: {type: string, format: uuid}
+        proofId: {type: string, format: uuid}
+        action: {type: string, enum: [inspect,confirm]}
+        entryId: {type: string, format: uuid}
+        subjectId: {type: string, format: uuid}
+        snapshotId: {type: string, format: uuid}
+        inspectionId: {type: string, format: uuid}
+    RegistrationWindowOfficeResult:
+      type: object
+      additionalProperties: false
+      required: [Event,Version,Entry,Subject,Snapshot,Proof,Until,Checked,Document]
+      properties:
+        Event: {type: string, format: uuid}
+        Version: {type: string, format: uuid}
+        Entry: {type: string, format: uuid}
+        Subject: {type: string, format: uuid}
+        Snapshot: {type: string, format: uuid}
+        Proof: {type: string, format: uuid}
+        Until: {type: string, format: date-time}
+        Checked: {type: boolean}
+        Document:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [Name,Birthday,Gender,Revision,Passport]
+          properties:
+            Name: {type: string}
+            Birthday: {type: string}
+            Gender: {type: string}
+            Revision: {type: string, format: uuid}
+            Passport:
+              type: object
+              additionalProperties: false
+              required: [Family,Given,Number,Expiry,Nationality,IssuingCountry]
+              properties:
+                Family: {type: string}
+                Given: {type: string}
+                Number: {type: string}
+                Expiry: {type: string}
+                Nationality: {type: string}
+                IssuingCountry: {type: string}
+    RegistrationWindowControl:
+      type: object
+      additionalProperties: false
+      required: [eventId, controlVersion, paused]
+      properties:
+        eventId: { type: string, format: uuid }
+        controlVersion: { type: string, format: uuid }
+        paused: { type: boolean, description: Assigned staff may only send true. }
+    RegistrationWindowControlResult:
+      type: object
+      additionalProperties: false
+      required: [eventId, paused]
+      properties:
+        eventId: { type: string, format: uuid }
+        paused: { type: boolean }
     RegistrationWindowReset:
       type: object
       additionalProperties: false
@@ -3469,6 +3662,14 @@ components:
         surfaceRevision: { type: string, format: uuid }
         layout: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowLayout' } }
         form: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        dependentTicketSubjects:
+          type: array
+          minItems: 1
+          maxItems: 99
+          uniqueItems: true
+          description: Dependent subject references on the applicant's own live receipt for separate Account checks
+          items: { type: string, format: uuid }
+        ticketFollowUp: { type: boolean, description: Eligible to check the original applicant's ticket status via Account }
         receipt: { $ref: '#/components/schemas/RegistrationWindowReceipt' }
     RegistrationWindowMemberList:
       type: object
