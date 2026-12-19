@@ -648,3 +648,11 @@ Account client 1.1.78 supports nickname and email fragments for family search.
 Optional outgoing receipts are mapped to waiting rows with outgoing=true.
 Only withdraw_sent accepts their IDs. Keep direct email invitations available
 regardless of search results. Deploy the Account receiver before enabling this UI.
+
+## Registration office proofs 1.1.80
+
+Deploy the Account office challenge handler supporting signed-in staff without
+an OTP before adopting this client. Each view, export, inspection and confirmation
+still needs a new short-lived proof scoped to the event revision and purpose.
+Confirmation also includes the inspected passenger, snapshot and inspection ID.
+Operations validates the proof and the staff member's current access.
