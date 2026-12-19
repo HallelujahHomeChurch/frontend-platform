@@ -9,7 +9,7 @@ tags:
 x-hhc-service: operations-api
 x-hhc-owner: HHC Platform
 x-hhc-repository: HallelujahHomeChurch/operations-api
-x-hhc-public-contract-source: 7ed985f89110a9f1799a829f86ed22d295e0a71b
+x-hhc-public-contract-source: ea2d18f3b8e42fe9e1544a0af2fb7e97860e1824
 servers:
   - url: /
     description: Direct service probe base.
@@ -3545,6 +3545,7 @@ components:
         layout: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowLayout' } }
         form: { $ref: '#/components/schemas/RegistrationProgramForm' }
         receipt: { $ref: '#/components/schemas/RegistrationWindowReceipt' }
+        ticketFollowUp: { type: boolean, description: Eligible to check the original applicant's ticket status via Account }
     RegistrationWindowMemberList:
       type: object
       additionalProperties: false

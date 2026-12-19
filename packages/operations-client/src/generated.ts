@@ -3227,6 +3227,8 @@ export interface components {
             layout: components["schemas"]["RegistrationWindowLayout"][];
             form?: components["schemas"]["RegistrationProgramForm"];
             receipt?: components["schemas"]["RegistrationWindowReceipt"];
+            /** @description Eligible to check the original applicant's ticket status via Account */
+            ticketFollowUp?: boolean;
         };
         RegistrationWindowMemberList: {
             rows: components["schemas"]["RegistrationWindowMember"][];
