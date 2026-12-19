@@ -117,3 +117,52 @@ it('rejects a disguised error page in place of the office workbook', async () =>
   })});
   await expect(admin.officeDownload({eventId, eventVersion, proofId: eventId})).rejects.toMatchObject({status: 502});
 });
+
+it('sends room invitations only to the member query in a protected POST body', async () => {
+  const {me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request=input as Request;
+    expect(request.url).toMatch(/windows\/query$/);
+    expect(request.method).toBe('POST');
+    expect(await request.json()).toEqual({eventId,stay:{action:'preview',code:'TESTABCDTESTABCD'}});
+    return Response.json({groupId:eventId,people:3});
+  }});
+  expect((await me.stay({eventId,stay:{action:'preview',code:'TESTABCDTESTABCD'}})).people).toBe(3);
+});
+
+it('keeps staff changes and booking batches on the authenticated admin route and never replays a write', async () => {
+  const paths: string[]=[];
+  const fetcher:typeof fetch=async input=>{
+    const req=input as Request;
+    paths.push(new URL(req.url).pathname);
+    expect(req.cache).toBe('no-store');
+    expect((await req.json()).authorityId).toBe(eventId);
+    return new Response('{}',{status:401,headers:{'content-type':'application/json'}});
+  };
+  const {admin,me}=createRegistrationWindowsClient({...options,fetcher});
+  const scope={eventId,eventVersion,authorityId:eventId};
+  await expect(admin.managers({...scope,action:'add',revision:eventId,accountId:eventId})).rejects.toMatchObject({status:401});
+  await expect(admin.agent({...scope,action:'revoke',subjectId:eventId,entryId:eventId,revision:eventVersion})).rejects.toMatchObject({status:401});
+  await expect(admin.officeView({...scope,proofId:eventId,view:'tickets',booking:{code:'AABBCCDD-01',action:'assign',batchId:eventId,recipient:'Synthetic'}})).rejects.toMatchObject({status:401});
+  expect(paths).toEqual(['managers','agent','office-view'].map(name=>'/gateway/api/admin/operations/registrations/windows/'+name));
+  expect(me).not.toHaveProperty('managers');
+  expect(me).not.toHaveProperty('agent');
+});
+
+it('keeps family suggestions and individual room requests on the signed-in member route', async () => {
+  const person = {action:'stay' as const, choice:'friends' as const, subjectId:eventId,
+    revision:eventVersion, agentVersion:eventId, code:'TESTABCDTESTABCD'};
+  const calls:unknown[]=[];
+  const {me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const req=input as Request;
+    expect(req.url).toMatch(/windows\/query$/);
+    expect(req.method).toBe('POST');
+    expect(req.cache).toBe('no-store');
+    calls.push(await req.json());
+    return Response.json(calls.length===1?{suggestFamily:true,familyLocked:true,familyHostName:'測試甲',members:[]}:{entryId:eventVersion,mode:'live',state:'confirmed'});
+  }});
+  const suggestion=await me.stay({eventId,stay:{action:'family'}});
+  expect(suggestion.suggestFamily).toBe(true);
+  expect(suggestion.familyHostName).toBe('測試甲');
+  await me.person({eventId,entryId:eventVersion,person});
+  expect(calls).toEqual([{eventId,stay:{action:'family'}},{eventId,entryId:eventVersion,person}]);
+});

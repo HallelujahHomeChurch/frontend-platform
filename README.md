@@ -679,3 +679,17 @@ These limits exclude any surrounding API metadata. Callers must enforce authoriz
 server expiry and the shorter claim display window, including after async
 work. Clear sensitive state on hide, navigation or identity change. Never
 log inputs, envelopes, keys, passwords or decrypted content.
+
+## Registration office proofs and annual registration 1.1.81
+
+Deploy the Account office challenge handler supporting signed-in staff without
+an OTP before adopting this client. Each view, export, inspection and confirmation
+still needs a new short-lived proof scoped to the event revision and purpose.
+Confirmation also includes the inspected passenger, snapshot and inspection ID.
+Operations validates the proof and the staff member's current access.
+
+The Operations client supports event-specific administrators, original-order
+changes, individual supplementation, booking handoff and manual room locking.
+Read the family suggestion from the current event. Show the selecting person's
+name only to the authorized family member. Submit the selected event identifiers
+without names. A room preference does not register someone else.
