@@ -2,23 +2,68 @@ import type {Client} from 'openapi-fetch';
 import type {components, paths} from './generated.js';
 
 export type RegistrationWindow = components['schemas']['RegistrationWindow'];
-export type RegistrationWindowSummary = components['schemas']['RegistrationWindowSummary'];
+export type OfficeAuthority = {authorityId?:string; assignmentId?:string};
+export type RegistrationWindowSummary = components['schemas']['RegistrationWindowSummary'] & OfficeAuthority & {
+  supplementUntil?:string; globalAdmin?:boolean; eventAdmin?:boolean; intakePaused?:boolean; stayLocked?:boolean; officeTables?:boolean
+};
+type WindowScope = {eventId:string;eventVersion:string} & OfficeAuthority;
+export type RegistrationManagers = {revision:string; managerIds:string[]};
+export type AgentState = {agentId?:string;agentVersion?:string;contactPending?:boolean;returned?:boolean;returnId?:string;supplementUntil?:string};
+export type AgentCommand = WindowScope & {entryId:string;subjectId:string;revision:string} & (
+  {action:'transfer';accountId:string;consent:true} | {action:'return'|'revoke'} | {action:'reopen';reason:string;supplementUntil:string});
+export type BookingCommand = {code:string;batchId:string} & ({action:'assign';recipient:string}|{action:'issued'|'close'});
+type Endpoint<B,R> = {post:{requestBody:{content:{'application/json':B}};responses:{200:{content:{'application/json':R}}}}};
+type ManagerCommand = WindowScope & ({action:'list'} | {action:'add'|'remove';revision:string;accountId:string});
+type DeadlineCommand = WindowScope & {action:"deadline";controlVersion:string;supplementUntil:string};
+type SearchAgents = WindowScope & {action:'search';keyword:string};
+type AgentList = {rows:{accountId:string;name:string}[]};
+type WindowPaths = paths & {
+  '/api/admin/operations/registrations/windows/managers': Endpoint<ManagerCommand,RegistrationManagers>;
+  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand,(AgentState & {revision:string})|AgentList>;
+};
 export type RegistrationWindowPreview = components['schemas']['RegistrationWindowPreview'];
+export type RegistrationStayChoice = 'office' | 'family' | 'friends';
+export type RegistrationStay = {choice: RegistrationStayChoice; code?: string; create?: true; familySubjects?:string[]};
+export type RegistrationStayQuery = {eventId: string} & (
+  {stay: {action:'family'}} |
+  {stay: {action:'preview'; code:string}} |
+  {entryId:string; stay: {action:'status'} | {action:'invite' | 'revoke'; revision:string} |
+    ({action:'change'; revision:string} & RegistrationStay)}
+);
+export type RegistrationStayResult = {
+  revision:string; choice:RegistrationStayChoice; groupId?:string; people:number; code?:string;
+  locked:boolean; familySubjects?:string[];familyLocked?:boolean;familyHostName?:string;awaitingHost?:boolean; pending?:{choice:RegistrationStayChoice;groupId?:string;familySubjects?:string[]}
+};
+export type RegistrationStayDesk = {rows: (Omit<RegistrationStayResult,'locked'|'code'> &
+  {entryId:string;entryVersion:string;name:string;state:string;vacancies?:number;unplaced?:number})[]; total:number;locked:boolean};
 export type RegistrationWindowQuery = components['schemas']['RegistrationWindowQuery'];
-export type RegistrationWindowList = components['schemas']['RegistrationWindowList'];
+export type RegistrationWindowList = Omit<components['schemas']['RegistrationWindowList'],'rows'> & {rows:RegistrationWindowSummary[];cleanup?:{eventId:string;purgeAt:string;pendingBookings?:number;status:"scheduled"|"running"|"complete"|"failed"}[];globalAdmin?:boolean};
 export type RegistrationWindowReceipt = components['schemas']['RegistrationWindowReceipt'];
 export type RegistrationWindowAnswer = components['schemas']['RegistrationWindowAnswer'];
-export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'];
-export type RegistrationWindowDeskQuery = components['schemas']['RegistrationWindowDeskQuery'];
-export type RegistrationWindowDesk = components['schemas']['RegistrationWindowDesk'];
-export type RegistrationWindowDecision = components['schemas']['RegistrationWindowDecision'];
-export type RegistrationWindowReset = components['schemas']['RegistrationWindowReset'];
+type PersonStay = {choice:RegistrationStayChoice;groupId?:string;affectedPositions?:number[]};
+export type FamilyStaySuggestion = {
+  suggestFamily:boolean;
+  familyLocked:boolean;
+  familyHostName?:string;
+  members:{subjectId:string;name:string;available:boolean;selected:boolean}[];
+};
+export type RegistrationPerson = AgentState & {familyLocked?:boolean;familyHostName?:string;requiresCare?:boolean;entryState?:RegistrationWindowReceipt['state'];stay?:PersonStay;pendingStay?:PersonStay;ticketChange?:'pending'|'independent';bookingState?:'assigned'|'issued';subjectId:string;position?:number;revision?:string;state?:'active'|'cancel_pending'|'canceled'|'append_pending'|'reapply_pending'|'rejected'};
+export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {participants?:RegistrationPerson[]};
+export type RegistrationWindowDeskQuery = components['schemas']['RegistrationWindowDeskQuery'] & OfficeAuthority & {entryId?:string};
+export type RegistrationWindowDesk = Omit<components['schemas']['RegistrationWindowDesk'],'rows'> & {rows:RegistrationWindowDeskRow[]};
+export type RegistrationWindowDecision = components['schemas']['RegistrationWindowDecision'] & OfficeAuthority & {stayRevision?:string;subjectId?:string;personRevision?:string};
+export type RegistrationWindowReset = components['schemas']['RegistrationWindowReset'] & OfficeAuthority;
 export type RegistrationWindowResetResult = components['schemas']['RegistrationWindowResetResult'];
 export type RegistrationWindowMemberQuery = components['schemas']['RegistrationWindowMemberQuery'];
 export type RegistrationWindowLayout = components['schemas']['RegistrationWindowLayout'];
-export type RegistrationWindowMember = components['schemas']['RegistrationWindowMember'];
-export type RegistrationWindowMemberList = components['schemas']['RegistrationWindowMemberList'];
-export type RegistrationWindowSubmission = components['schemas']['RegistrationWindowSubmission'];
+export type RegistrationWindowMember = components['schemas']['RegistrationWindowMember'] & {
+  delegations?: (RegistrationPerson & {entryId:string;firstTime:boolean;choice:'independent'|'pending'|'office'})[];
+  stayEnabled?: boolean;
+  stayLocked?:boolean;
+  participants?: (RegistrationPerson & {firstTime:boolean; choice:'independent'|'pending'|'office'})[]
+};
+export type RegistrationWindowMemberList = Omit<components['schemas']['RegistrationWindowMemberList'],'rows'> & {rows:RegistrationWindowMember[]};
+export type RegistrationWindowSubmission = components['schemas']['RegistrationWindowSubmission'] & {entryId?:string;stay?:RegistrationStay};
 export type RegistrationWindowReview = components['schemas']['RegistrationWindowReview'];
 export type RegistrationWindowMode = RegistrationWindowReceipt['mode'];
 
@@ -29,18 +74,35 @@ export function registrationWindows(
   unwrap: <T>(request: Promise<{data?: T; error?: unknown; response: Response}>) => Promise<T>,
   workbook: (result: {data?: Blob; error?: unknown; response: Response}) => Promise<Blob>
 ) {
+  const extended = raw as Client<WindowPaths>;
   return {
     admin: {
-      pause(body: components['schemas']['RegistrationWindowControl'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowControlResult']> {
+      managers(body:ManagerCommand,signal?:AbortSignal):Promise<RegistrationManagers> {
+        return unwrap(extended.POST('/api/admin/operations/registrations/windows/managers',{...options,signal,body}));
+      },
+      async deadline(body:DeadlineCommand,signal?:AbortSignal):Promise<{supplementUntil:string}> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {supplementUntil:string};
+      },
+      async searchAgents(body:SearchAgents,signal?:AbortSignal):Promise<AgentList> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as AgentList;
+      },
+      async agent(body:AgentCommand,signal?:AbortSignal):Promise<AgentState & {revision:string}> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as AgentState & {revision:string};
+      },
+      async stayDesk(body: RegistrationWindowDeskQuery & {stay:true},signal?:AbortSignal) {
+        const result: unknown = await unwrap(raw.POST('/api/admin/operations/registrations/windows/desk', {...options,signal,body}));
+        return result as RegistrationStayDesk;
+      },
+      pause(body: components['schemas']['RegistrationWindowControl'] & OfficeAuthority & {scope?:'intake'|'stay'}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowControlResult']> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/pause', {...options, signal, body}));
       },
-      officeCheck(body: components['schemas']['RegistrationWindowOfficeCheck'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeResult']> {
+      officeCheck(body: components['schemas']['RegistrationWindowOfficeCheck'] & OfficeAuthority, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeResult']> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-check', {...options, signal, body}));
       },
-      officeView(body: components['schemas']['RegistrationWindowOfficeView'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable']> {
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
       },
-      async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'], signal?: AbortSignal): Promise<Blob> {
+      async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'] & OfficeAuthority, signal?: AbortSignal): Promise<Blob> {
         return workbook(await raw.POST('/api/admin/operations/registrations/windows/office-download', {...options, signal, body, parseAs: 'blob'}));
       },
       query(body: RegistrationWindowQuery, signal?: AbortSignal): Promise<RegistrationWindowList> {
@@ -63,8 +125,18 @@ export function registrationWindows(
       },
     },
     me: {
-      query(body: RegistrationWindowMemberQuery, signal?: AbortSignal): Promise<RegistrationWindowMemberList> {
-        return unwrap(raw.POST('/api/operations/me/registrations/windows/query', {...options, signal, body}));
+      async person(body:{eventId:string;entryId:string;person:{subjectId:string;revision:string;agentVersion?:string} & ({action:'stay';choice:RegistrationStayChoice;code?:string}|{action:'cancel'|'reapply'|'independent'}|{action:'correct';firstTime:boolean})},signal?:AbortSignal) {
+        return await unwrap(raw.POST('/api/operations/me/registrations/windows/query',
+          {...options,signal,body:body as unknown as RegistrationWindowMemberQuery})) as unknown as RegistrationWindowReceipt;
+      },
+      async stay<T extends RegistrationStayQuery>(body:T, signal?:AbortSignal) {
+        // The query route dispatches on the stay action. Keep the response union local.
+        const result:unknown = await unwrap(raw.POST('/api/operations/me/registrations/windows/query',
+          {...options, signal, body:body as unknown as RegistrationWindowMemberQuery}));
+        return result as T extends {stay:{action:'family'}} ? FamilyStaySuggestion : T extends {stay:{action:'preview'}} ? {groupId:string;people:number} : RegistrationStayResult;
+      },
+      async query(body: RegistrationWindowMemberQuery, signal?: AbortSignal): Promise<RegistrationWindowMemberList> {
+        return await unwrap(raw.POST('/api/operations/me/registrations/windows/query', {...options, signal, body}));
       },
       review(body: RegistrationWindowSubmission, signal?: AbortSignal): Promise<RegistrationWindowReview> {
         return unwrap(raw.POST('/api/operations/me/registrations/windows/review', {...options, signal, body}));

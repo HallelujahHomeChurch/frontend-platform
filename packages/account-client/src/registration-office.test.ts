@@ -29,3 +29,15 @@ it('requires the inspected document and its proof for confirmation', async () =>
   expect(send).toHaveBeenCalledTimes(1);
   expect(send.mock.calls[0][1].body).toEqual(input);
 });
+
+it('binds the actor generation and optional assignment without accepting a detached assignment', async () => {
+  const id = () => crypto.randomUUID();
+  const send = vi.fn().mockResolvedValue({proofId:id()});
+  const api = createRegistrationOfficeClient(send);
+  const input = {eventId:id(),eventVersion:id(),authorityId:id(),assignmentId:id(),action:'download' as const};
+  await api.challenge(input);
+  expect(send.mock.calls[0][1].body).toEqual(input);
+  await expect(api.challenge({...input,authorityId:undefined})).rejects.toThrow();
+  await expect(api.challenge({...input,assignmentId:'invalid'})).rejects.toThrow();
+  expect(send).toHaveBeenCalledTimes(1);
+});

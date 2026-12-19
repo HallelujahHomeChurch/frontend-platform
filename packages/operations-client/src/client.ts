@@ -147,7 +147,7 @@ function operationsTransport(options: OperationsClientOptions) {
     const request = withToken(incoming, token);
     const response = await fetcher(request.clone());
     // A step-up proof is single-use. Never replay it during token renewal.
-    if (incoming.url.startsWith(baseUrl + '/api/admin/operations/registrations/windows/office-')) return response;
+    if (incoming.url.startsWith(baseUrl + '/api/admin/operations/registrations/windows/') && !incoming.url.endsWith('/query')) return response;
     if (response.status !== 401 || !token) return response;
 
     const refreshed = await options.refreshAfterUnauthorized(token);
