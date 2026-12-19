@@ -39,9 +39,23 @@ function receipt(v: unknown, extra: string[] = []): FamilyReceipt {
   return v as unknown as FamilyReceipt;
 }
 
+export const familyRelationships = [
+  'father','mother','spouse','son','daughter','olderBrother','olderSister','youngerBrother','youngerSister',
+  'grandfather','grandmother','maternalGrandfather','maternalGrandmother','grandson','granddaughter','daughtersSon','daughtersDaughter',
+] as const;
+export type FamilyRelationship = typeof familyRelationships[number] | `other:${string}`;
+export function isFamilyRelationship(value: unknown): value is FamilyRelationship {
+  if (typeof value !== 'string') return false;
+  if (familyRelationships.some(term => term === value)) return true;
+  const custom = value.slice(6);
+  return value.startsWith('other:') && custom.trim() === custom && [...custom].length > 0 &&
+    [...custom].length <= 32 && !/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/u.test(custom);
+}
+
 export type FamilyLinkInput =
-  | {action: 'invite_email'; email: string; shareContact?: boolean}
-  | {action: 'confirm'; linkId: string; shareContact?: boolean}
+  | {action: 'relationship'; linkId: string; relationship: FamilyRelationship | 'unset'; shareContact?: never}
+  | {action: 'invite_email'; email: string; shareContact?: boolean; relationship?: FamilyRelationship}
+  | {action: 'confirm'; linkId: string; shareContact?: boolean; relationship?: FamilyRelationship}
   | {action: 'invite'; shareContact?: never}
   | {action: 'withdraw_email'; shareContact?: never}
   | {action: 'accept'; code: string; shareContact?: never}
@@ -50,6 +64,8 @@ export interface FamilyLink {
   linkId: string;
   state: 'invited' | 'waiting' | 'confirm' | 'linked';
   displayName?: string;
+  relationship?: FamilyRelationship;
+  invitedAs?: FamilyRelationship;
   expiresAt?: string;
   autoJoin: boolean;
   mutualAutoJoin: boolean;
@@ -91,9 +107,27 @@ export function createAccountFamilyClient(transport: DataRequestsTransport) {
     async listFamilyLinks(): Promise<{items: FamilyLink[]}> {
       const response = await transport('/me/family/links', {...options, method: 'GET'});
       if (!record(response) || !Array.isArray(response.items)) invalid();
-      return {items:response.items.map(readLink)};
+      const items = response.items.map(readLink);
+      if (response.relationships !== undefined) {
+        if (!record(response.relationships)) invalid();
+        const links = new Map(items.map(item => [item.linkId, item]));
+        for (const [id, term] of Object.entries(response.relationships)) {
+          const item = links.get(id);
+          if (!item || !isFamilyRelationship(term)) invalid();
+          if (item.state === 'linked') item.relationship = term;
+          else if (item.state === 'confirm') item.invitedAs = term;
+          else invalid();
+        }
+      }
+      return {items};
     },
     async changeFamilyLink(input: FamilyLinkInput): Promise<FamilyLinkResult> {
+      if (input.action === 'relationship' || 'relationship' in input) {
+        if (!['relationship','invite_email','confirm'].includes(input.action) ||
+            !(input.action === 'relationship' && input.relationship === 'unset') && !isFamilyRelationship(input.relationship)) {
+          throw new TypeError('Invalid family relationship');
+        }
+      }
       if (input.shareContact !== undefined &&
           (typeof input.shareContact !== 'boolean' || (input.action !== 'invite_email' && input.action !== 'confirm'))) {
         throw new TypeError('Invalid family contact sharing choice');
