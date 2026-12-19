@@ -105,3 +105,16 @@ it('distinguishes the sender’s description from my own label and accepts older
   await expect(api.changeFamilyLink({action:'relationship',linkId:requestId,relationship:'other:阿姨'})).resolves.toEqual({ok:true});
   await expect(api.changeFamilyLink({action:'relationship',linkId:requestId,relationship:'other:'})).rejects.toThrow();
 });
+
+it('limits opt-in nickname lookup and passes only the selected token back', async () => {
+  const candidate = {token:requestId,nickname:'小安',maskedEmail:'a***@e***'};
+  const transport = vi.fn().mockResolvedValueOnce({matches:[candidate]}).mockResolvedValueOnce({ok:true})
+    .mockResolvedValueOnce({matches:[{...candidate,maskedEmail:'a@example.invalid'}]});
+  const api = createAccountFamilyClient(transport);
+  await expect(api.searchFamily('小')).rejects.toThrow();
+  expect(transport).not.toHaveBeenCalled();
+  expect(await api.searchFamily('小安')).toEqual([candidate]);
+  expect(transport).toHaveBeenCalledWith('/me/family/links',expect.objectContaining({method:'POST',body:{action:'search',query:'小安'},cache:'no-store'}));
+  await api.changeFamilyLink({action:'invite_choice',token:requestId,relationship:'mother',shareContact:true});
+  await expect(api.searchFamily('小安')).rejects.toThrow();
+});
