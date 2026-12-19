@@ -1291,6 +1291,8 @@ describe('HHC UI primitives', () => {
     expect(screen.getByRole('menu', {name: 'Account menu'}).closest('.hhc-account-menu__popover')).toBeInTheDocument();
 
     const styles = readFileSync('src/styles.css', 'utf8');
+    expect(styles).toMatch(/@media \(max-width: 767px\)\s*\{\s*\.hhc-menu__popover\s*\{[^}]*--hhc-account-menu-inset: 22px;[^}]*border-radius: 18px;/s);
+    expect(styles).toMatch(/\.hhc-menu__popover \.hhc-menu__item\s*\{[^}]*min-height: 48px;[^}]*font-size: 1rem;/s);
     expect(styles).toMatch(/\.hhc-account-menu__popover[^}]*width:\s*264px/s);
     expect(styles).toMatch(/\.hhc-account-menu__popover \.hhc-menu__header[^}]*background:\s*var\(--hhc-surface-well\)/s);
     expect(styles).toMatch(/\.hhc-account-menu__identity[^}]*text-align:\s*start/s);
