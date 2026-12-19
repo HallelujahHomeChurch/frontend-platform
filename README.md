@@ -648,3 +648,34 @@ Account client 1.1.78 supports nickname and email fragments for family search.
 Optional outgoing receipts are mapped to waiting rows with outgoing=true.
 Only withdraw_sent accepts their IDs. Keep direct email invitations available
 regardless of search results. Deploy the Account receiver before enabling this UI.
+
+## Secure transfer browser candidate
+
+Import only from `@hallelujahhomechurch/operations-client/secure-transfer`.
+This experimental entry point performs no storage, authorization or network
+requests. Keep application features off pending producer, trust and device review.
+
+- In Admin, `createTransferDevice()` returns a non-extractable private CryptoKey
+  and a public P-256 JWK. Keep the private key on the enrolled origin.
+- Before `sealTransfer(context, approved, text, password?)`, independently
+  verify the complete signed device list, freshness, membership and version.
+  The SDK cannot establish those facts from supplied keys. The candidate
+  accepts 1–32 unique devices and 1–4,000 Unicode code points of nonblank text.
+  Send only the returned General JWE and authorized metadata.
+- After an atomic claim, pass only the winning flattened envelope to
+  `openClaimedTransfer(context, kid, privateKey, packet, password?)`. Obtain
+  the expected context and device ID independently of the packet. Bind the
+  transfer ID, opaque sender reference, roster version, epoch expiry in
+  milliseconds and password mode. IDs and versions use 1–128 URL-safe
+  alphanumeric, underscore or hyphen characters.
+- Password mode nests a compact PBES2-HS512+A256KW JWE (220,000 iterations)
+  inside the ECDH-ES+A256KW envelope. Both use A256GCM. The local input limit
+  is 128 code points. Validate password policy and device performance before
+  enabling. Retry locally within the same active claim only.
+
+Cap the UTF-8 JSON envelope before parsing at 65,536 bytes for a General JWE
+(`maxTransferBytes`) and 32,768 for a flattened claim (`maxClaimBytes`).
+These limits exclude any surrounding API metadata. Callers must enforce authorization,
+server expiry and the shorter claim display window, including after async
+work. Clear sensitive state on hide, navigation or identity change. Never
+log inputs, envelopes, keys, passwords or decrypted content.
