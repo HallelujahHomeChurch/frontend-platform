@@ -643,3 +643,8 @@ mode and revisions for review and explicit submission. Never promote a trial
 receipt to a live application. Re-query after a schedule change, trial reset,
 version conflict or uncertain write. Keep participant answers in memory only.
 The API checks current eligibility and intake independently of SDK availability.
+
+Account client 1.1.78 supports nickname and email fragments for family search.
+Optional outgoing receipts are mapped to waiting rows with outgoing=true.
+Only withdraw_sent accepts their IDs. Keep direct email invitations available
+regardless of search results. Deploy the Account receiver before enabling this UI.
