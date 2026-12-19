@@ -21,7 +21,7 @@ describe('Admin destination projection', () => {
       {id: 'users', path: '/users', permission: 'users:read'}
     ]);
     expect(hasPermission(['dsr:read'], 'dsr:read')).toBe(true);
-    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations'));
+    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations' && item.id !== 'secure-transfer'));
   });
 
   it('keeps recording investigation independent from recording editors and weekly investigators', () => {
@@ -74,7 +74,7 @@ describe('Admin destination projection', () => {
 
   it('uses exact canonical read permissions and star', () => {
     expect(firstAuthorizedAdminDestination(['cms:news:read'])?.id).toBe('news');
-    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations'));
+    expect(authorizedAdminDestinations(['*'])).toEqual(adminDestinations.filter(item => item.id !== 'registrations' && item.id !== 'secure-transfer'));
     expect(findAdminDestination('unknown')).toBeUndefined();
     expect(canAccessAdmin([])).toBe(false);
   });
@@ -100,4 +100,17 @@ it('requires the explicit registration grant even for wildcard staff', () => {
   const entry = findAdminDestination('registrations');
   expect(authorizedAdminDestinations(['*'])).not.toContainEqual(entry);
   expect(authorizedAdminDestinations(['*', 'operations:registrations:manage'])).toContainEqual(entry);
+});
+
+it('requires an explicit receive grant for secure transfer', () => {
+  const permission = 'operations:secure-transfer:receive';
+  const entry = {id: 'secure-transfer', path: '/secure', permission};
+  expect(staffPermissionCatalog).toContain(permission);
+  expect(findAdminDestination(entry.id)).toEqual(entry);
+  expect(canAccessAdmin([permission])).toBe(true);
+  expect(authorizedAdminDestinations([permission])).toEqual([entry]);
+  expect(authorizedAdminDestinations(['*', permission])).toContainEqual(entry);
+  for (const scope of ['*', 'operations:*', 'operations:registrations:manage', 'iam:service-principals:read']) {
+    expect(authorizedAdminDestinations([scope])).not.toContainEqual(entry);
+  }
 });

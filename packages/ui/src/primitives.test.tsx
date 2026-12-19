@@ -880,11 +880,12 @@ describe('HHC UI primitives', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it.each([false, true])('orders product destinations and sign-out with admin link %s', async (withAdmin) => {
+  it.each([[false, false], [true, false], [false, true], [true, true]])('orders product destinations with admin %s and secure transfer %s', async (withAdmin, withTransfer) => {
     const user = userEvent.setup();
     const onSignOut = vi.fn();
     const destinations = {
       admin: withAdmin ? {label: 'Admin', href: 'https://admin.example.com/'} : undefined,
+      ...(withTransfer ? {secureTransfer: {label: 'Secure transfer', href: '/en/secure'}} : {}),
       booking: {label: 'Booking', href: 'https://booking.example.com/'},
       account: {label: 'Account', href: 'https://account.example.com/profile'},
       website: {label: 'Website', href: '/en'}
@@ -903,11 +904,11 @@ describe('HHC UI primitives', () => {
     await user.keyboard('{Enter}');
     const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
     expect(items.map(item => item.textContent)).toEqual([
-      'Website', 'Account', 'Booking', ...(withAdmin ? ['Admin'] : []), 'Sign out'
+      'Website', 'Account', 'Booking', ...(withTransfer ? ['Secure transfer'] : []), ...(withAdmin ? ['Admin'] : []), 'Sign out'
     ]);
     expect(items.map(item => item.getAttribute('href'))).toEqual([
       '/en', 'https://account.example.com/profile', 'https://booking.example.com/',
-      ...(withAdmin ? ['https://admin.example.com/'] : []), null
+      ...(withTransfer ? ['/en/secure'] : []), ...(withAdmin ? ['https://admin.example.com/'] : []), null
     ]);
     await user.keyboard('{Escape}');
     expect(trigger).toHaveFocus();
