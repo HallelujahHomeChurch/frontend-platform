@@ -130,9 +130,9 @@ export function staffTransfers(post: TransferPost, accountId: string) {
     return device
   }
   async function prove(
-    action: 'register' | 'approve' | 'claim',
+    action: 'register' | 'approve' | 'claim' | 'inbox' | 'count',
     device: Local,
-    otp: string,
+    otp: string | undefined,
     signal?: AbortSignal,
     transferId?: string,
   ) {
@@ -186,12 +186,12 @@ export function staffTransfers(post: TransferPost, accountId: string) {
       if ((await keyStore(accountId, 'get'))?.deviceId === deviceId) await keyStore(accountId, 'delete')
     },
     async count(signal?: AbortSignal) {
-      const { count } = response(await post(base + 'count', {}, signal))
+      const { count } = await prove('count', await local(), undefined, signal)
       valid(typeof count === 'number' && Number.isSafeInteger(count) && count >= 0)
       return count
     },
     async inbox(signal?: AbortSignal) {
-      const { rows } = response(await post(base + 'inbox', {}, signal))
+      const { rows } = await prove('inbox', await local(), undefined, signal)
       valid(
         Array.isArray(rows) &&
           rows.every(
