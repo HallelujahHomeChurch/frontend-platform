@@ -125,7 +125,7 @@ export type OperationsClientOptions = {
 
 export function createRegistrationWindowsClient(options: OperationsClientOptions) {
   const {raw, unwrap} = operationsTransport(options);
-  return registrationWindows(raw, unwrap);
+  return registrationWindows(raw, unwrap, workbook);
 }
 
 function operationsTransport(options: OperationsClientOptions) {
@@ -146,6 +146,8 @@ function operationsTransport(options: OperationsClientOptions) {
     const token = await options.getAccessToken();
     const request = withToken(incoming, token);
     const response = await fetcher(request.clone());
+    // A step-up proof is single-use. Never replay it during token renewal.
+    if (incoming.url.startsWith(baseUrl + '/api/admin/operations/registrations/windows/office-')) return response;
     if (response.status !== 401 || !token) return response;
 
     const refreshed = await options.refreshAfterUnauthorized(token);
@@ -176,22 +178,22 @@ function operationsTransport(options: OperationsClientOptions) {
   return {raw, unwrap};
 }
 
+async function workbook(result: {data?: Blob; error?: unknown; response: Response}): Promise<Blob> {
+  if (!result.response.ok) throw await apiError(result.response, result.error);
+  const type = result.response.headers.get('content-type')?.split(';')[0];
+  if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
+    throw new OperationsApiError(502, 'invalid_response');
+  }
+  // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
+  const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
+  if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
+    throw new OperationsApiError(502, 'invalid_response');
+  }
+  return result.data;
+}
+
 export function createOperationsClient(options: OperationsClientOptions) {
   const {raw, unwrap} = operationsTransport(options);
-
-  async function workbook(result: {data?: Blob; error?: unknown; response: Response}): Promise<Blob> {
-    if (!result.response.ok) throw await apiError(result.response, result.error);
-    const type = result.response.headers.get('content-type')?.split(';')[0];
-    if (type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !result.data?.size) {
-      throw new OperationsApiError(502, 'invalid_response');
-    }
-    // XLSX is a ZIP container. Reject error pages even when the media type is wrong upstream.
-    const header = new Uint8Array(await result.data.slice(0, 4).arrayBuffer());
-    if (header[0] !== 0x50 || header[1] !== 0x4b || header[2] !== 3 || header[3] !== 4) {
-      throw new OperationsApiError(502, 'invalid_response');
-    }
-    return result.data;
-  }
 
   return {
     raw,

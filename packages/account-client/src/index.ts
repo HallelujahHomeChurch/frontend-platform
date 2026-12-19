@@ -62,3 +62,4 @@ export * from './navigation-presentation.js';
 
 export * from './data-requests.js';
 export * from './family.js';
+export * from './registration-office.js';

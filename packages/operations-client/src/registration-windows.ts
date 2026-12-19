@@ -26,10 +26,23 @@ const options = {cache: 'no-store', redirect: 'error', referrerPolicy: 'no-refer
 
 export function registrationWindows(
   raw: Client<paths>,
-  unwrap: <T>(request: Promise<{data?: T; error?: unknown; response: Response}>) => Promise<T>
+  unwrap: <T>(request: Promise<{data?: T; error?: unknown; response: Response}>) => Promise<T>,
+  workbook: (result: {data?: Blob; error?: unknown; response: Response}) => Promise<Blob>
 ) {
   return {
     admin: {
+      pause(body: components['schemas']['RegistrationWindowControl'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowControlResult']> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/pause', {...options, signal, body}));
+      },
+      officeCheck(body: components['schemas']['RegistrationWindowOfficeCheck'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeResult']> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-check', {...options, signal, body}));
+      },
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable']> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
+      },
+      async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'], signal?: AbortSignal): Promise<Blob> {
+        return workbook(await raw.POST('/api/admin/operations/registrations/windows/office-download', {...options, signal, body, parseAs: 'blob'}));
+      },
       query(body: RegistrationWindowQuery, signal?: AbortSignal): Promise<RegistrationWindowList> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/query', {...options, signal, body}));
       },
