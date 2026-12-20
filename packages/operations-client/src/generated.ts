@@ -1589,6 +1589,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/member-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page through the caller's visible members across authorized units
+         * @description One row per member. Search trims whitespace and matches visible display names and email addresses. The current active or pending church ID and status are included together. Their absence means no current membership. Missing labels never imply a missing membership. Sort and direction must be supplied together. The default is newest first with member ID as the tie breaker.
+         */
+        get: operations["listMemberDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/operations/membership-request-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page through pending membership requests in the caller's effective scope
+         * @description One row per pending request. The optional member ID narrows this scope. Only readable labels participate in sorting. Sort and direction must be supplied together. The default is newest first with request ID as the tie breaker. Actions are reauthorized and version checked on submission.
+         */
+        get: operations["listMembershipRequestQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/members": {
         parameters: {
             query?: never;
@@ -4988,8 +5028,47 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        MemberView: components["schemas"]["Member"] & {
+        MemberView: {
+            /** @description Active responsibility assigned directly to the listed unit. */
+            isResponsible?: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountUserId: string;
+            /** Format: uuid */
+            churchOrgUnitId?: string;
+            churchStatus?: components["schemas"]["MembershipStatus"];
+            churchName?: string;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
             account?: components["schemas"]["AccountReference"] | null;
+        };
+        MemberDirectoryPage: {
+            items: components["schemas"]["MemberView"][];
+            page: number;
+            nextPage?: number;
+        };
+        MembershipQueueItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            memberId: string;
+            /** Format: uuid */
+            churchOrgUnitId: string;
+            version: number;
+            displayName?: string;
+            /** Format: email */
+            email?: string;
+            churchName?: string;
+            allowedActions: ("approve" | "reject" | "cancel")[];
+        };
+        MembershipQueuePage: {
+            items: components["schemas"]["MembershipQueueItem"][];
+            page: number;
+            nextPage?: number;
         };
         MemberViewList: components["schemas"]["MemberView"][];
         MemberCreateInput: {
@@ -11644,6 +11723,128 @@ export interface operations {
                 content?: never;
             };
             /** @description Account lookup unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMemberDirectory: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                limit?: number;
+                sort?: "displayName" | "email" | "church" | "status" | "created";
+                direction?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible member page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberDirectoryPage"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scope denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Directory unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account labels unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listMembershipRequestQueue: {
+        parameters: {
+            query?: {
+                memberId?: string;
+                page?: number;
+                limit?: number;
+                sort?: "displayName" | "email" | "church" | "created";
+                direction?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible pending request page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipQueuePage"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scope denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Queue unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account labels unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
