@@ -18,6 +18,26 @@ const options = {
   refreshAfterUnauthorized: async () => { throw new Error('unexpected refresh'); }
 };
 
+it('keeps annual housing commands on the staff-only route with independent revisions', async () => {
+  const sent: unknown[] = [];
+  const {admin} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request = input as Request;
+    expect(new URL(request.url).pathname).toBe('/gateway/api/admin/operations/registrations/windows/agent');
+    expect(request.cache).toBe('no-store');
+    sent.push(await request.json());
+    return Response.json({});
+  }});
+  const scope = {eventId, eventVersion, authorityId:eventId};
+  const deadline = {...scope, action:'stayDeadline' as const, controlVersion:eventVersion, stayChangeUntil:schedule.endsAt};
+  const query = {...scope, action:'rooms' as const, night:'2027-01-02'};
+  await admin.stayDeadline(deadline);
+  await admin.rooms(query);
+  const tracking = {eventId, eventVersion, action: 'track', bookingId: eventId, revision: eventId,
+    trackingVersion: '30000000-0000-8000-8000-000000000001', outcome: 'resolved'} as const;
+  await admin.track(tracking);
+  expect(sent).toEqual([deadline,query,tracking]);
+});
+
 describe('registration windows', () => {
   it('posts each private command only to its own audience with all identifiers in JSON', async () => {
     const sent: [string, unknown][] = [];

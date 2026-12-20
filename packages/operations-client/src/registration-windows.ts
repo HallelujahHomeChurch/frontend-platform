@@ -4,6 +4,7 @@ import type {components, paths} from './generated.js';
 export type RegistrationWindow = components['schemas']['RegistrationWindow'];
 export type OfficeAuthority = {authorityId?:string; assignmentId?:string};
 export type RegistrationWindowSummary = components['schemas']['RegistrationWindowSummary'] & OfficeAuthority & {
+  stayChangeUntil?:string; canPreviewAlignment?:boolean;canSetStayDeadline?:boolean; roomsEnabled?:boolean;
   supplementUntil?:string; globalAdmin?:boolean; eventAdmin?:boolean; intakePaused?:boolean; stayLocked?:boolean; officeTables?:boolean
 };
 type WindowScope = {eventId:string;eventVersion:string} & OfficeAuthority;
@@ -15,11 +16,26 @@ export type BookingCommand = {code:string;batchId:string} & ({action:'assign';re
 type Endpoint<B,R> = {post:{requestBody:{content:{'application/json':B}};responses:{200:{content:{'application/json':R}}}}};
 type ManagerCommand = WindowScope & ({action:'list'} | {action:'add'|'remove';revision:string;accountId:string});
 type DeadlineCommand = WindowScope & {action:"deadline";controlVersion:string;supplementUntil:string};
+export type AnnualTracking = WindowScope & {action:'track';bookingId:string;trackingVersion:string;revision:string} &
+  ({outcome:'office'|'member';followAt:string}|{outcome:'resolved'});
+type StayDeadline = WindowScope & {action:'stayDeadline';controlVersion:string;stayChangeUntil:string};
+export type AnnualRoom = {name:string;capacity:number;accessible:boolean;lowFloor:boolean;nearElevator:boolean};
+export type AnnualRoomPlan = {
+  night:string;revision:string;locked:boolean;rooms:AnnualRoom[];
+  people:{code:string;groupId:string;room?:string;draftRoom?:string;vacancy:boolean;eligible:boolean}[];
+};
+export type AnnualRoomCommand = WindowScope & {night:string} & (
+  {action:'rooms'} | ({action:'roomAdd';revision:string} & AnnualRoom) |
+  {action:'roomDraft'|'roomPublish';revision:string;name:string;codes:string[];requiresAccessible:boolean}
+);
+export type AnnualAlignmentPreview = {view:'alignment';eventId:string;eventVersion:string;until:string;
+  totals: Record<'orders'|'people'|'assigned'|'confirmed'|'independent'|'missing'|'eligible'|'exceptions',number>};
+type PreviewEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<WindowScope & {proofId:string;view:'alignment'},AnnualAlignmentPreview>};
 type SearchAgents = WindowScope & {action:'search';keyword:string};
 type AgentList = {rows:{accountId:string;name:string}[]};
 type WindowPaths = paths & {
   '/api/admin/operations/registrations/windows/managers': Endpoint<ManagerCommand,RegistrationManagers>;
-  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand,(AgentState & {revision:string})|AgentList>;
+  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand|StayDeadline|AnnualRoomCommand|AnnualTracking,(AgentState & {revision:string})|AgentList|AnnualRoomPlan|{stayChangeUntil:string}>;
 };
 export type RegistrationWindowPreview = components['schemas']['RegistrationWindowPreview'];
 export type RegistrationStayChoice = 'office' | 'family' | 'friends';
@@ -31,6 +47,7 @@ export type RegistrationStayQuery = {eventId: string} & (
     ({action:'change'; revision:string} & RegistrationStay)}
 );
 export type RegistrationStayResult = {
+  stayChangeUntil?:string;
   revision:string; choice:RegistrationStayChoice; groupId?:string; people:number; code?:string;
   locked:boolean; familySubjects?:string[];familyLocked?:boolean;familyHostName?:string;awaitingHost?:boolean; pending?:{choice:RegistrationStayChoice;groupId?:string;familySubjects?:string[]}
 };
@@ -61,7 +78,8 @@ export type RegistrationWindowResetResult = components['schemas']['RegistrationW
 export type RegistrationWindowMemberQuery = components['schemas']['RegistrationWindowMemberQuery'];
 export type RegistrationWindowLayout = components['schemas']['RegistrationWindowLayout'];
 export type RegistrationWindowMember = components['schemas']['RegistrationWindowMember'] & {
-  delegations?: (RegistrationPerson & {entryId:string;firstTime:boolean;choice:'independent'|'pending'|'office'})[];
+  delegations?: (RegistrationPerson & {stayChangeUntil?:string;entryId:string;firstTime:boolean;choice:'independent'|'pending'|'office'})[];
+  stayChangeUntil?:string;
   stayEnabled?: boolean;
   stayLocked?:boolean;
   participants?: (RegistrationPerson & {firstTime:boolean; choice:'independent'|'pending'|'office'})[]
@@ -87,6 +105,15 @@ export function registrationWindows(
       managers(body:ManagerCommand,signal?:AbortSignal):Promise<RegistrationManagers> {
         return unwrap(extended.POST('/api/admin/operations/registrations/windows/managers',{...options,signal,body}));
       },
+      async stayDeadline(body:StayDeadline,signal?:AbortSignal):Promise<{stayChangeUntil:string}> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {stayChangeUntil:string};
+      },
+      async track(body:AnnualTracking,signal?:AbortSignal):Promise<{revision:string}> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {revision:string};
+      },
+      async rooms(body:AnnualRoomCommand,signal?:AbortSignal):Promise<AnnualRoomPlan> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as AnnualRoomPlan;
+      },
       async deadline(body:DeadlineCommand,signal?:AbortSignal):Promise<{supplementUntil:string}> {
         return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {supplementUntil:string};
       },
@@ -106,7 +133,11 @@ export function registrationWindows(
       officeCheck(body: components['schemas']['RegistrationWindowOfficeCheck'] & OfficeAuthority, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeResult']> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-check', {...options, signal, body}));
       },
-      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
+      alignmentPreview(body:WindowScope & {proofId:string}, signal?:AbortSignal):Promise<AnnualAlignmentPreview> {
+        return unwrap((raw as unknown as Client<PreviewEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
+          {...options, signal, body: {...body,view:'alignment'}}));
+      },
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
       },
       async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'] & OfficeAuthority, signal?: AbortSignal): Promise<Blob> {
