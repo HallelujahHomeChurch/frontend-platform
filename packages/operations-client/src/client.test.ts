@@ -27,6 +27,35 @@ describe('Operations client authentication', () => {
     expect((retriedRequest as Request).headers.get('authorization')).toBe('Bearer new-token');
   });
 
+  it.each(['approve', 'reject', 'cancel'] as const)('does not replay membership %s after a 401', async action => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json({}, 401));
+    const refresh = vi.fn(async () => 'renewed');
+    const client = createOperationsClient({
+      baseUrl: '/prefix', getAccessToken: async () => 'original', refreshAfterUnauthorized: refresh, fetcher
+    });
+    const result = await client.raw.POST('/api/admin/operations/church-memberships/{id}/{action}', {
+      params: {path: {id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', action}, header: {'If-Match': '1'}}
+    });
+    expect(result.response.status).toBe(401);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('keeps directory and queue queries separate from legacy member arrays', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json({items: [], page: 2}))
+      .mockResolvedValueOnce(json({items: [], page: 1})).mockResolvedValueOnce(json([]));
+    const client = createOperationsClient({
+      baseUrl: '', getAccessToken: async () => 'current', refreshAfterUnauthorized: async () => null, fetcher
+    });
+    const directory = await client.raw.GET('/api/admin/operations/member-directory', {params:{query:{q:'Lin',page:2}}});
+    const queue = await client.raw.GET('/api/admin/operations/membership-request-queue', {params:{query:{memberId:'member'}}});
+    const legacy = await client.raw.GET('/api/admin/operations/members');
+    expect(directory.data?.page).toBe(2);
+    expect(queue.data?.items).toEqual([]);
+    expect(legacy.data).toEqual([]);
+    expect(fetcher.mock.calls.map(([req]) => new URL((req as Request).url).search)).toEqual(['?q=Lin&page=2','?memberId=member','']);
+  });
+
   it('does not refresh or retry 403', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({}, 403));
     const refresh = vi.fn(async () => 'new-token');

@@ -1754,6 +1754,58 @@ paths:
       security: [{ gatewayPrincipal: [] }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AccountResolutionInput' } } } }
       responses: { '200': { description: Minimal Account reference, content: { application/json: { schema: { $ref: '#/components/schemas/AccountReference' } } } }, '404': { description: Unknown or inactive Account }, '503': { description: Account lookup unavailable } }
+  /api/admin/operations/member-directory:
+    get:
+      tags: [Operations]
+      operationId: listMemberDirectory
+      summary: Page through the caller's visible members across authorized units
+      description: >
+        One row per member. Search trims whitespace and matches visible display names and email addresses.
+        The current active or pending church ID and status are included together. Their absence means
+        no current membership. Missing labels never imply a missing membership.
+        Sort and direction must be supplied together. The default is newest first with member ID as the tie breaker.
+      x-hhc-visibility: admin
+      x-hhc-authorization: Global member read, readable church or effective unit responsibility
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 50 } }
+        - { name: sort, in: query, schema: { type: string, enum: [displayName, email, church, status, created] } }
+        - { name: direction, in: query, schema: { type: string, enum: [asc, desc] } }
+      responses:
+        '200': { description: Visible member page, content: { application/json: { schema: { $ref: '#/components/schemas/MemberDirectoryPage' } } } }
+        '400': { description: Invalid query }
+        '401': { description: Authentication required }
+        '403': { description: Scope denied }
+        '500': { description: Directory unavailable }
+        '503': { description: Account labels unavailable }
+  /api/admin/operations/membership-request-queue:
+    get:
+      tags: [Operations]
+      operationId: listMembershipRequestQueue
+      summary: Page through pending membership requests in the caller's effective scope
+      description: >
+        One row per pending request. The optional member ID narrows this scope.
+        Only readable labels participate in sorting. Sort and direction must be supplied together.
+        The default is newest first with request ID as the tie breaker.
+        Actions are reauthorized and version checked on submission.
+      x-hhc-visibility: admin
+      x-hhc-authorization: Global member read, readable target church or roster authority at the requesting unit
+      security: [{ gatewayPrincipal: [] }]
+      parameters:
+        - { name: memberId, in: query, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 20 } }
+        - { name: sort, in: query, schema: { type: string, enum: [displayName, email, church, created] } }
+        - { name: direction, in: query, schema: { type: string, enum: [asc, desc] } }
+      responses:
+        '200': { description: Visible pending request page, content: { application/json: { schema: { $ref: '#/components/schemas/MembershipQueuePage' } } } }
+        '400': { description: Invalid query }
+        '401': { description: Authentication required }
+        '403': { description: Scope denied }
+        '500': { description: Queue unavailable }
+        '503': { description: Account labels unavailable }
   /api/admin/operations/members:
     get:
       tags: [Operations]
@@ -5655,14 +5707,52 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     MemberView:
-      allOf:
-        - { $ref: '#/components/schemas/Member' }
-        - type: object
-          properties:
-            account:
-              oneOf:
-                - { $ref: '#/components/schemas/AccountReference' }
-                - { type: 'null' }
+      type: object
+      additionalProperties: false
+      required: [id, accountUserId, version, createdAt, updatedAt]
+      properties:
+        isResponsible: { type: boolean, description: Active responsibility assigned directly to the listed unit. }
+        id: { type: string, format: uuid }
+        accountUserId: { type: string, format: uuid }
+        churchOrgUnitId: { type: string, format: uuid }
+        churchStatus: { $ref: '#/components/schemas/MembershipStatus' }
+        churchName: { type: string }
+        version: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        account:
+          oneOf:
+            - { $ref: '#/components/schemas/AccountReference' }
+            - { type: 'null' }
+    MemberDirectoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/MemberView' } }
+        page: { type: integer, minimum: 1, maximum: 10000 }
+        nextPage: { type: integer, minimum: 2, maximum: 10000 }
+    MembershipQueueItem:
+      type: object
+      additionalProperties: false
+      required: [id, memberId, churchOrgUnitId, version, allowedActions]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid }
+        churchOrgUnitId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        churchName: { type: string }
+        allowedActions: { type: array, uniqueItems: true, items: { type: string, enum: [approve, reject, cancel] } }
+    MembershipQueuePage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/MembershipQueueItem' } }
+        page: { type: integer, minimum: 1, maximum: 10000 }
+        nextPage: { type: integer, minimum: 2, maximum: 10000 }
     MemberViewList:
       type: array
       items: { $ref: '#/components/schemas/MemberView' }
