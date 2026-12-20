@@ -18,6 +18,26 @@ const options = {
   refreshAfterUnauthorized: async () => { throw new Error('unexpected refresh'); }
 };
 
+it('keeps annual housing commands on the staff-only route with independent revisions', async () => {
+  const sent: unknown[] = [];
+  const {admin} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request = input as Request;
+    expect(new URL(request.url).pathname).toBe('/gateway/api/admin/operations/registrations/windows/agent');
+    expect(request.cache).toBe('no-store');
+    sent.push(await request.json());
+    return Response.json({});
+  }});
+  const scope = {eventId, eventVersion, authorityId:eventId};
+  const deadline = {...scope, action:'stayDeadline' as const, controlVersion:eventVersion, stayChangeUntil:schedule.endsAt};
+  const query = {...scope, action:'rooms' as const, night:'2027-01-02'};
+  await admin.stayDeadline(deadline);
+  await admin.rooms(query);
+  const tracking = {eventId, eventVersion, action: 'track', bookingId: eventId, revision: eventId,
+    trackingVersion: '30000000-0000-8000-8000-000000000001', outcome: 'resolved'} as const;
+  await admin.track(tracking);
+  expect(sent).toEqual([deadline,query,tracking]);
+});
+
 describe('registration windows', () => {
   it('posts each private command only to its own audience with all identifiers in JSON', async () => {
     const sent: [string, unknown][] = [];
@@ -47,9 +67,6 @@ describe('registration windows', () => {
     await admin.reset(reset);
     const pause = {eventId, controlVersion: eventVersion, paused: true};
     await admin.pause(pause);
-    const tracking = {eventId, eventVersion, action: 'track', bookingId: eventId, revision: eventId,
-      trackingVersion: '30000000-0000-8000-8000-000000000001', outcome: 'resolved'} as const;
-    await admin.track(tracking);
     expect(me).not.toHaveProperty('pause');
     expect(await me.query({})).toEqual({rows: [], managed: []});
     await me.review(submission);
@@ -59,7 +76,7 @@ describe('registration windows', () => {
     await me.reset(reset);
     expect(sent).toEqual([
       [staff + 'query', {eventId}], [staff + 'preview', schedule], [staff + 'save', edit],
-      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause], [staff + 'agent', tracking],
+      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause],
       [member + 'query', {}], [member + 'review', submission], [member + 'submit', submission],
       [member + 'desk', desk], [member + 'decide', decision], [member + 'reset', reset]
     ]);
@@ -168,21 +185,4 @@ it('keeps family suggestions and individual room requests on the signed-in membe
   expect(suggestion.familyHostName).toBe('測試甲');
   await me.person({eventId,entryId:eventVersion,person});
   expect(calls).toEqual([{eventId,stay:{action:'family'}},{eventId,entryId:eventVersion,person}]);
-});
-
-it('keeps annual housing commands on the staff-only route with independent revisions', async () => {
-  const sent: unknown[] = [];
-  const {admin} = createRegistrationWindowsClient({...options, fetcher: async input => {
-    const request = input as Request;
-    expect(new URL(request.url).pathname).toBe('/gateway/api/admin/operations/registrations/windows/agent');
-    expect(request.cache).toBe('no-store');
-    sent.push(await request.json());
-    return Response.json({});
-  }});
-  const scope = {eventId, eventVersion, authorityId:eventId};
-  const deadline = {...scope, action:'stayDeadline' as const, controlVersion:eventVersion, stayChangeUntil:schedule.endsAt};
-  const query = {...scope, action:'rooms' as const, night:'2027-01-02'};
-  await admin.stayDeadline(deadline);
-  await admin.rooms(query);
-  expect(sent).toEqual([deadline,query]);
 });
