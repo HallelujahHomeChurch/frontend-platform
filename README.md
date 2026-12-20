@@ -12,7 +12,7 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
-The 1.1.83 candidate adds annual guest policy query, preview and apply
+The 1.1.84 candidate adds annual guest policy query, preview and apply
 to the staff client and optional policy and participant snapshots for members.
 An absent policy preserves legacy intake. An empty list disables new guests.
 Publish through the version-tag workflow before pinning consumers.
