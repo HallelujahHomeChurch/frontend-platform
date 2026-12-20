@@ -32,6 +32,20 @@ export function Input({className, ...props}: ComponentProps<typeof AriaInput>) {
   return <AriaInput {...props} className={join('hhc-field__input', typeof className === 'string' ? className : undefined)} />;
 }
 
+type ChoiceProps = Omit<ComponentProps<'input'>, 'type'>;
+
+export function Radio({className, ...props}: ChoiceProps) {
+  return <input {...props} type="radio" className={join('hhc-choice', className)} />;
+}
+
+export function Checkbox({className, ...props}: ChoiceProps) {
+  return <input {...props} type="checkbox" className={join('hhc-choice', className)} />;
+}
+
+export function Textarea({className, ...props}: ComponentProps<'textarea'>) {
+  return <textarea {...props} className={join('hhc-textarea', className)} />;
+}
+
 export function Label({className, ...props}: ComponentProps<typeof AriaLabel>) {
   return <AriaLabel {...props} className={join('hhc-field__label', typeof className === 'string' ? className : undefined)} />;
 }
@@ -53,6 +67,7 @@ export type SearchableSelectProps = {
   placeholder?: string;
   inputValue: string;
   items: SearchableSelectItem[];
+  isDisabled?: boolean;
   isLoading?: boolean;
   emptyText: string;
   loadingText: string;
@@ -75,6 +90,7 @@ export function SearchableSelect({
   placeholder = label,
   inputValue,
   items,
+  isDisabled = false,
   isLoading = false,
   emptyText,
   loadingText,
@@ -104,7 +120,8 @@ export function SearchableSelect({
     <AriaSelect
       aria-label={label}
       className="hhc-searchable-select"
-      isOpen={isOpen}
+      isDisabled={isDisabled}
+      isOpen={!isDisabled && isOpen}
       selectedKey={selectedKey ?? null}
       onOpenChange={(open) => {
         setOpen(open);
