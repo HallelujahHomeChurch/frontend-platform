@@ -83,6 +83,30 @@ paths:
         '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
         '410': { description: Event closed or unavailable }
         '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/guest-policy:
+    post:
+      tags: [Operations]
+      operationId: manageWindowGuestPolicy
+      summary: Query, preview or apply annual guest types
+      description: Global administrator only. Submit the normalized preview with its previewId and expectedPolicyRevision. Only subsequent intake is affected.
+      x-hhc-visibility: admin
+      x-hhc-authorization: live-annual-office
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/WindowGuestPolicyCommand' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/WindowGuestPolicyResult' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
   /api/admin/operations/registrations/windows/query:
     post:
       tags: [Operations]
@@ -3466,6 +3490,67 @@ components:
     SearchCursor: { name: cursor, in: query, description: Opaque nextCursor from the previous page, schema: { type: string, minLength: 1, maxLength: 160 } }
     IfMatch: { name: If-Match, in: header, required: true, schema: { type: string, pattern: '^"[1-9][0-9]*"$' } }
   schemas:
+    WindowGuestType:
+      type: object
+      additionalProperties: false
+      required: [typeId, labels, rule, enabled, sortOrder, maxPerEntry, remindMembership]
+      properties:
+        typeId: {type: string, description: Empty only when previewing a new type}
+        labels: {type: object, additionalProperties: {type: string, minLength: 1, maxLength: 32}, description: Locale names including zh-Hant}
+        rule: {type: string, enum: [adultOnly, ageBased]}
+        enabled: {type: boolean}
+        sortOrder: {type: integer, minimum: 0, maximum: 999}
+        maxPerEntry: {type: integer, minimum: 0, maximum: 99, description: Zero means no additional type limit}
+        remindMembership: {type: boolean}
+    WindowGuestPolicy:
+      type: object
+      additionalProperties: false
+      required: [revision, types]
+      properties:
+        revision: {type: string, format: uuid}
+        types: {type: array, items: {$ref: '#/components/schemas/WindowGuestType'}}
+    WindowGuestPolicyResult:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, revision, types, liveCount]
+      properties:
+        eventId: {type: string, format: uuid}
+        eventVersion: {type: string, format: uuid}
+        revision: {type: string, format: uuid}
+        types: {type: array, items: {$ref: '#/components/schemas/WindowGuestType'}}
+        liveCount: {type: integer, minimum: 0}
+        previewId: {type: string, format: uuid}
+    WindowGuestPolicyCommand:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [eventId, eventVersion, authorityId, action]
+          properties:
+            eventId: {type: string, format: uuid}
+            eventVersion: {type: string, format: uuid}
+            authorityId: {type: string, format: uuid}
+            action: {type: string, enum: [query]}
+        - type: object
+          additionalProperties: false
+          required: [eventId, eventVersion, authorityId, action, expectedPolicyRevision, types]
+          properties:
+            eventId: {type: string, format: uuid}
+            eventVersion: {type: string, format: uuid}
+            authorityId: {type: string, format: uuid}
+            action: {type: string, enum: [preview]}
+            expectedPolicyRevision: {type: string, format: uuid}
+            types: {type: array, maxItems: 32, items: {$ref: '#/components/schemas/WindowGuestType'}}
+        - type: object
+          additionalProperties: false
+          required: [eventId, eventVersion, authorityId, action, expectedPolicyRevision, types, previewId]
+          properties:
+            eventId: {type: string, format: uuid}
+            eventVersion: {type: string, format: uuid}
+            authorityId: {type: string, format: uuid}
+            action: {type: string, enum: [apply]}
+            expectedPolicyRevision: {type: string, format: uuid}
+            types: {type: array, maxItems: 32, items: {$ref: '#/components/schemas/WindowGuestType'}}
+            previewId: {type: string, format: uuid}
     RegistrationWindow:
       type: object
       additionalProperties: false
@@ -3702,6 +3787,7 @@ components:
       additionalProperties: false
       required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, phase, mode, programRevision, surfaceRevision, layout]
       properties:
+        guestPolicy: {$ref: '#/components/schemas/WindowGuestPolicy'}
         eventId: { type: string, format: uuid }
         eventVersion: { type: string, format: uuid }
         title: { type: string }

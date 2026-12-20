@@ -64,7 +64,11 @@ export type FamilyStaySuggestion = {
   familyHostName?:string;
   members:{subjectId:string;name:string;available:boolean;selected:boolean}[];
 };
-export type RegistrationPerson = AgentState & {splitAuthority?:boolean;familyLocked?:boolean;familyHostName?:string;requiresCare?:boolean;entryState?:RegistrationWindowReceipt['state'];stay?:PersonStay;pendingStay?:PersonStay;ticketChange?:'pending'|'independent';bookingState?:'assigned'|'issued';subjectId:string;position?:number;revision?:string;state?:'active'|'cancel_pending'|'canceled'|'append_pending'|'reapply_pending'|'rejected'};
+export type RegistrationGuestType = components['schemas']['WindowGuestType'];
+export type RegistrationGuestPolicy = components['schemas']['WindowGuestPolicy'];
+export type RegistrationGuestPolicyCommand = components['schemas']['WindowGuestPolicyCommand'];
+export type RegistrationGuestPolicyResult = components['schemas']['WindowGuestPolicyResult'];
+export type RegistrationPerson = AgentState & {guestType?:RegistrationGuestType;splitAuthority?:boolean;familyLocked?:boolean;familyHostName?:string;requiresCare?:boolean;entryState?:RegistrationWindowReceipt['state'];stay?:PersonStay;pendingStay?:PersonStay;ticketChange?:'pending'|'independent';bookingState?:'assigned'|'issued';subjectId:string;position?:number;revision?:string;state?:'active'|'cancel_pending'|'canceled'|'append_pending'|'reapply_pending'|'rejected'};
 export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {participants?:RegistrationPerson[]};
 export type RegistrationWindowDeskQuery = components['schemas']['RegistrationWindowDeskQuery'] & OfficeAuthority & {entryId?:string};
 export type RegistrationWindowDesk = Omit<components['schemas']['RegistrationWindowDesk'],'rows'> & {rows:RegistrationWindowDeskRow[]};
@@ -95,6 +99,9 @@ export function registrationWindows(
   const extended = raw as Client<WindowPaths>;
   return {
     admin: {
+      guestPolicy(body: RegistrationGuestPolicyCommand, signal?: AbortSignal): Promise<RegistrationGuestPolicyResult> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/guest-policy', {...options, signal, body}));
+      },
       managers(body:ManagerCommand,signal?:AbortSignal):Promise<RegistrationManagers> {
         return unwrap(extended.POST('/api/admin/operations/registrations/windows/managers',{...options,signal,body}));
       },
