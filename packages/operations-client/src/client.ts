@@ -151,7 +151,9 @@ function operationsTransport(options: OperationsClientOptions) {
     if (response.status !== 401 || !token) return response;
 
     const refreshed = await options.refreshAfterUnauthorized(token);
-    if (!refreshed) return response;
+    // A renewed session may re-read the request, never submit a decision on the reviewer's behalf.
+    const decision = incoming.method === 'POST' && /^\/api\/admin\/operations\/church-memberships\/[^/]+\/(approve|reject|cancel)$/.test(incoming.url.slice(baseUrl.length));
+    if (!refreshed || decision) return response;
     return fetcher(withToken(request, refreshed));
   };
   const raw = createClient<paths>({
