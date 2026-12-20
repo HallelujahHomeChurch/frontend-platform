@@ -16,7 +16,7 @@ export type BookingCommand = {code:string;batchId:string} & ({action:'assign';re
 type Endpoint<B,R> = {post:{requestBody:{content:{'application/json':B}};responses:{200:{content:{'application/json':R}}}}};
 type ManagerCommand = WindowScope & ({action:'list'} | {action:'add'|'remove';revision:string;accountId:string});
 type DeadlineCommand = WindowScope & {action:"deadline";controlVersion:string;supplementUntil:string};
-export type AnnualTracking = WindowScope & {action:'track';bookingId:string;revision:string} &
+export type AnnualTracking = WindowScope & {action:'track';bookingId:string;trackingVersion:string;revision:string} &
   ({outcome:'office'|'member';followAt:string}|{outcome:'resolved'});
 type StayDeadline = WindowScope & {action:'stayDeadline';controlVersion:string;stayChangeUntil:string};
 export type AnnualRoom = {name:string;capacity:number;accessible:boolean;lowFloor:boolean;nearElevator:boolean};
@@ -130,7 +130,7 @@ export function registrationWindows(
         return unwrap((raw as unknown as Client<PreviewEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
           {...options, signal, body: {...body,view:'alignment'}}));
       },
-      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
       },
       async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'] & OfficeAuthority, signal?: AbortSignal): Promise<Blob> {

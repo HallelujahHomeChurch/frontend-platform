@@ -47,6 +47,9 @@ describe('registration windows', () => {
     await admin.reset(reset);
     const pause = {eventId, controlVersion: eventVersion, paused: true};
     await admin.pause(pause);
+    const tracking = {eventId, eventVersion, action: 'track', bookingId: eventId, revision: eventId,
+      trackingVersion: '30000000-0000-8000-8000-000000000001', outcome: 'resolved'} as const;
+    await admin.track(tracking);
     expect(me).not.toHaveProperty('pause');
     expect(await me.query({})).toEqual({rows: [], managed: []});
     await me.review(submission);
@@ -56,7 +59,7 @@ describe('registration windows', () => {
     await me.reset(reset);
     expect(sent).toEqual([
       [staff + 'query', {eventId}], [staff + 'preview', schedule], [staff + 'save', edit],
-      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause],
+      [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause], [staff + 'agent', tracking],
       [member + 'query', {}], [member + 'review', submission], [member + 'submit', submission],
       [member + 'desk', desk], [member + 'decide', decision], [member + 'reset', reset]
     ]);
