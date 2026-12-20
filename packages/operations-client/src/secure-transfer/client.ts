@@ -1,3 +1,5 @@
+import { checkTransfer, prepareClaim, sealPassword } from './password.js'
+import { textBytes } from './validation.js'
 // Named exports from @hallelujahhomechurch/operations-client/secure-transfer
 export type TransferPost = (path: string, body: unknown, signal?: AbortSignal) => Promise<unknown>
 export type TransferState = 'pending' | 'claimed' | 'expired' | 'revoked' | 'unavailable'
@@ -38,6 +40,20 @@ function result(value: unknown): TransferState {
 }
 const decode = (data: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(data)
 
+async function verifyTicket(ticket: unknown, signerJwk: string) {
+  valid(typeof ticket === 'string' && ticket.length <= 20000)
+  const key = await importJWK(JSON.parse(signerJwk), 'ES256')
+  const verified = await compactVerify(ticket, key, { algorithms: ['ES256'] })
+  valid(verified.protectedHeader.typ === 'hhc-transfer-roster')
+  return JSON.parse(decode(verified.payload)) as {
+    context: TransferContext
+    devices: ApprovedTransferDevice[]
+    nonce: string
+    seconds: number
+    until: number
+  }
+}
+
 export function memberTransfers(post: TransferPost, signerJwk: string) {
   const base = '/api/operations/me/secure-transfer/'
   return {
@@ -57,17 +73,7 @@ export function memberTransfers(post: TransferPost, signerJwk: string) {
           signal,
         ),
       )
-      valid(typeof ticket === 'string' && ticket.length <= 20000)
-      const key = await importJWK(JSON.parse(signerJwk), 'ES256')
-      const verified = await compactVerify(ticket, key, { algorithms: ['ES256'] })
-      valid(verified.protectedHeader.typ === 'hhc-transfer-roster')
-      const body = JSON.parse(decode(verified.payload)) as {
-        context: TransferContext
-        devices: ApprovedTransferDevice[]
-        nonce: string
-        seconds: number
-        until: number
-      }
+      const body = await verifyTicket(ticket, signerJwk)
       const ctx = body.context
       valid(
         body.nonce === nonce &&
@@ -258,6 +264,75 @@ export function staffTransfers(post: TransferPost, accountId: string) {
           return text
         },
       }
+    },
+  }
+}
+
+export function passwordMemberTransfers(post: TransferPost, signerJwk: string) {
+  const base = '/api/operations/me/secure-transfer/'
+  const { status, revoke } = memberTransfers(post, signerJwk)
+  return {
+    status,
+    revoke,
+    async send(
+      { text, seconds, password }: { text: string; seconds: number; password: string },
+      onPrepared: (id: string, expiresAt: number) => void,
+      signal?: AbortSignal,
+    ) {
+      const plaintext = textBytes(text, 4000)
+      const secret = textBytes(password, 128)
+      valid(Number.isSafeInteger(seconds) && seconds > 0)
+      signal?.throwIfAborted()
+      const nonce = crypto.randomUUID()
+      const { ticket } = response(await post(
+        base + 'prepare', { version: 2, nonce, seconds, passwordRequired: true }, signal,
+      ))
+      const body = await verifyTicket(ticket, signerJwk)
+      const ctx = body.context
+      valid(body.nonce === nonce && body.seconds === seconds &&
+        Number.isSafeInteger(body.until) && body.until > Date.now() &&
+        ctx?.rosterVersion === 'password-v2' && ctx.passwordRequired === true)
+      signal?.throwIfAborted()
+      const envelope = await sealPassword(ctx.transferId, ctx.expiresAtMs, secret, plaintext)
+      signal?.throwIfAborted()
+      valid(body.until > Date.now() && ctx.expiresAtMs > Date.now())
+      onPrepared(ctx.transferId, ctx.expiresAtMs)
+      return result(await post(base + 'send', { ticket, envelope }, signal))
+    },
+  }
+}
+
+export function passwordStaffTransfers(post: TransferPost) {
+  const base = '/api/admin/operations/secure-transfer/'
+  return {
+    async count(signal?: AbortSignal) {
+      const { count } = response(await post(base + 'count', { version: 2 }, signal))
+      valid(typeof count === 'number' && Number.isSafeInteger(count) && count >= 0)
+      return count
+    },
+    async inbox(signal?: AbortSignal) {
+      const { rows } = response(await post(base + 'inbox', { version: 2 }, signal))
+      valid(Array.isArray(rows) && rows.every(r =>
+        typeof r?.id === 'string' && typeof r.name === 'string' && r.passwordRequired === true &&
+        Number.isSafeInteger(r.sentAt) && Number.isSafeInteger(r.expiresAt)))
+      return rows as TransferRow[]
+    },
+    async claim(row: TransferRow, password: string, signal?: AbortSignal) {
+      const { id, expiresAt } = row
+      valid(row.passwordRequired === true)
+      signal?.throwIfAborted()
+      const claim = await prepareClaim(id, expiresAt, password)
+      signal?.throwIfAborted()
+      checkTransfer(id, expiresAt)
+      // Never retry. Once a valid proof reaches the server the message may be consumed.
+      const { envelope } = response(await post(
+        base + 'claim', { version: 2, transferId: id, proof: claim.proof }, signal,
+      ))
+      signal?.throwIfAborted()
+      const text = await claim.open(envelope)
+      signal?.throwIfAborted()
+      checkTransfer(id, expiresAt)
+      return text
     },
   }
 }

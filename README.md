@@ -649,7 +649,28 @@ Optional outgoing receipts are mapped to waiting rows with outgoing=true.
 Only withdraw_sent accepts their IDs. Keep direct email invitations available
 regardless of search results. Deploy the Account receiver before enabling this UI.
 
-## Secure transfer browser candidate
+## Password transfer (1.1.82)
+
+Import `passwordMemberTransfers(post, signerJwk)` and `passwordStaffTransfers(post)`
+from `@hallelujahhomechurch/operations-client/secure-transfer`. Supply a trusted
+ES256 public JWK string and an authenticated, same-origin POST transport that
+preserves HTTP errors and never retries writes. Upgrade after the version 2
+producer is ready. Keep the version 1 exports only for existing consumers.
+
+Send with `send({ text, seconds, password }, onPrepared, signal)`. Supply 1–4,000
+Unicode scalars of nonblank text and a nonblank password of 1–128 scalars.
+Whitespace is significant. Share a strong unique password separately. The SDK
+uses the signed transfer UUID to salt PBKDF2-SHA256 (600,000 iterations),
+then HKDF-SHA256 for distinct AES-256-GCM and claim keys. Only the proof
+digest accompanies the encrypted message. The proof itself goes to the server
+only on claim. Never log requests, responses, inputs or derived material.
+
+Staff use `inbox(signal)`, `count(signal)` and `claim(row, password, signal)`.
+A wrong password (422) allows another attempt subject to cooldown (429).
+A successful proof consumes the message even if the response is lost.
+Clear plaintext on hide, timeout, navigation or identity change.
+
+## Legacy device transfer browser candidate
 
 Import only from `@hallelujahhomechurch/operations-client/secure-transfer`.
 This experimental entry point performs no storage, authorization or network

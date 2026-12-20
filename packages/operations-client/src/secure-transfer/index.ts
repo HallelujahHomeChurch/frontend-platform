@@ -1,3 +1,4 @@
+import { encoder, decoder, check, fields, identifier, encoded, textBytes } from './validation.js'
 import {
   CompactEncrypt, GeneralEncrypt, compactDecrypt, decodeProtectedHeader,
   exportJWK, flattenedDecrypt, generateKeyPair, importJWK,
@@ -12,9 +13,6 @@ const alg = 'ECDH-ES+A256KW'
 const enc = 'A256GCM'
 const passwordAlg = 'PBES2-HS512+A256KW'
 const iterations = 220000
-const encoder = new TextEncoder()
-const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
-
 export interface TransferContext {
   transferId: string
   senderRef: string
@@ -28,35 +26,11 @@ export interface ApprovedTransferDevice {
   publicJwk: JWK
 }
 
-function check(condition: unknown): asserts condition {
-  if (!condition) throw new Error('Invalid secure transfer')
-}
-
-function fields(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
-  check(value && typeof value === 'object' && !Array.isArray(value))
-  check(Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)))
-}
-
-function identifier(value: string) {
-  check(typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value))
-}
-
-function encoded(value: unknown, max: number, min = max): asserts value is string {
-  check(typeof value === 'string' && value.length >= min && value.length <= max && /^[A-Za-z0-9_-]+$/.test(value))
-}
-
 function publicKey(key: unknown): asserts key is JWK {
   fields(key, ['kty','crv','x','y'])
   check(key.kty === 'EC' && key.crv === 'P-256')
   encoded(key.x, 43)
   encoded(key.y, 43)
-}
-
-function textBytes(value: string, limit: number) {
-  check(typeof value === 'string' && value.length <= limit * 2 && value.trim() && [...value].length <= limit)
-  const bytes = encoder.encode(value)
-  check(decoder.decode(bytes) === value)
-  return bytes
 }
 
 function metadata(ctx: TransferContext) {
