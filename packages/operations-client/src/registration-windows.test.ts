@@ -166,3 +166,20 @@ it('keeps family suggestions and individual room requests on the signed-in membe
   await me.person({eventId,entryId:eventVersion,person});
   expect(calls).toEqual([{eventId,stay:{action:'family'}},{eventId,entryId:eventVersion,person}]);
 });
+
+it('keeps annual housing commands on the staff-only route with independent revisions', async () => {
+  const sent: unknown[] = [];
+  const {admin} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request = input as Request;
+    expect(new URL(request.url).pathname).toBe('/gateway/api/admin/operations/registrations/windows/agent');
+    expect(request.cache).toBe('no-store');
+    sent.push(await request.json());
+    return Response.json({});
+  }});
+  const scope = {eventId, eventVersion, authorityId:eventId};
+  const deadline = {...scope, action:'stayDeadline' as const, controlVersion:eventVersion, stayChangeUntil:schedule.endsAt};
+  const query = {...scope, action:'rooms' as const, night:'2027-01-02'};
+  await admin.stayDeadline(deadline);
+  await admin.rooms(query);
+  expect(sent).toEqual([deadline,query]);
+});
