@@ -99,6 +99,9 @@ export function registrationWindows(
   const extended = raw as Client<WindowPaths>;
   return {
     admin: {
+      manageRegistrationWindowFormStudio(body: components['schemas']['RegistrationWindowFormStudioRequest'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowFormStudio']> {
+        return unwrap(raw.POST('/api/admin/operations/registrations/windows/form-studio', {...options, signal, body}));
+      },
       guestPolicy(body: RegistrationGuestPolicyCommand, signal?: AbortSignal): Promise<RegistrationGuestPolicyResult> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/guest-policy', {...options, signal, body}));
       },
@@ -163,6 +166,9 @@ export function registrationWindows(
       },
     },
     me: {
+      submitRegistrationWindowFormStudio(body: components['schemas']['RegistrationWindowFormStudioMemberRequest'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowFormStudioMember']> {
+        return unwrap(raw.POST('/api/operations/me/registrations/windows/form-studio', {...options, signal, body}));
+      },
       async person(body:{eventId:string;entryId:string;person:{subjectId:string;revision:string;agentVersion?:string} & ({action:'stay';choice:RegistrationStayChoice;code?:string}|{action:'cancel'|'reapply'|'independent'}|{action:'correct';firstTime:boolean})},signal?:AbortSignal) {
         return await unwrap(raw.POST('/api/operations/me/registrations/windows/query',
           {...options,signal,body:body as unknown as RegistrationWindowMemberQuery})) as unknown as RegistrationWindowReceipt;

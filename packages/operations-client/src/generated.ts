@@ -64,6 +64,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/windows/form-studio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Manage additive window forms
+         * @description Global administrator only. Preview the saved draft and select its audience before publication.
+         */
+        post: operations["manageRegistrationWindowFormStudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operations/me/registrations/windows/form-studio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query or submit the applicable form for an owned entry
+         * @description Original applicant only. Existing registration is unchanged.
+         */
+        post: operations["submitRegistrationWindowFormStudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/windows/guest-policy": {
         parameters: {
             query?: never;
@@ -3451,6 +3491,7 @@ export interface components {
             Text: string;
         };
         RegistrationWindowMember: {
+            studioEnabled?: boolean;
             guestPolicy?: components["schemas"]["WindowGuestPolicy"];
             /** Format: uuid */
             eventId: string;
@@ -3755,6 +3796,79 @@ export interface components {
                 Option: string;
             }[];
             Field?: string;
+        };
+        RegistrationWindowFormStudioRequest: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            authorityId: string;
+            /** @enum {string} */
+            action: "query" | "save" | "preview" | "publish" | "answers";
+            /** Format: uuid */
+            expectedRevision?: string;
+            form?: components["schemas"]["RegistrationProgramForm"];
+            includeExisting?: boolean;
+            /** Format: uuid */
+            previewId?: string;
+            page?: number;
+        };
+        RegistrationWindowFormStudio: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            revision: string;
+            draft?: components["schemas"]["RegistrationProgramForm"];
+            published?: components["schemas"]["RegistrationProgramForm"];
+            /** Format: uuid */
+            version?: string;
+            includeExisting?: boolean;
+            publishLocked?: boolean;
+            /** Format: uuid */
+            previewId?: string;
+            affectedPeople?: number;
+            affectedEntries?: number;
+            total?: number;
+            answers?: components["schemas"]["RegistrationWindowFormStudioRecord"][];
+        };
+        RegistrationWindowFormStudioMemberRequest: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            entryId: string;
+            /** @enum {string} */
+            action: "query" | "submit";
+            /** Format: uuid */
+            version?: string;
+            positions?: number[];
+            common?: components["schemas"]["RegistrationWindowFormStudioAnswer"][];
+            people?: components["schemas"]["RegistrationWindowFormStudioAnswer"][][];
+        };
+        RegistrationWindowFormStudioMember: {
+            /** Format: uuid */
+            entryId: string;
+            /** @enum {string} */
+            status: "none" | "pending" | "submitted";
+            /** Format: uuid */
+            version?: string;
+            form?: components["schemas"]["RegistrationProgramForm"];
+            positions?: number[];
+        };
+        RegistrationWindowFormStudioRecord: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            version: string;
+            form: components["schemas"]["RegistrationProgramForm"];
+            positions: number[];
+            common: components["schemas"]["RegistrationWindowFormStudioAnswer"][];
+            people: components["schemas"]["RegistrationWindowFormStudioAnswer"][][];
+        };
+        RegistrationWindowFormStudioAnswer: {
+            /** Format: uuid */
+            Question: string;
+            Values: string[];
         };
         RegistrationProgramForm: {
             /** Format: uuid */
@@ -6124,6 +6238,166 @@ export interface operations {
                 content?: never;
             };
             /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageRegistrationWindowFormStudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowFormStudioRequest"];
+            };
+        };
+        responses: {
+            /** @description Private registration window response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowFormStudio"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable or feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version, mode or phase changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Window expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid registration data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitRegistrationWindowFormStudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationWindowFormStudioMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Private registration window response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationWindowFormStudioMember"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable or feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version, mode or phase changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Window expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid registration data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

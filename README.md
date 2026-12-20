@@ -12,6 +12,11 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.85 candidate adds separate staff and member registration form
+methods. An absent studioEnabled keeps existing registrations on the original
+flow. A protected window may save drafts but cannot publish. Deploy Operations
+and Gateway first and publish the package before updating consumer locks.
+
 The 1.1.84 candidate adds annual guest policy query, preview and apply
 to the staff client and optional policy and participant snapshots for members.
 An absent policy preserves legacy intake. An empty list disables new guests.
