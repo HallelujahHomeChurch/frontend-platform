@@ -12,6 +12,9 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.86 candidate adds native Radio, Checkbox and Textarea controls and
+optional isDisabled on SearchableSelect. Native controls inherit fieldset locks.
+
 The 1.1.85 candidate adds separate staff and member registration form
 methods. An absent studioEnabled keeps existing registrations on the original
 flow. A protected window may save drafts but cannot publish. Deploy Operations

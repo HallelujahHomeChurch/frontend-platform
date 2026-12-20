@@ -192,8 +192,11 @@
   .hhc-menu__shortcut { color: var(--hhc-text-muted); font-size: .8125rem; white-space: nowrap; }
 
   .hhc-field, .hhc-select { display: grid; gap: 6px; color: var(--hhc-text); }
-  .hhc-field input, .hhc-select__trigger { width: 100%; min-height: 44px; border: 1px solid var(--hhc-control-border); border-radius: var(--hhc-radius-md); padding: 0 12px; color: var(--hhc-text); background: var(--hhc-surface-raised); box-shadow: var(--hhc-control-shadow); font: inherit; transition: border-color 140ms ease, box-shadow 140ms ease; }
-  .hhc-field input:hover:not(:disabled), .hhc-select__trigger[data-hovered]:not([data-disabled]) { border-color: var(--hhc-control-border-hover); }
+  .hhc-choice { width: 1rem; height: 1rem; flex: none; accent-color: var(--hhc-primary-solid); }
+  .hhc-textarea { min-width: 0; resize: vertical; }
+  .hhc-textarea, .hhc-field input, .hhc-select__trigger { width: 100%; min-height: 44px; border: 1px solid var(--hhc-control-border); border-radius: var(--hhc-radius-md); padding: 0 12px; color: var(--hhc-text); background: var(--hhc-surface-raised); box-shadow: var(--hhc-control-shadow); font: inherit; transition: border-color 140ms ease, box-shadow 140ms ease; }
+  .hhc-textarea { padding-block: 10px; }
+  .hhc-textarea:hover:not(:disabled), .hhc-field input:hover:not(:disabled), .hhc-select__trigger[data-hovered]:not([data-disabled]) { border-color: var(--hhc-control-border-hover); }
   .hhc-field input[data-focus-visible], .hhc-select__trigger[data-focus-visible] { border-color: var(--hhc-primary); }
   .hhc-field [slot='description'] { color: var(--hhc-text-muted); font-size: .875rem; }
   .hhc-field [data-invalid] { color: var(--hhc-danger); }
