@@ -83,6 +83,53 @@ paths:
         '409': { description: "Roster or event version changed, or selection exceeds 10000 people" }
         '410': { description: Event closed or unavailable }
         '503': { description: Current projection unavailable }
+  /api/admin/operations/registrations/windows/form-studio:
+    post:
+      tags: [Operations]
+      operationId: manageRegistrationWindowFormStudio
+      summary: Manage additive window forms
+      description: Global administrator only. Preview the saved draft and select its audience before publication.
+      x-hhc-visibility: admin
+      x-hhc-authorization: live-annual-office
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowFormStudioRequest' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowFormStudio' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
+  /api/operations/me/registrations/windows/form-studio:
+    post:
+      tags: [Operations]
+      operationId: submitRegistrationWindowFormStudio
+      summary: Query or submit the applicable form for an owned entry
+      description: Original applicant only. Existing registration is unchanged.
+      x-hhc-visibility: authenticated
+      security: [{ gatewayPrincipal: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowFormStudioMemberRequest' } } }
+      responses:
+        '200':
+          description: Private registration window response
+          content: { application/json: { schema: { $ref: '#/components/schemas/RegistrationWindowFormStudioMember' } } }
+        '400': { description: Invalid command }
+        '401': { description: Authentication required }
+        '403': { description: Registration authority denied }
+        '404': { description: Event unavailable or feature disabled }
+        '409': { description: "Version, mode or phase changed" }
+        '410': { description: Window expired }
+        '422': { description: Invalid registration data }
+        '503': { description: Authorization or storage unavailable }
   /api/admin/operations/registrations/windows/guest-policy:
     post:
       tags: [Operations]
@@ -3787,6 +3834,7 @@ components:
       additionalProperties: false
       required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, phase, mode, programRevision, surfaceRevision, layout]
       properties:
+        studioEnabled: { type: boolean }
         guestPolicy: {$ref: '#/components/schemas/WindowGuestPolicy'}
         eventId: { type: string, format: uuid }
         eventVersion: { type: string, format: uuid }
@@ -4135,6 +4183,77 @@ components:
       - ID
       - Label
       - Kind
+    RegistrationWindowFormStudioRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventVersion, authorityId, action]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventVersion: { type: string, format: uuid }
+        authorityId: { type: string, format: uuid }
+        action: { type: string, enum: [query, save, preview, publish, answers] }
+        expectedRevision: { type: string, format: uuid }
+        form: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        includeExisting: { type: boolean }
+        previewId: { type: string, format: uuid }
+        page: { type: integer, minimum: 0 }
+    RegistrationWindowFormStudio:
+      type: object
+      additionalProperties: false
+      required: [eventId, revision]
+      properties:
+        eventId: { type: string, format: uuid }
+        revision: { type: string, format: uuid }
+        draft: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        published: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        version: { type: string, format: uuid }
+        includeExisting: { type: boolean }
+        publishLocked: { type: boolean }
+        previewId: { type: string, format: uuid }
+        affectedPeople: { type: integer, minimum: 0 }
+        affectedEntries: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
+        answers: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowFormStudioRecord' } }
+    RegistrationWindowFormStudioMemberRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, entryId, action]
+      properties:
+        eventId: { type: string, format: uuid }
+        entryId: { type: string, format: uuid }
+        action: { type: string, enum: [query, submit] }
+        version: { type: string, format: uuid }
+        positions: { type: array, items: { type: integer, minimum: 1 } }
+        common: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowFormStudioAnswer' } }
+        people: { type: array, items: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowFormStudioAnswer' } } }
+    RegistrationWindowFormStudioMember:
+      type: object
+      additionalProperties: false
+      required: [entryId, status]
+      properties:
+        entryId: { type: string, format: uuid }
+        status: { type: string, enum: [none, pending, submitted] }
+        version: { type: string, format: uuid }
+        form: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        positions: { type: array, items: { type: integer, minimum: 1 } }
+    RegistrationWindowFormStudioRecord:
+      type: object
+      additionalProperties: false
+      required: [entryId, version, form, positions, common, people]
+      properties:
+        entryId: { type: string, format: uuid }
+        version: { type: string, format: uuid }
+        form: { $ref: '#/components/schemas/RegistrationProgramForm' }
+        positions: { type: array, items: { type: integer, minimum: 1 } }
+        common: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowFormStudioAnswer' } }
+        people: { type: array, items: { type: array, items: { $ref: '#/components/schemas/RegistrationWindowFormStudioAnswer' } } }
+    RegistrationWindowFormStudioAnswer:
+      type: object
+      additionalProperties: false
+      required: [Question, Values]
+      properties:
+        Question: { type: string, format: uuid }
+        Values: { type: array, items: { type: string } }
     RegistrationProgramForm:
       type: object
       additionalProperties: false

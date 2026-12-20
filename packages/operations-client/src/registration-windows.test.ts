@@ -204,3 +204,22 @@ it('distinguishes legacy intake from all types disabled and never retries a stal
     expectedPolicyRevision:eventId, previewId:eventVersion, types:[]})).rejects.toMatchObject({status:409});
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it('separates admin form versions from member answers without caching or redirects', async () => {
+  const sent: string[] = [];
+  const {admin, me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request = input as Request;
+    expect(request.method).toBe('POST');
+    expect(request.cache).toBe('no-store');
+    expect(request.redirect).toBe('error');
+    expect(request.referrerPolicy).toBe('no-referrer');
+    sent.push(new URL(request.url).pathname);
+    expect(await request.json()).toMatchObject({eventId, action:'query'});
+    return Response.json({eventId});
+  }});
+  const controller = new AbortController();
+  await admin.manageRegistrationWindowFormStudio({eventId, eventVersion, authorityId:eventId, action:'query'}, controller.signal);
+  await me.submitRegistrationWindowFormStudio({eventId, entryId:eventVersion, action:'query'}, controller.signal);
+  expect(sent).toEqual(['/gateway/api/admin/operations/registrations/windows/form-studio',
+    '/gateway/api/operations/me/registrations/windows/form-studio']);
+});
