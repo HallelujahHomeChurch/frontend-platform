@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/operations/registrations/windows/guest-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query, preview or apply annual guest types
+         * @description Global administrator only. Submit the normalized preview with its previewId and expectedPolicyRevision. Only subsequent intake is affected.
+         */
+        post: operations["manageWindowGuestPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/operations/registrations/windows/query": {
         parameters: {
             query?: never;
@@ -3089,6 +3109,74 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WindowGuestType: {
+            /** @description Empty only when previewing a new type */
+            typeId: string;
+            /** @description Locale names including zh-Hant */
+            labels: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            rule: "adultOnly" | "ageBased";
+            enabled: boolean;
+            sortOrder: number;
+            /** @description Zero means no additional type limit */
+            maxPerEntry: number;
+            remindMembership: boolean;
+        };
+        WindowGuestPolicy: {
+            /** Format: uuid */
+            revision: string;
+            types: components["schemas"]["WindowGuestType"][];
+        };
+        WindowGuestPolicyResult: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            revision: string;
+            types: components["schemas"]["WindowGuestType"][];
+            liveCount: number;
+            /** Format: uuid */
+            previewId?: string;
+        };
+        WindowGuestPolicyCommand: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            authorityId: string;
+            /** @enum {string} */
+            action: "query";
+        } | {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            authorityId: string;
+            /** @enum {string} */
+            action: "preview";
+            /** Format: uuid */
+            expectedPolicyRevision: string;
+            types: components["schemas"]["WindowGuestType"][];
+        } | {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            eventVersion: string;
+            /** Format: uuid */
+            authorityId: string;
+            /** @enum {string} */
+            action: "apply";
+            /** Format: uuid */
+            expectedPolicyRevision: string;
+            types: components["schemas"]["WindowGuestType"][];
+            /** Format: uuid */
+            previewId: string;
+        };
         RegistrationWindow: {
             /** Format: uuid */
             eventId: string;
@@ -3323,6 +3411,7 @@ export interface components {
             Text: string;
         };
         RegistrationWindowMember: {
+            guestPolicy?: components["schemas"]["WindowGuestPolicy"];
             /** Format: uuid */
             eventId: string;
             /** Format: uuid */
@@ -5956,6 +6045,86 @@ export interface operations {
                 content?: never;
             };
             /** @description Current projection unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageWindowGuestPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WindowGuestPolicyCommand"];
+            };
+        };
+        responses: {
+            /** @description Private registration window response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WindowGuestPolicyResult"];
+                };
+            };
+            /** @description Invalid command */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Registration authority denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Event unavailable or feature disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version, mode or phase changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Window expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid registration data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authorization or storage unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

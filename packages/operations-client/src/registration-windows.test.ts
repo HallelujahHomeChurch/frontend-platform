@@ -40,6 +40,9 @@ describe('registration windows', () => {
     const reset = {eventId, eventVersion};
     const edit = {...schedule, eventVersion};
     await admin.query({eventId});
+    const policy = {eventId,eventVersion,authorityId:eventId,action:'query'} as const;
+    expect(me).not.toHaveProperty('guestPolicy');
+    await admin.guestPolicy(policy);
     await admin.preview(schedule);
     await admin.save(edit);
     await admin.desk(desk);
@@ -55,7 +58,7 @@ describe('registration windows', () => {
     await me.decide(decision);
     await me.reset(reset);
     expect(sent).toEqual([
-      [staff + 'query', {eventId}], [staff + 'preview', schedule], [staff + 'save', edit],
+      [staff + 'query', {eventId}], [staff + 'guest-policy', policy], [staff + 'preview', schedule], [staff + 'save', edit],
       [staff + 'desk', desk], [staff + 'decide', decision], [staff + 'reset', reset], [staff + 'pause', pause],
       [member + 'query', {}], [member + 'review', submission], [member + 'submit', submission],
       [member + 'desk', desk], [member + 'decide', decision], [member + 'reset', reset]
@@ -165,4 +168,19 @@ it('keeps family suggestions and individual room requests on the signed-in membe
   expect(suggestion.familyHostName).toBe('測試甲');
   await me.person({eventId,entryId:eventVersion,person});
   expect(calls).toEqual([{eventId,stay:{action:'family'}},{eventId,entryId:eventVersion,person}]);
+});
+
+it('distinguishes legacy intake from all types disabled and never retries a stale policy', async () => {
+  const rows = [{eventId}, {eventId, guestPolicy: {revision:eventVersion, types:[]}}];
+  const fetcher = vi.fn(async (input: RequestInfo | URL) =>
+    new URL((input as Request).url).pathname.endsWith('/guest-policy')
+      ? Response.json({code:'conflict'}, {status:409})
+      : Response.json({rows}));
+  const {me, admin} = createRegistrationWindowsClient({...options, fetcher});
+  const result = await me.query({});
+  expect(result.rows[0]?.guestPolicy).toBeUndefined();
+  expect(result.rows[1]?.guestPolicy?.types).toEqual([]);
+  await expect(admin.guestPolicy({eventId, eventVersion, authorityId:eventId, action:'apply',
+    expectedPolicyRevision:eventId, previewId:eventVersion, types:[]})).rejects.toMatchObject({status:409});
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
