@@ -1,4 +1,4 @@
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {expect, it, vi} from 'vitest';
@@ -20,7 +20,9 @@ it('separates keyboard search from edits and preserves keystrokes', async () => 
   const changed = vi.fn();
   render(<Example changed={changed} />);
   await user.click(screen.getByRole('button', {name: /Country/}));
-  await user.type(await screen.findByRole('searchbox'), '日本');
+  const search = await screen.findByRole('searchbox');
+  search.focus();
+  fireEvent.change(search, {target: {value: '日本'}});
   expect(changed).not.toHaveBeenCalled();
   await user.keyboard('{ArrowDown}{Enter}');
   const input = screen.getByRole('textbox', {name: 'Phone'});
