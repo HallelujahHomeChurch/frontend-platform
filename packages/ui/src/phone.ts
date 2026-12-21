@@ -1,6 +1,11 @@
 import {getCountryCallingCode, parsePhoneNumberFromString, type CountryCode} from 'libphonenumber-js/min';
 
-export type PhoneDraft = {region: CountryCode | null; raw: string};
+export type PhoneDraft = {
+  region: CountryCode | null;
+  raw: string;
+  /** Suppress a misleading normalized preview until the user edits the stored number. */
+  nonRoundTrippable?: true;
+};
 export type PhoneRules = {required: boolean; use: 'mobile' | 'emergency' | 'annualEmergency'};
 export type PhoneResult =
   | {ok: true; value: string | null}
@@ -17,7 +22,11 @@ export function phoneDraft(value: string | null): PhoneDraft {
       if (result.ok && result.value === raw) return draft;
     }
   }
-  return {region: null, raw};
+  const stored = {region: null, raw};
+  const preview = resolvePhone(stored, {required: false, use: 'mobile'});
+  return preview.ok && preview.value && preview.value !== raw
+    ? {...stored, nonRoundTrippable: true}
+    : stored;
 }
 
 /** For new or edited values only. Possible length does not verify reachability or mobile service. */

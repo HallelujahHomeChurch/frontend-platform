@@ -96,3 +96,19 @@ it.each([false, true])('requires a fresh region after international input (inter
   expect(screen.getByRole('alert')).toHaveTextContent(labels.region);
   expect(screen.getByRole('button', {name: /Country/})).toBeEnabled();
 });
+
+it('does not preview a changed number for untouched stored digits', async () => {
+  const user = userEvent.setup();
+  const changed = vi.fn();
+  const initial = phoneDraft('+8860912345678');
+  render(<Example initial={initial} changed={changed} />);
+  const input = screen.getByRole('textbox');
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue(initial.raw);
+  expect(changed).not.toHaveBeenCalled();
+  expect(screen.queryByText(labels.preview)).not.toBeInTheDocument();
+  fireEvent.change(input, {target: {value: '+8860912345679'}});
+  expect(changed).toHaveBeenLastCalledWith({region: null, raw: '+8860912345679'});
+  expect(screen.getByText(/886912345679/)).toBeInTheDocument();
+});

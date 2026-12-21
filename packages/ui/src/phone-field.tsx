@@ -78,7 +78,7 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
           loadingText={labels.countryCode}
           items={open ? items.filter(item => item.search.includes(term)) : selected ? [selected] : []}
           onSelectionChange={key => {
-            if (!explicit && isSupportedCountry(key) && key !== value.region) onChange({...value, region: key});
+            if (!explicit && isSupportedCountry(key) && key !== value.region) onChange({raw: value.raw, region: key});
           }}
         />
       </div>
@@ -99,7 +99,7 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
       </TextField>
       <div id={descriptionId} className="hhc-phone__description">
         {labels.hint}
-        {result.ok && result.value && <div>{labels.preview} <bdi dir="ltr">{result.value}</bdi></div>}
+        {!value.nonRoundTrippable && result.ok && result.value && <div>{labels.preview} <bdi dir="ltr">{result.value}</bdi></div>}
         {error && <div className="hhc-field__error" role="alert">{error}</div>}
       </div>
     </div>

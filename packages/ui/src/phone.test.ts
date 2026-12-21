@@ -55,3 +55,10 @@ it('round-trips mobile examples for every supported region', () => {
     expect(resolvePhone(international, {...mobile, use: 'annualEmergency'}), region).toEqual(expected);
   }
 });
+
+it('marks only stored input whose preview would differ', () => {
+  expect(phoneDraft('+8860912345678')).toEqual({raw: '+8860912345678', region: null, nonRoundTrippable: true});
+  expect(phoneDraft('+80012345678')).toEqual({raw: '+80012345678', region: null});
+  expect(phoneDraft('+999123456789')).toEqual({raw: '+999123456789', region: null});
+  expect(phoneDraft('+886912345678')).toEqual({raw: '912345678', region: 'TW'});
+});
