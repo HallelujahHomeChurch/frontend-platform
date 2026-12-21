@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
-import {createRegistrationWindowsClient, type RegistrationWindow, type RegistrationWindowSubmission} from './index.js';
+import {createRegistrationWindowsClient, type AnnualDeadlineReview, type AnnualDeadlineCommand, type RegistrationWindow, type RegistrationWindowSubmission} from './index.js';
 
 const eventId = '10000000-0000-4000-8000-000000000001';
 const eventVersion = '20000000-0000-4000-8000-000000000001';
@@ -222,4 +222,35 @@ it('separates admin form versions from member answers without caching or redirec
   await me.submitRegistrationWindowFormStudio({eventId, entryId:eventVersion, action:'query'}, controller.signal);
   expect(sent).toEqual(['/gateway/api/admin/operations/registrations/windows/form-studio',
     '/gateway/api/operations/me/registrations/windows/form-studio']);
+});
+
+it('keeps three exclusive deadlines intact through preview and apply on the staff route', async () => {
+  const sent: unknown[] = [];
+  const {admin, me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const request = input as Request;
+    expect(new URL(request.url).pathname).toBe('/gateway/api/admin/operations/registrations/windows/agent');
+    expect(request.cache).toBe('no-store');
+    const body = await request.json();
+    sent.push(body);
+    const {closesAt, supplementUntil, stayChangeUntil, controlVersion, action} = body as AnnualDeadlineCommand;
+    const review: AnnualDeadlineReview = {
+      eventId, eventVersion, controlVersion, closesAt, supplementUntil, stayChangeUntil,
+      previous: {closesAt, supplementUntil, stayChangeUntil: supplementUntil},
+      endsAt: '2027-05-01T16:00:00Z', stayLocked: false,
+      changed: ['stayChangeUntil'], applied: action === 'setDeadlines',
+    };
+    return Response.json(review);
+  }});
+  const target = {eventId, eventVersion, authorityId: eventId, controlVersion: eventVersion,
+    closesAt:'2026-12-30T16:00:00.123456Z', supplementUntil:'2027-01-31T16:00:00Z',
+    stayChangeUntil:'2027-03-31T16:00:00Z'};
+  const preview = {...target, action:'previewDeadlines'} as const;
+  const apply = {...target, action:'setDeadlines'} as const;
+  expect(await admin.deadlines(preview)).toMatchObject({
+    applied:false, closesAt:target.closesAt, previous:{closesAt:target.closesAt,stayChangeUntil:target.supplementUntil},
+    stayLocked:false, changed:['stayChangeUntil'],
+  });
+  expect((await admin.deadlines(apply)).applied).toBe(true);
+  expect(sent).toEqual([preview,apply]);
+  expect(me).not.toHaveProperty('deadlines');
 });

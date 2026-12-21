@@ -4,7 +4,7 @@ import type {components, paths} from './generated.js';
 export type RegistrationWindow = components['schemas']['RegistrationWindow'];
 export type OfficeAuthority = {authorityId?:string; assignmentId?:string};
 export type RegistrationWindowSummary = components['schemas']['RegistrationWindowSummary'] & OfficeAuthority & {
-  stayChangeUntil?:string; canPreviewAlignment?:boolean;canSetStayDeadline?:boolean; roomsEnabled?:boolean;
+  stayChangeUntil?:string; canPreviewAlignment?:boolean;canSetStayDeadline?:boolean;canSetDeadlines?:boolean; roomsEnabled?:boolean;
   supplementUntil?:string; globalAdmin?:boolean; eventAdmin?:boolean; intakePaused?:boolean; stayLocked?:boolean; officeTables?:boolean
 };
 type WindowScope = {eventId:string;eventVersion:string} & OfficeAuthority;
@@ -15,6 +15,16 @@ export type AgentCommand = WindowScope & {entryId:string;subjectId:string;revisi
 export type BookingCommand = {code:string;batchId:string} & ({action:'assign';recipient:string}|{action:'issued'|'close'});
 type Endpoint<B,R> = {post:{requestBody:{content:{'application/json':B}};responses:{200:{content:{'application/json':R}}}}};
 type ManagerCommand = WindowScope & ({action:'list'} | {action:'add'|'remove';revision:string;accountId:string});
+export type AnnualDeadlines = {closesAt:string; supplementUntil:string; stayChangeUntil:string};
+export type AnnualDeadlineCommand = AnnualDeadlines & {
+  action:'previewDeadlines'|'setDeadlines'; eventId:string; eventVersion:string;
+  authorityId:string; controlVersion:string;
+};
+export type AnnualDeadlineReview = AnnualDeadlines &
+  Pick<AnnualDeadlineCommand,'eventId'|'eventVersion'|'controlVersion'> & {
+    endsAt:string; stayLocked:boolean; applied:boolean;
+    previous:Partial<AnnualDeadlines>; changed:(keyof AnnualDeadlines)[];
+  };
 type DeadlineCommand = WindowScope & {action:"deadline";controlVersion:string;supplementUntil:string};
 export type AnnualTracking = WindowScope & {action:'track';bookingId:string;trackingVersion:string;revision:string} &
   ({outcome:'office'|'member';followAt:string}|{outcome:'resolved'});
@@ -35,7 +45,7 @@ type SearchAgents = WindowScope & {action:'search';keyword:string};
 type AgentList = {rows:{accountId:string;name:string}[]};
 type WindowPaths = paths & {
   '/api/admin/operations/registrations/windows/managers': Endpoint<ManagerCommand,RegistrationManagers>;
-  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand|StayDeadline|AnnualRoomCommand|AnnualTracking,(AgentState & {revision:string})|AgentList|AnnualRoomPlan|{stayChangeUntil:string}>;
+  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand|AnnualDeadlineCommand|StayDeadline|AnnualRoomCommand|AnnualTracking,(AgentState & {revision:string})|AgentList|AnnualRoomPlan|AnnualDeadlineReview|{stayChangeUntil:string}>;
 };
 export type RegistrationWindowPreview = components['schemas']['RegistrationWindowPreview'];
 export type RegistrationStayChoice = 'office' | 'family' | 'friends';
@@ -78,6 +88,7 @@ export type RegistrationWindowResetResult = components['schemas']['RegistrationW
 export type RegistrationWindowMemberQuery = components['schemas']['RegistrationWindowMemberQuery'];
 export type RegistrationWindowLayout = components['schemas']['RegistrationWindowLayout'];
 export type RegistrationWindowMember = components['schemas']['RegistrationWindowMember'] & {
+  basicUntil?:string; activityUntil?:string; annualHousehold?:boolean;
   delegations?: (RegistrationPerson & {stayChangeUntil?:string;entryId:string;firstTime:boolean;choice:'independent'|'pending'|'office'})[];
   stayChangeUntil?:string;
   stayEnabled?: boolean;
@@ -107,6 +118,9 @@ export function registrationWindows(
       },
       managers(body:ManagerCommand,signal?:AbortSignal):Promise<RegistrationManagers> {
         return unwrap(extended.POST('/api/admin/operations/registrations/windows/managers',{...options,signal,body}));
+      },
+      async deadlines(body:AnnualDeadlineCommand,signal?:AbortSignal):Promise<AnnualDeadlineReview> {
+        return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as AnnualDeadlineReview;
       },
       async stayDeadline(body:StayDeadline,signal?:AbortSignal):Promise<{stayChangeUntil:string}> {
         return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {stayChangeUntil:string};
