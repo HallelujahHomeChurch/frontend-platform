@@ -1,6 +1,6 @@
 {
   "name": "@hallelujahhomechurch/ui",
-  "version": "1.1.86",
+  "version": "1.1.87",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": [
@@ -47,7 +47,8 @@
     "input-otp": "^1.4.2",
     "lucide-react": "^1.28.0",
     "react-aria-components": "^1.14.1",
-    "hls.js": "1.7.3"
+    "hls.js": "1.7.3",
+    "libphonenumber-js": "1.13.14"
   },
   "peerDependencies": {
     "react": "^19.0.0",

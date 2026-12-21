@@ -395,3 +395,14 @@
 }
 
 .hhc-load-more {display:flex; justify-content:center; min-height:44px;}
+
+.hhc-phone {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 6px 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hhc-phone > *, .hhc-phone .hhc-field__input { min-width: 0; }
+.hhc-phone__description { grid-column: 1 / -1; color: var(--hhc-text-muted); font-size: .875rem; }
+.hhc-phone__description [role='alert'] { color: var(--hhc-danger); }
