@@ -45,7 +45,7 @@ function countries(locale: string) {
   return getCountries().map(id => {
     const label = `${names.of(id) ?? id} +${getCountryCallingCode(id)}`;
     return {id, label, search: searchTerm(`${label} ${english.of(id)} ${id} ${aliases[id] ?? ''}`)};
-  }).sort((a, b) => a.id === 'TW' ? -1 : b.id === 'TW' ? 1 : collator.compare(a.label, b.label));
+  }).sort((a, b) => collator.compare(a.label, b.label));
 }
 
 export function PhoneField({labels, locale, disabled, invalid, name, id, value, rules, onChange}: PhoneFieldProps) {

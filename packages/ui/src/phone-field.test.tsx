@@ -21,6 +21,9 @@ it('separates keyboard search from edits and preserves keystrokes', async () => 
   render(<Example changed={changed} />);
   await user.click(screen.getByRole('button', {name: /Country/}));
   const search = await screen.findByRole('searchbox');
+  const options = Array.from(document.querySelectorAll('[role="option"]'), option => option.textContent ?? '');
+  expect(options.length).toBeGreaterThan(200);
+  expect(options).toEqual([...options].sort(new Intl.Collator('en').compare));
   search.focus();
   fireEvent.change(search, {target: {value: '日本'}});
   expect(changed).not.toHaveBeenCalled();
