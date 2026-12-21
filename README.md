@@ -735,3 +735,11 @@ changes, individual supplementation, booking handoff and manual room locking.
 Read the family suggestion from the current event. Show the selecting person's
 name only to the authorized family member. Submit the selected event identifiers
 without names. A room preference does not register someone else.
+
+### Passport country display
+
+UI 1.1.89 exports passportCountries(locale) and passportCountryName(locale, value).
+Use codes as form values. Display ISO alpha-2 and alpha-3 with the same localized
+names. Leave unknown input unchanged. When updating labels or ISO data, build UI
+and run `node scripts/passport-country-go.mjs | gofmt` to refresh the Operations
+workbook snapshot in internal/registration/passport/countries_generated.go.

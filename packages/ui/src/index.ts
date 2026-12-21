@@ -20,3 +20,4 @@ export {REGEXP_ONLY_DIGITS} from 'input-otp';
 export * from './bulletin-reader/ReadingEdition.js';
 export * from './phone.js';
 export * from './phone-field.js';
+export * from './passport-country.js';
