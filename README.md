@@ -12,6 +12,13 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+The 1.1.87 candidate adds PhoneField, phoneDraft and resolvePhone to the UI
+package. Keep one draft per person and purpose. Supply localized labels and the
+same rules to the preview and submission. Resolve new or changed numbers before
+submission and preserve untouched stored values, including unknown prefixes.
+A leading + takes precedence over the region. A possible length does not prove
+that a number is mobile or reachable. Pin the published version before use.
+
 The 1.1.86 candidate adds native Radio, Checkbox and Textarea controls and
 optional isDisabled on SearchableSelect. Native controls inherit fieldset locks.
 
