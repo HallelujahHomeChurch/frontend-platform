@@ -1,7 +1,7 @@
-import {getCountries, getCountryCallingCode, isSupportedCountry} from 'libphonenumber-js/min';
+import {getCountries, getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString} from 'libphonenumber-js/min';
 import {useId, useMemo, useState} from 'react';
 import {Input, Label, SearchableSelect, TextField} from './forms.js';
-import {phoneDraft, resolvePhone, type PhoneDraft, type PhoneRules} from './phone.js';
+import {resolvePhone, type PhoneDraft, type PhoneRules} from './phone.js';
 
 export type PhoneFieldLabels = {
   number: string;
@@ -50,26 +50,31 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
   const descriptionId = useId();
   const items = useMemo(() => countries(locale), [locale]);
   const term = searchTerm(query);
-  const selected = items.find(item => item.id === value.region);
   const result = resolvePhone(value, rules);
+  // Derive the effective prefix for display and FormData without editing a stored value.
+  const explicit = result.ok && result.value && value.raw.normalize('NFKC').trim().startsWith('+')
+    ? parsePhoneNumberFromString(result.value, {extract: false})
+    : undefined;
+  const region = explicit ? explicit.country ?? null : value.region;
+  const selected = items.find(item => item.id === region);
   const error = invalid && !result.ok ? labels[result.reason] : null;
   return (
     <div className="hhc-phone">
-      <input type="hidden" name={name + 'Country'} value={value.region ?? ''} disabled={disabled} />
+      <input type="hidden" name={name + 'Country'} value={region ?? ''} disabled={disabled} />
       <div onChange={event => event.stopPropagation()}>
         <SearchableSelect
           label={labels.countryCode}
-          isDisabled={disabled}
+          isDisabled={disabled || Boolean(explicit)}
           inputValue={query}
           onInputChange={setQuery}
           onOpenChange={setOpen}
-          selectedKey={value.region}
-          selectedLabel={selected?.label}
+          selectedKey={region}
+          selectedLabel={selected?.label ?? (explicit ? '+' + explicit.countryCallingCode : undefined)}
           emptyText={labels.noCountries}
           loadingText={labels.countryCode}
           items={open ? items.filter(item => item.search.includes(term)) : selected ? [selected] : []}
           onSelectionChange={key => {
-            if (isSupportedCountry(key) && key !== value.region) onChange({...value, region: key});
+            if (!explicit && isSupportedCountry(key) && key !== value.region) onChange({...value, region: key});
           }}
         />
       </div>
@@ -84,11 +89,6 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
         aria-describedby={descriptionId}
         value={value.raw}
         onChange={raw => onChange({...value, raw})}
-        onBlur={() => {
-          if (!value.raw.normalize('NFKC').trim().startsWith('+') || !result.ok) return;
-          const {region} = phoneDraft(result.value);
-          if (region !== value.region) onChange({...value, region});
-        }}
       >
         <Label>{labels.number}</Label>
         <Input inputMode="tel" />
