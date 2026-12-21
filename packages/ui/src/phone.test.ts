@@ -1,3 +1,5 @@
+import examples from 'libphonenumber-js/examples.mobile.json';
+import {getCountries, getExampleNumber} from 'libphonenumber-js/min';
 import {expect, it} from 'vitest';
 import {phoneDraft, resolvePhone} from './phone.js';
 
@@ -39,4 +41,17 @@ it('allows landlines and enforces the annual minimum', () => {
   expect(resolvePhone(phoneDraft('+6831234'), {...mobile, use: 'annualEmergency'}).ok).toBe(true);
   expect(resolvePhone(phoneDraft('+431111'), {...mobile, use: 'emergency'}).ok).toBe(true);
   expect(resolvePhone(phoneDraft('+431111'), {...mobile, use: 'annualEmergency'}).ok).toBe(false);
+});
+
+it('round-trips mobile examples for every supported region', () => {
+  for (const region of getCountries()) {
+    const phone = getExampleNumber(region, examples);
+    if (!phone) throw new Error('Missing mobile example for ' + region);
+    const expected = {ok: true, value: phone.number};
+    const international = {raw: phone.number, region: null};
+    expect(resolvePhone({region, raw: phone.formatNational()}, mobile), region).toEqual(expected);
+    expect(resolvePhone(international, mobile), region).toEqual(expected);
+    expect(resolvePhone(phoneDraft(phone.number), mobile), region).toEqual(expected);
+    expect(resolvePhone(international, {...mobile, use: 'annualEmergency'}), region).toEqual(expected);
+  }
 });
