@@ -12,7 +12,8 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
-The 1.1.87 candidate adds PhoneField, phoneDraft and resolvePhone to the UI
+Version 1.1.88 sorts phone regions by locale without preselecting a region.
+Version 1.1.87 added PhoneField, phoneDraft and resolvePhone to the UI
 package. Keep one draft per person and purpose. Supply localized labels and the
 same rules to the preview and submission. Resolve new or changed numbers before
 submission and preserve untouched stored values, including unknown prefixes.
