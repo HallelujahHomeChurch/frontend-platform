@@ -27,6 +27,10 @@ export type PhoneFieldProps = {
   onChange: (value: PhoneDraft) => void;
 };
 
+function hasInternationalPrefix(raw: string) {
+  return raw.normalize('NFKC').trimStart().startsWith('+');
+}
+
 function searchTerm(text: string) {
   return text.normalize('NFKC').trim().toLowerCase();
 }
@@ -52,7 +56,7 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
   const term = searchTerm(query);
   const result = resolvePhone(value, rules);
   // Derive the effective prefix for display and FormData without editing a stored value.
-  const explicit = result.ok && result.value && value.raw.normalize('NFKC').trim().startsWith('+')
+  const explicit = result.ok && result.value && hasInternationalPrefix(value.raw)
     ? parsePhoneNumberFromString(result.value, {extract: false})
     : undefined;
   const region = explicit ? explicit.country ?? null : value.region;
@@ -88,7 +92,7 @@ export function PhoneField({labels, locale, disabled, invalid, name, id, value, 
         isInvalid={Boolean(error)}
         aria-describedby={descriptionId}
         value={value.raw}
-        onChange={raw => onChange({...value, raw})}
+        onChange={raw => onChange({raw, region: hasInternationalPrefix(raw) ? null : value.region})}
       >
         <Label>{labels.number}</Label>
         <Input inputMode="tel" />

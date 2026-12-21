@@ -78,3 +78,21 @@ it.each(['zh-TW', 'zh-CN', 'en', 'ja', 'ko'])('locks both controls in %s', local
   expect(screen.getByRole('textbox')).toBeDisabled();
   expect(screen.getByRole('button', {name: /Country/})).toBeDisabled();
 });
+
+it.each([false, true])('requires a fresh region after international input (interrupted: %s)', async interrupted => {
+  const user = userEvent.setup();
+  const changed = vi.fn();
+  render(<Example initial={{region: 'TW', raw: ''}} changed={changed} />);
+  const input = screen.getByRole('textbox');
+  await user.click(input);
+  await user.paste(interrupted ? ' ＋８１ ９０ １２３４ ５６７８' : '+819012345678');
+  await user.tab();
+  expect(screen.getByRole('button', {name: /Japan.*81/})).toBeDisabled();
+  if (interrupted) fireEvent.change(input, {target: {value: '+8'}});
+  fireEvent.change(input, {target: {value: '09012345678'}});
+  const draft = changed.mock.lastCall![0];
+  expect(draft).toEqual({region: null, raw: '09012345678'});
+  expect(resolvePhone(draft, {required: true, use: 'mobile'})).toEqual({ok: false, reason: 'region'});
+  expect(screen.getByRole('alert')).toHaveTextContent(labels.region);
+  expect(screen.getByRole('button', {name: /Country/})).toBeEnabled();
+});
