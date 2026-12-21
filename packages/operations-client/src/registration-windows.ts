@@ -88,7 +88,7 @@ export type RegistrationWindowResetResult = components['schemas']['RegistrationW
 export type RegistrationWindowMemberQuery = components['schemas']['RegistrationWindowMemberQuery'];
 export type RegistrationWindowLayout = components['schemas']['RegistrationWindowLayout'];
 export type RegistrationWindowMember = components['schemas']['RegistrationWindowMember'] & {
-  basicUntil?:string; activityUntil?:string;
+  basicUntil?:string; activityUntil?:string; annualHousehold?:boolean;
   delegations?: (RegistrationPerson & {stayChangeUntil?:string;entryId:string;firstTime:boolean;choice:'independent'|'pending'|'office'})[];
   stayChangeUntil?:string;
   stayEnabled?: boolean;
