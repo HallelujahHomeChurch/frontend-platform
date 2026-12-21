@@ -12,6 +12,14 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+Version 1.1.90 adds admin.deadlines on the existing registration window
+client. Check canSetDeadlines and preview all three exclusive instants before
+applying with the same authority and control version. Preserve unchanged ISO
+strings including fractional seconds and refresh the window after applying.
+Member windows may include basicUntil and activityUntil. A personal passport
+extension only affects the returned document. Deploy Operations first.
+Household data uses the website's encrypted Account transport exclusively.
+
 Version 1.1.88 sorts phone regions by locale without preselecting a region.
 Version 1.1.87 added PhoneField, phoneDraft and resolvePhone to the UI
 package. Keep one draft per person and purpose. Supply localized labels and the
