@@ -4,7 +4,7 @@ import type {components, paths} from './generated.js';
 export type RegistrationWindow = components['schemas']['RegistrationWindow'];
 export type OfficeAuthority = {authorityId?:string; assignmentId?:string};
 export type RegistrationWindowSummary = components['schemas']['RegistrationWindowSummary'] & OfficeAuthority & {
-  stayChangeUntil?:string; canPreviewAlignment?:boolean;canSetStayDeadline?:boolean;canSetDeadlines?:boolean; roomsEnabled?:boolean;
+  stayChangeUntil?:string; canPreviewAlignment?:boolean;canSetStayDeadline?:boolean;canSetDeadlines?:boolean;canSetBasicDeadlines?:boolean; roomsEnabled?:boolean;
   supplementUntil?:string; globalAdmin?:boolean; eventAdmin?:boolean; intakePaused?:boolean; stayLocked?:boolean; officeTables?:boolean
 };
 type WindowScope = {eventId:string;eventVersion:string} & OfficeAuthority;
@@ -18,7 +18,7 @@ type ManagerCommand = WindowScope & ({action:'list'} | {action:'add'|'remove';re
 export type AnnualDeadlines = {closesAt:string; supplementUntil:string; stayChangeUntil:string};
 export type AnnualDeadlineCommand = AnnualDeadlines & {
   action:'previewDeadlines'|'setDeadlines'; eventId:string; eventVersion:string;
-  authorityId:string; controlVersion:string;
+  authorityId:string; assignmentId?:string; controlVersion:string;
 };
 export type AnnualDeadlineReview = AnnualDeadlines &
   Pick<AnnualDeadlineCommand,'eventId'|'eventVersion'|'controlVersion'> & {

@@ -251,6 +251,9 @@ it('keeps three exclusive deadlines intact through preview and apply on the staf
     stayLocked:false, changed:['stayChangeUntil'],
   });
   expect((await admin.deadlines(apply)).applied).toBe(true);
-  expect(sent).toEqual([preview,apply]);
+  const assigned: AnnualDeadlineCommand = {...preview, assignmentId:eventVersion};
+  await admin.deadlines(assigned);
+  await admin.deadlines({...assigned,action:'setDeadlines'});
+  expect(sent).toEqual([preview,apply,assigned,{...assigned,action:'setDeadlines'}]);
   expect(me).not.toHaveProperty('deadlines');
 });

@@ -751,3 +751,9 @@ Use codes as form values. Display ISO alpha-2 and alpha-3 with the same localize
 names. Leave unknown input unchanged. When updating labels or ISO data, build UI
 and run `node scripts/passport-country-go.mjs | gofmt` to refresh the Operations
 workbook snapshot in internal/registration/passport/countries_generated.go.
+
+### Annual office deadlines 1.1.91
+
+For an event manager with canSetBasicDeadlines, include the current assignmentId
+in preview and apply. Preserve stayChangeUntil exactly. Only canSetDeadlines
+allows changing all three dates. Re-read authority after successful changes.
