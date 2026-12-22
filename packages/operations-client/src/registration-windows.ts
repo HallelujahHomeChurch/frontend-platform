@@ -71,7 +71,7 @@ export type RegistrationStayResult = {
   locked:boolean; familySubjects?:string[];familyLocked?:boolean;familyHostName?:string;awaitingHost?:boolean; pending?:{create?:boolean;invitationInvalid?:boolean;awaitingHost?:boolean;choice:RegistrationStayChoice;groupId?:string;familySubjects?:string[]}
 };
 export type RegistrationStayDesk = {rows: (Omit<RegistrationStayResult,'locked'|'code'> &
-  {entryId:string;entryVersion:string;name:string;state:string;vacancies?:number;unplaced?:number})[]; total:number;locked:boolean};
+  {entryId:string;entryVersion:string;name:string;state:string;groups?:{groupId:string;people:number}[];vacancies?:number;unplaced?:number})[]; total:number;locked:boolean};
 export type RegistrationWindowQuery = components['schemas']['RegistrationWindowQuery'];
 export type RegistrationWindowList = Omit<components['schemas']['RegistrationWindowList'],'rows'> & {rows:RegistrationWindowSummary[];cleanup?:{eventId:string;purgeAt:string;pendingBookings?:number;status:"scheduled"|"running"|"complete"|"failed"}[];globalAdmin?:boolean};
 export type RegistrationWindowReceipt = components['schemas']['RegistrationWindowReceipt'];
