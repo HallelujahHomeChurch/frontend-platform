@@ -56,10 +56,19 @@ export type RegistrationStayQuery = {eventId: string} & (
   {entryId:string; stay: {action:'status'} | {action:'invite' | 'revoke'; revision:string} |
     ({action:'change'; revision:string} & RegistrationStay)}
 );
+export type RegistrationPersonStayQuery = {
+  eventId:string; entryId:string;
+  person:{subjectId:string;revision:string;action:'stayStatus'|'stayInvite'|'stayRevoke'};
+};
+export type RegistrationPersonStayStatus = {
+  revision:string; groupId?:string; people:number; canInvite:boolean; canRevoke:boolean;
+  code?:string; inviteUnavailable?:boolean;
+};
 export type RegistrationStayResult = {
+  invitationInvalid?:boolean; inviteUnavailable?:boolean;
   stayChangeUntil?:string;
   revision:string; choice:RegistrationStayChoice; groupId?:string; people:number; code?:string;
-  locked:boolean; familySubjects?:string[];familyLocked?:boolean;familyHostName?:string;awaitingHost?:boolean; pending?:{choice:RegistrationStayChoice;groupId?:string;familySubjects?:string[]}
+  locked:boolean; familySubjects?:string[];familyLocked?:boolean;familyHostName?:string;awaitingHost?:boolean; pending?:{create?:boolean;invitationInvalid?:boolean;awaitingHost?:boolean;choice:RegistrationStayChoice;groupId?:string;familySubjects?:string[]}
 };
 export type RegistrationStayDesk = {rows: (Omit<RegistrationStayResult,'locked'|'code'> &
   {entryId:string;entryVersion:string;name:string;state:string;vacancies?:number;unplaced?:number})[]; total:number;locked:boolean};
@@ -67,7 +76,9 @@ export type RegistrationWindowQuery = components['schemas']['RegistrationWindowQ
 export type RegistrationWindowList = Omit<components['schemas']['RegistrationWindowList'],'rows'> & {rows:RegistrationWindowSummary[];cleanup?:{eventId:string;purgeAt:string;pendingBookings?:number;status:"scheduled"|"running"|"complete"|"failed"}[];globalAdmin?:boolean};
 export type RegistrationWindowReceipt = components['schemas']['RegistrationWindowReceipt'];
 export type RegistrationWindowAnswer = components['schemas']['RegistrationWindowAnswer'];
-type PersonStay = {choice:RegistrationStayChoice;groupId?:string;affectedPositions?:number[]};
+type PersonStay = {
+  effective?:boolean;people?:number;canInvite?:boolean;create?:boolean;invitationInvalid?:boolean;awaitingHost?:boolean;
+  choice:RegistrationStayChoice;groupId?:string;affectedPositions?:number[]};
 export type FamilyStaySuggestion = {
   suggestFamily:boolean;
   familyLocked:boolean;
@@ -183,7 +194,11 @@ export function registrationWindows(
       submitRegistrationWindowFormStudio(body: components['schemas']['RegistrationWindowFormStudioMemberRequest'], signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowFormStudioMember']> {
         return unwrap(raw.POST('/api/operations/me/registrations/windows/form-studio', {...options, signal, body}));
       },
-      async person(body:{eventId:string;entryId:string;person:{subjectId:string;revision:string;agentVersion?:string} & ({action:'stay';choice:RegistrationStayChoice;code?:string}|{action:'cancel'|'reapply'|'independent'}|{action:'correct';firstTime:boolean})},signal?:AbortSignal) {
+      async personStay(body:RegistrationPersonStayQuery, signal?:AbortSignal):Promise<RegistrationPersonStayStatus> {
+        return await unwrap(raw.POST('/api/operations/me/registrations/windows/query',
+          {...options,signal,body:body as unknown as RegistrationWindowMemberQuery})) as unknown as RegistrationPersonStayStatus;
+      },
+      async person(body:{eventId:string;entryId:string;person:{subjectId:string;revision:string;agentVersion?:string} & ({action:'stay';choice:RegistrationStayChoice;code?:string;create?:true}|{action:'cancel'|'reapply'|'independent'}|{action:'correct';firstTime:boolean})},signal?:AbortSignal) {
         return await unwrap(raw.POST('/api/operations/me/registrations/windows/query',
           {...options,signal,body:body as unknown as RegistrationWindowMemberQuery})) as unknown as RegistrationWindowReceipt;
       },
