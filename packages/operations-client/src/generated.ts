@@ -3454,6 +3454,7 @@ export interface components {
                 /** Format: uuid */
                 Revision: string;
                 Passport: {
+                    PassportName?: string;
                     Family: string;
                     Given: string;
                     Number: string;
