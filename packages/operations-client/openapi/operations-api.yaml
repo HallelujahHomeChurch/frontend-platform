@@ -3785,6 +3785,7 @@ components:
               additionalProperties: false
               required: [Family,Given,Number,Expiry,Nationality,IssuingCountry]
               properties:
+                PassportName: {type: string, maxLength: 257}
                 Family: {type: string}
                 Given: {type: string}
                 Number: {type: string}

@@ -757,3 +757,10 @@ workbook snapshot in internal/registration/passport/countries_generated.go.
 For an event manager with canSetBasicDeadlines, include the current assignmentId
 in preview and apply. Preserve stayChangeUntil exactly. Only canSetDeadlines
 allows changing all three dates. Re-read authority after successful changes.
+
+### Individual room invitations 1.1.92
+
+Use the participant revision with me.personStay for an eligible adult on the
+original order. Keep status responses private and discard codes on navigation.
+Require the participant capability before offering creation or a deferred
+decision. Existing whole-order status and invitation actions remain available.

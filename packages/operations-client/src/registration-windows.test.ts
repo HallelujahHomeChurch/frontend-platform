@@ -257,3 +257,21 @@ it('keeps three exclusive deadlines intact through preview and apply on the staf
   expect(sent).toEqual([preview,apply,assigned,{...assigned,action:'setDeadlines'}]);
   expect(me).not.toHaveProperty('deadlines');
 });
+
+it('scopes individual room creation and invitation management to one adult revision', async () => {
+  const sent: unknown[] = [];
+  const {me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const req = input as Request;
+    expect(new URL(req.url).pathname).toBe('/gateway/api/operations/me/registrations/windows/query');
+    expect(req.cache).toBe('no-store');
+    sent.push(await req.json());
+    return Response.json({revision:eventVersion,people:1,canInvite:true,canRevoke:false});
+  }});
+  const order = {eventId,entryId:eventVersion};
+  const target = {subjectId:eventId,revision:eventVersion};
+  const create = {...order,person:{...target,action:'stay',choice:'friends',create:true}} as const;
+  await me.person(create);
+  const actions = (['stayStatus','stayInvite','stayRevoke'] as const).map(action=>({...order,person:{...target,action}}));
+  for (const action of actions) expect((await me.personStay(action)).people).toBe(1);
+  expect(sent).toEqual([create,...actions]);
+});
