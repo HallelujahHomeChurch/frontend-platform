@@ -13,6 +13,14 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+### Persistent filters
+
+Use `SearchInput` with a controlled `value`, `onChange`, `label` and translated
+`clearLabel` for lists that stay visible. Pass `hideLabel` for a compact toolbar.
+Clearing calls `onChange('')` once and returns focus to the input. Enter does
+not submit the parent form. Keep filtering, paging and selection in the caller.
+Use `ExpandableSearchField` for collapsible headers.
+
 ### Expandable header search
 
 Set `--hhc-search-action-size` on `.hhc-expandable-search` at the site's

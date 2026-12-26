@@ -85,7 +85,7 @@ import {canAccessAdmin} from '@hallelujahhomechurch/account-client/admin-access'
 import {createHhcWebClient, type ContentStatus, type PageGroupManifest, type BroadcastStreamKey, type BroadcastStreamKeySetInput, type BroadcastStreamKeyBindInput, type BroadcastMutationResult, type BroadcastSource, type BroadcastSourceStreamKeyInput, type BroadcastSourceTargetInput, type BroadcastSourceResolveInput, type BroadcastSourceResolved, type BroadcastSourceBindInput, type BulletinReaderBookmark, type BulletinReaderMutation} from '@hallelujahhomechurch/hhc-web-client';
 import {createOperationsClient, type ManagedMemberView, type ManagedUnitFolder} from '@hallelujahhomechurch/operations-client';
 import {getInitialTheme, readAnonymousStatementDismissal, writeAnonymousStatementDismissal, statementRefKey} from '@hallelujahhomechurch/preferences';
-import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField} from '@hallelujahhomechurch/ui';
+import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField, SearchInput} from '@hallelujahhomechurch/ui';
 import {createRef} from 'react';
 import {PassportPhotoField, PassportScanReview, PassportPhotoPreview} from '@hallelujahhomechurch/ui/passport';
 import {preparePassportPhoto, scanPassport} from '@hallelujahhomechurch/passport-scanner';
@@ -159,7 +159,11 @@ void createHhcWebClient;
 void contentStatus;
 void groupManifest;
 void getInitialTheme;
-createRoot(document.getElementById('root')!).render(<>{player}<BulletinDocumentRenderer document={bulletin} mode="mobile" /><BulletinDocumentRenderer document={bulletinV6} mode="paper" activePage={bulletinV6.pages[0].id} /><Button>Smoke</Button><ExpandableSearchField label="Search" submitLabel="Submit" clearLabel="Clear" closeLabel="Close" allowEmptySubmit onExpandedChange={() => {}} /><ContextMenu label="Actions" x={0} y={0} isOpen={false} items={[]} onAction={() => {}} onOpenChange={() => {}} /><AccountMenu user={{name: accountUser.display_name, email: accountUser.email}} links={[{id: 'destination', label: 'Destination', href: 'https://example.com/destination'}]} labels={{menu: 'Account', greeting: 'Hi Ada', signOut: 'Sign out'}} onSignOut={() => {}} /></>);
+function Filter() {
+  const [value, setValue] = React.useState('');
+  return <SearchInput label="Filter" clearLabel="Clear filter" value={value} onChange={setValue} />;
+}
+createRoot(document.getElementById('root')!).render(<>{player}<BulletinDocumentRenderer document={bulletin} mode="mobile" /><BulletinDocumentRenderer document={bulletinV6} mode="paper" activePage={bulletinV6.pages[0].id} /><Button>Smoke</Button><Filter /><ExpandableSearchField label="Search" submitLabel="Submit" clearLabel="Clear" closeLabel="Close" allowEmptySubmit onExpandedChange={() => {}} /><ContextMenu label="Actions" x={0} y={0} isOpen={false} items={[]} onAction={() => {}} onOpenChange={() => {}} /><AccountMenu user={{name: accountUser.display_name, email: accountUser.email}} links={[{id: 'destination', label: 'Destination', href: 'https://example.com/destination'}]} labels={{menu: 'Account', greeting: 'Hi Ada', signOut: 'Sign out'}} onSignOut={() => {}} /></>);
 `);
   run(vite, 'install', '--ignore-workspace');
   run(vite, 'exec', 'node', '--input-type=module', '--eval', `
@@ -188,6 +192,20 @@ createRoot(document.getElementById('root')!).render(<>{player}<BulletinDocumentR
     try {
       const page = await browser.newPage({reducedMotion: 'reduce'});
       await page.goto(server.resolvedUrls.local[0]);
+      const filter = page.getByRole('searchbox', {name: 'Filter'});
+      const reset = page.getByRole('button', {name: 'Clear filter'});
+      for (const width of [320, 1366]) {
+        await page.setViewportSize({width, height: 800});
+        await filter.fill('搜尋'.repeat(60));
+        const field = await filter.boundingBox();
+        const button = await reset.boundingBox();
+        assert.equal(button.width, 44);
+        assert.equal(button.y + button.height / 2, field.y + field.height / 2);
+        assert(field.x + field.width <= button.x && button.x + button.width <= width);
+        await reset.click();
+        assert.equal(await filter.inputValue(), '');
+        assert.ok(await filter.evaluate(el => document.activeElement === el));
+      }
       const search = page.locator('.hhc-expandable-search');
       await search.getByRole('button', {name: 'Search'}).click();
       const input = search.getByRole('searchbox');
@@ -247,7 +265,7 @@ import {canAccessAdmin} from '@hallelujahhomechurch/account-client/admin-access'
 import {createHhcWebClient, type ContentStatus, type PageGroupManifest, type BroadcastStreamKey, type BroadcastStreamKeySetInput, type BroadcastStreamKeyBindInput, type BroadcastMutationResult} from '@hallelujahhomechurch/hhc-web-client';
 import {createOperationsClient, type ManagedMemberView, type ManagedUnitFolder} from '@hallelujahhomechurch/operations-client';
 import {getInitialTheme, readAnonymousStatementDismissal, writeAnonymousStatementDismissal, statementRefKey} from '@hallelujahhomechurch/preferences';
-import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField} from '@hallelujahhomechurch/ui';
+import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField, SearchInput} from '@hallelujahhomechurch/ui';
 import {createRef} from 'react';
 import {PassportPhotoField, PassportScanReview, PassportPhotoPreview} from '@hallelujahhomechurch/ui/passport';
 import {preparePassportPhoto, scanPassport} from '@hallelujahhomechurch/passport-scanner';
@@ -308,7 +326,7 @@ void createHhcWebClient;
 void contentStatus;
 void groupManifest;
 void getInitialTheme;
-export default function Page() { return <>{player}<BulletinDocumentRenderer document={bulletin} mode="paper" activePage={bulletin.pages[0].id} /><BulletinDocumentRenderer document={bulletinV6} mode="paper" activePage={bulletinV6.pages[0].id} /><Button>Smoke</Button><ExpandableSearchField label="Search" submitLabel="Submit" clearLabel="Clear" closeLabel="Close" allowEmptySubmit onExpandedChange={() => {}} /><ContextMenu label="Actions" x={0} y={0} isOpen={false} items={[]} onAction={() => {}} onOpenChange={() => {}} /><AccountMenu user={{name: accountUser.display_name, email: accountUser.email}} links={[{id: 'destination', label: 'Destination', href: 'https://example.com/destination'}]} labels={{menu: 'Account', greeting: 'Hi Ada', signOut: 'Sign out'}} onSignOut={() => {}} /></>; }
+export default function Page() { return <>{player}<BulletinDocumentRenderer document={bulletin} mode="paper" activePage={bulletin.pages[0].id} /><BulletinDocumentRenderer document={bulletinV6} mode="paper" activePage={bulletinV6.pages[0].id} /><Button>Smoke</Button><SearchInput label="Filter" clearLabel="Clear filter" value="" onChange={() => {}} /><ExpandableSearchField label="Search" submitLabel="Submit" clearLabel="Clear" closeLabel="Close" allowEmptySubmit onExpandedChange={() => {}} /><ContextMenu label="Actions" x={0} y={0} isOpen={false} items={[]} onAction={() => {}} onOpenChange={() => {}} /><AccountMenu user={{name: accountUser.display_name, email: accountUser.email}} links={[{id: 'destination', label: 'Destination', href: 'https://example.com/destination'}]} labels={{menu: 'Account', greeting: 'Hi Ada', signOut: 'Sign out'}} onSignOut={() => {}} /></>; }
 `);
   run(next, 'install', '--ignore-workspace');
   run(next, 'build');
