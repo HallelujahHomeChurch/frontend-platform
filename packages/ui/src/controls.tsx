@@ -1,7 +1,7 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode, type RefObject} from 'react';
 import {parseDate} from '@internationalized/date';
 import {OTPInput, type OTPInputProps} from 'input-otp';
-import {ArrowLeft, ChevronDown, Search} from 'lucide-react';
+import {ArrowLeft, ChevronDown, Search, X} from 'lucide-react';
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -245,6 +245,43 @@ export function Select({label, placeholder, items, variant = 'default', selected
       </Popover>
     </AriaSelect>
   );
+}
+
+export interface SearchInputProps {
+  label: string;
+  clearLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  hideLabel?: boolean;
+  isDisabled?: boolean;
+  maxLength?: number;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  className?: string;
+}
+
+/** A persistent filter. The parent owns the query and the results. */
+export function SearchInput({label, clearLabel, value, onChange, placeholder, hideLabel, isDisabled, maxLength, inputRef, className}: SearchInputProps) {
+  const id = useId();
+  const localRef = useRef<HTMLInputElement>(null);
+  const ref = inputRef ?? localRef;
+  return <div className={['hhc-search-input', className].filter(Boolean).join(' ')}>
+    {!hideLabel && <label htmlFor={id}>{label}</label>}
+    <div className="hhc-search-input__control">
+      <Search size={16} aria-hidden="true" />
+      <input id={id} ref={ref} type="search" autoComplete="off" aria-label={hideLabel ? label : undefined}
+        placeholder={placeholder} value={value} disabled={isDisabled} maxLength={maxLength}
+        onChange={event => onChange(event.currentTarget.value)}
+        onKeyDown={event => {
+          // Filtering inside an editor must not submit the enclosing form.
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
+        }} />
+      {value && <button type="button" disabled={isDisabled} aria-label={clearLabel} onClick={() => {
+        onChange('');
+        ref.current?.focus({preventScroll: true});
+      }}><X size={16} aria-hidden="true" /></button>}
+    </div>
+  </div>;
 }
 
 export interface ExpandableSearchFieldProps {

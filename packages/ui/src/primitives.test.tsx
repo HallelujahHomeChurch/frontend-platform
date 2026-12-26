@@ -25,6 +25,7 @@ import {
   Pagination,
   PaginationBar,
   ProductAccountMenu,
+  SearchInput,
   SearchableSelect,
   Select,
   Skeleton,
@@ -1681,4 +1682,50 @@ it.each(['mouse', 'touch'] as const)('closes an open Select on a second %s press
     expect(trigger).toHaveAttribute('aria-expanded','false');
   }
   expect(change).not.toHaveBeenCalled();
+});
+
+describe('SearchInput', () => {
+  it('keeps filters independent and clears once without submitting the editor', async () => {
+    const user = userEvent.setup();
+    const submit = vi.fn();
+    const change = vi.fn();
+    function Filters() {
+      const [query, setQuery] = useState('');
+      const ref = useRef<HTMLInputElement>(null);
+      return <form onSubmit={event => {event.preventDefault(); submit();}}>
+        <SearchInput label="Source" clearLabel="Clear source" inputRef={ref} maxLength={3}
+          value={query} onChange={value => {change(value); setQuery(value);}} />
+        <SearchInput hideLabel label="Target" clearLabel="Clear target" value="keep" onChange={() => {}} />
+        <button type="submit">Save</button>
+      </form>;
+    }
+    render(<Filters />);
+    const field = screen.getByRole('searchbox', {name: 'Source'});
+    await user.type(field, '1234{Enter}');
+    expect(field).toHaveValue('123');
+    expect(fireEvent.keyDown(field, {key: 'Enter', isComposing: true})).toBe(true);
+    change.mockClear();
+    await user.click(screen.getByRole('button', {name: 'Clear source'}));
+    expect(change).toHaveBeenCalledExactlyOnceWith('');
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('');
+    expect(screen.queryByRole('button', {name: 'Clear source'})).toBeNull();
+    expect(screen.getByRole('searchbox', {name: 'Target'})).toHaveValue('keep');
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('respects disabled controls and disabled fieldsets', async () => {
+    const change = vi.fn();
+    for (const disabled of [true, false]) {
+      const {unmount} = render(<fieldset disabled={!disabled}>
+        <SearchInput isDisabled={disabled} label="Filter" clearLabel="Clear" value="held" onChange={change} />
+      </fieldset>);
+      expect(screen.getByRole('searchbox')).toBeDisabled();
+      const clear = screen.getByRole('button');
+      expect(clear).toBeDisabled();
+      await userEvent.click(clear);
+      expect(change).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
 });
