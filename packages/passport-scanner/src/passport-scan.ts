@@ -1,4 +1,4 @@
-import {drawCrop, findCrops} from './passport-band.js'
+import {drawCrop, findCrops, type PassportLighting} from './passport-band.js'
 import {readTD3, type PassportReading} from './passport-mrz.js'
 
 export type PassportAssets = {workerPath: string; corePath: string; langPath: string}
@@ -13,7 +13,7 @@ function localAsset(path: string) {
 
 // The caller owns the deadline. Tesseract does not settle in-flight jobs
 // after terminate(), and exposes the worker only after loading finishes.
-export async function scanPassport(file: File, signal: AbortSignal, assets: PassportAssets) {
+export async function scanPassport(file: File, signal: AbortSignal, assets: PassportAssets, onUnreadable?: (issue: PassportLighting) => void) {
   signal.throwIfAborted()
   const workerPath = localAsset(assets.workerPath)
   const corePath = localAsset(assets.corePath)
@@ -45,32 +45,54 @@ export async function scanPassport(file: File, signal: AbortSignal, assets: Pass
     signal.throwIfAborted()
     const ctx = canvas.getContext('2d', {alpha: false, willReadFrequently: true})
     if (!ctx || !image.width || !image.height || image.width > 4*image.height || image.height > 4*image.width) return
-    let reading: PassportReading | undefined
-    for (const crop of findCrops(image, ctx)) {
-      for (const retry of [false, true]) {
-        // Up to five detected crops at two scales and four fixed crops.
-        // Retry a fixed crop only to cross-check a full result (15 jobs max).
-        if (retry && crop.fallback && !reading?.family) break
+    const crops = findCrops(image, ctx)
+    let lighting: PassportLighting | undefined
+    const readings: PassportReading[] = []
+    let attempts = 0
+    let firstGlarePass: number | undefined
+    for (const [index, crop] of crops.entries()) {
+      // Without a valid read, try 4 (3 for glare) + 2 + 2 + 1 + 1 ranked passes
+      // and one per fixed rotation. A plausible read can use the reserve.
+      let limit = crop.fallback || index >= 3 ? 1 : index === 0 ? 4 : 2
+      for (let pass = 0; pass < limit && attempts < 15; pass++) {
+        attempts++
         signal.throwIfAborted()
-        drawCrop(image, ctx, crop, retry)
+        const mode = attempts === 1 ? 'detect' : index === 0 ? lighting : undefined
+        const issue = drawCrop(image, ctx, crop, readings.length === 2 ? 'checkName' : pass, mode)
+        if (attempts === 1) lighting = issue
+        const glare = index === 0 && lighting === 'glare'
+        if (glare && pass === 0) limit = 3
         const result = await wait(worker.recognize(canvas))
         signal.throwIfAborted()
         const parsed = readTD3(result.data.text)
         if (!parsed) continue
-        if (reading && (reading.number !== parsed.number || reading.expiry !== parsed.expiry)) return
-        if (reading?.family && parsed.family) {
-          if (reading.family !== parsed.family || reading.given !== parsed.given) {
-            return {number: parsed.number, expiry: parsed.expiry}
-          }
+        // Even a check digit can survive a substitution (e.g. B and L).
+        const first = readings[0]
+        if (first && (first.number !== parsed.number || first.expiry !== parsed.expiry)) return
+        const previous = readings.at(-1)
+        if (glare && !first) firstGlarePass = pass
+        // Glare filters alternate. A repeated filter alone cannot confirm spelling.
+        const sameFilter = glare && firstGlarePass === pass - 2
+        const sameName = previous?.family && previous.family === parsed.family && previous.given === parsed.given
+        if (sameName && !sameFilter) {
           for (const key of ['birth', 'gender', 'issuer', 'nationality'] as const) {
-            if (reading[key] !== parsed[key]) delete parsed[key]
+            if (readings.some(r => r[key] !== parsed[key])) delete parsed[key]
           }
+          return parsed
         }
-        if (!reading || parsed.family) reading = parsed
+        readings.push(parsed)
+        limit = glare ? 4 : 5
+        if (sameFilter && sameName && pass === 2) continue
+        // Never let two brightness-corrected reads overrule a different
+        // name. Recheck once with ordinary contrast on a located band.
+        if (readings.length > 1) {
+          if (glare || crop.fallback || pass !== 2 || !parsed.family || !first.family) break
+          limit = pass + 2
+        }
       }
-      if (reading?.family) return reading
+      if (readings.length > 1) return {number: readings[0].number, expiry: readings[0].expiry}
     }
-    return reading
+    if (!readings.length && lighting) onUnreadable?.(lighting)
   } finally {
     signal.removeEventListener('abort', cancel)
     canvas.width = canvas.height = 0
