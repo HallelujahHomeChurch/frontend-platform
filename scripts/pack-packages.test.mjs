@@ -16,10 +16,10 @@ test('package packing preserves independent renderer artifacts', async () => {
     assert.equal(await readFile(marker,'utf8'),'renderer bytes');
     const version = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8')).version;
     const files = (await readdir(resolve(root, 'artifacts'))).filter(name => name.startsWith('hallelujahhomechurch-') && name.endsWith(`-${version}.tgz`)).sort();
-    assert.equal(files.length, 7);
+    assert.equal(files.length, 8);
     const digests = async () => Promise.all(files.map(async file => createHash('sha512').update(await readFile(resolve(root, 'artifacts', file))).digest('hex')));
     const before = await digests();
     execFileSync(process.execPath,['scripts/pack-packages.mjs'],{cwd:root,stdio:'pipe'});
-    assert.deepEqual(await digests(), before, 'all seven packages must reproduce exact registry integrity');
+    assert.deepEqual(await digests(), before, 'all eight packages must reproduce exact registry integrity');
   } finally {await rm(directory,{recursive:true,force:true});}
 });

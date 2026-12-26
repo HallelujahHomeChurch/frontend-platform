@@ -101,7 +101,7 @@ test('candidate identity and integrity come from the prepared tarball, with miss
     await mkdir(join(root, 'artifacts'));
     await mkdir(join(root, 'packed/package'), {recursive: true});
     await writeFile(join(root, 'package.json'), JSON.stringify({version: '1.1.9'}));
-    const names = ['ui', 'preferences', 'account-client', 'hhc-web-client', 'operations-client', 'donation-client', 'donation-ui'];
+    const names = ['ui', 'preferences', 'account-client', 'hhc-web-client', 'operations-client', 'donation-client', 'donation-ui', 'passport-scanner'];
     for (const name of names) {
       const manifest = {name: `@hallelujahhomechurch/${name}`, version: '1.1.9', publishConfig: {registry: 'https://npm.pkg.github.com'}};
       await mkdir(join(root, 'packages', name), {recursive: true});
@@ -110,7 +110,7 @@ test('candidate identity and integrity come from the prepared tarball, with miss
       execFileSync('tar', ['-czf', join(root, 'artifacts', `hallelujahhomechurch-${name}-1.1.9.tgz`), '-C', join(root, 'packed'), 'package']);
     }
     const candidates = await loadCandidates(root);
-    assert.equal(candidates.length, 7);
+    assert.equal(candidates.length, 8);
     for (const c of candidates) assert.equal(c.integrity, integrityOf(await readFile(c.file)));
     const manifestPath = join(root, 'packages', 'ui', 'package.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));

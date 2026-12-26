@@ -1,3 +1,4 @@
+import {packages} from './frontend-packages.mjs';
 import {mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync, lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
@@ -32,7 +33,6 @@ function snapshot(directory, prefix = '') {
 
 const root = resolve(import.meta.dirname, '..');
 const artifacts = resolve(root, 'artifacts');
-const packages = ['preferences', 'account-client', 'hhc-web-client', 'operations-client', 'ui', 'donation-client', 'donation-ui'];
 
 mkdirSync(artifacts, {recursive: true});
 

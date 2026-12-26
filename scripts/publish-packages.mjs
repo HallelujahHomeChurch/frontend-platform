@@ -1,3 +1,4 @@
+import {packages} from './frontend-packages.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile, readdir} from 'node:fs/promises';
@@ -67,6 +68,7 @@ export async function reconcilePackages(candidates, registryApi) {
 export async function loadCandidates(root) {
   const version = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8')).version;
   const directories = (await readdir(resolve(root, 'packages'), {withFileTypes: true})).filter(d => d.isDirectory()).map(d => d.name).sort();
+  assert.deepEqual(directories, packages, 'unexpected release package list');
   const candidates = [];
   for (const directory of directories) {
     const manifest = JSON.parse(await readFile(resolve(root, 'packages', directory, 'package.json'), 'utf8'));
@@ -86,7 +88,6 @@ export async function loadCandidates(root) {
     assert.equal(identity.publishConfig?.registry, registry, 'packed package registry mismatch');
     candidates.push({name: manifest.name, version, file, integrity: integrityOf(bytes)});
   }
-  assert.equal(candidates.length, 7, 'expected seven release packages');
   return candidates;
 }
 

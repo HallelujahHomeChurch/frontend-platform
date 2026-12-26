@@ -1,6 +1,6 @@
 {
   "name": "@hallelujahhomechurch/ui",
-  "version": "1.1.92",
+  "version": "1.1.93-rc.0",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": [
@@ -19,6 +19,10 @@
     "./bulletin-paper-v2.css": "./dist/bulletin-reader/v2/paper.css",
     "./bulletin-paper-v7.css": "./dist/bulletin-reader/v7/paper.css",
     "./bulletin-ebook.css": "./dist/bulletin-reader/ebook.css",
+    "./passport": {
+      "types": "./dist/passport/index.d.ts",
+      "import": "./dist/passport/index.js"
+    },
     "./player": {
       "types": "./dist/player/index.d.ts",
       "import": "./dist/player/index.js"

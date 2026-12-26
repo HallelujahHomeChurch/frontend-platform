@@ -239,6 +239,30 @@
   .hhc-file-upload__item-error, .hhc-file-upload__error { color: var(--hhc-danger); font-size: .875rem; }
   .hhc-file-upload__item .hhc-icon-button svg { width: 17px; height: 17px; }
 
+  .hhc-passport-field, .hhc-passport-preview, .hhc-passport-review { display: grid; min-width: 0; gap: 10px; color: var(--hhc-text); overflow-wrap: anywhere; }
+  .hhc-passport-field__controls, .hhc-passport-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .hhc-passport-field__picker { min-width: 0; flex: 1 1 100%; }
+  .hhc-passport-field [role="status"]:empty, .hhc-passport-actions:empty { display: none; }
+  .hhc-passport-field > span, .hhc-passport-review { font-size: .875rem; }
+  .hhc-passport-field[data-compact] .hhc-passport-field__picker { flex: 0 1 auto; }
+  .hhc-passport-field[data-compact] .hhc-file-upload > .hhc-field__label,
+  .hhc-passport-field[data-compact] .hhc-file-upload__drop-copy { display: none; }
+  .hhc-passport-field[data-compact] .hhc-file-upload__dropzone { min-height: 0; justify-content: flex-start; padding: 0; border: 0; background: transparent; }
+  .hhc-passport-field[data-compact] .hhc-file-upload__description { order: 1; }
+  .hhc-passport-field .hhc-button, .hhc-passport-actions .hhc-button { min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal; }
+  .hhc-passport-review { padding: 12px; border: 1px solid var(--hhc-border); border-radius: var(--hhc-radius-lg); background: var(--hhc-surface); }
+  .hhc-passport-review dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 8px; margin: 0; }
+  .hhc-passport-review dt { font-size: .8125rem; color: var(--hhc-text-muted); }
+  .hhc-passport-review dd { margin: 0; }
+  .hhc-modal-overlay:has(.hhc-passport-preview) { grid-template-columns: minmax(0, 1fr); }
+  .hhc-modal:has(.hhc-passport-preview) { box-sizing: border-box; width: min(50rem, 100%); }
+  .hhc-dialog:has(.hhc-passport-preview) .hhc-dialog__close { flex: none; width: 44px; height: 44px; }
+  .hhc-passport-preview .hhc-passport-actions { justify-content: center; gap: 4px; }
+  .hhc-passport-preview output { font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .hhc-passport-preview__scroll { min-width: 0; max-height: 60dvh; overflow: auto; overscroll-behavior: contain; background: var(--hhc-surface-well); }
+  .hhc-passport-preview__scroll > div { position: relative; overflow: hidden; margin-inline: auto; }
+  .hhc-passport-preview__scroll img { position: absolute; top: 50%; left: 50%; max-width: none; height: auto; }
+
   .hhc-expandable-search { position: relative; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--hhc-control-border); border-radius: 999px; background: var(--hhc-surface-raised); box-shadow: var(--hhc-control-shadow); transition: width 200ms cubic-bezier(.2, .8, .2, 1), border-color 140ms ease, box-shadow 140ms ease; }
   .hhc-expandable-search:hover { border-color: var(--hhc-control-border-hover); }
   .hhc-expandable-search[data-expanded='true'] { width: min(340px, 70vw); }
@@ -382,6 +406,11 @@
     .hhc-expandable-search--header-overlay[data-expanded='true'] { width: calc(100% - 84px); }
   }
   @media (max-width: 640px) {
+    .hhc-modal-overlay:has(.hhc-passport-preview) { padding: 0; }
+    .hhc-modal:has(.hhc-passport-preview) {
+      height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
     .hhc-modal--mobile-full { width: 100%; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-wrap: anywhere; }
     .hhc-modal--mobile-full .hhc-dialog__close { flex: none; width: 44px; height: 44px; box-sizing: border-box; display: grid; place-content: center; line-height: 1; }
 
