@@ -146,3 +146,44 @@ it('shows only available suggestions, masks private details and keeps review con
   rerender(<PassportScanReview rows={[{label: 'Family'}]} />);
   expect(screen.queryByRole('definition')).toBeNull();
 });
+
+it('clears a rejected drop on removal without replacing the camera input', async () => {
+  const user = userEvent.setup();
+  render(<PassportPhotoField label="Photo" labels={labels} selected="Selected" onFile={vi.fn()} onRemove={vi.fn()} />);
+  const input = screen.getByLabelText('Photo');
+  fireEvent.drop(screen.getByTestId('file-upload-dropzone'), {dataTransfer: {files: [file, file]}});
+  expect(screen.getByRole('alert')).toHaveTextContent(labels.tooManyFiles);
+  await user.click(screen.getByRole('button', {name:'Remove'}));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByLabelText('Photo')).toBe(input);
+  expect(screen.getByRole('button', {name:'Replace'})).toHaveFocus();
+});
+
+it('supports a double click to enlarge and return to fit without changing the orientation', () => {
+  render(<PassportPhotoPreview {...preview} source={data} onClose={vi.fn()} />);
+  const image = screen.getByRole('img');
+  fireEvent.load(image);
+  fireEvent.doubleClick(image);
+  expect(screen.getByText('200% · 0°')).toBeVisible();
+  fireEvent.doubleClick(image);
+  expect(screen.getByText('100% · 0°')).toBeVisible();
+});
+
+it('limits pinch zoom and stops panning when capture ends', () => {
+  render(<PassportPhotoPreview {...preview} source={data} onClose={vi.fn()} />);
+  const region = screen.getByRole('region');
+  region.setPointerCapture = vi.fn();
+  const touch = (pointerId: number, clientX: number) => ({pointerId, clientX, clientY: 80, button: 0, pointerType:'touch'});
+  fireEvent.pointerDown(region, touch(1, 50));
+  fireEvent.pointerDown(region, touch(2, 100));
+  fireEvent.pointerMove(region, touch(2, 150));
+  expect(screen.getByText('200% · 0°')).toBeVisible();
+  fireEvent.pointerMove(region, touch(2, 300));
+  expect(screen.getByText('400% · 0°')).toBeVisible();
+  fireEvent.lostPointerCapture(region, touch(2, 300));
+  fireEvent.pointerMove(region, touch(1, 35));
+  expect(region.scrollLeft).toBe(15);
+  fireEvent.lostPointerCapture(region, touch(1, 35));
+  fireEvent.pointerMove(region, touch(1, 10));
+  expect(region.scrollLeft).toBe(15);
+});

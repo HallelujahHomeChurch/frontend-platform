@@ -230,6 +230,7 @@ export type FileUploadFieldProps = {
   };
   removeLabel: (item: FileUploadItem) => string;
   onFilesAdded: (files: File[]) => void;
+  onFilesRejected?: (message: string) => void;
   onRemove: (id: string) => void;
 };
 
@@ -245,6 +246,7 @@ export function FileUploadField({
   labels,
   removeLabel,
   onFilesAdded,
+  onFilesRejected,
   onRemove
 }: FileUploadFieldProps) {
   const descriptionId = useId();
@@ -253,18 +255,19 @@ export function FileUploadField({
   const [isDragging, setDragging] = useState(false);
   const [interactionError, setInteractionError] = useState<string>();
   const [announcement, setAnnouncement] = useState('');
+  const reject = onFilesRejected ?? setInteractionError;
   const problem = error ?? interactionError;
   const describedBy = [description && descriptionId, problem && errorId].filter(Boolean).join(' ') || undefined;
 
   function addFiles(files: File[]) {
     if (isDisabled || files.length === 0) return;
     if (maxFiles !== undefined && items.length + files.length > maxFiles) {
-      setInteractionError(labels.tooManyFiles);
+      reject(labels.tooManyFiles);
       return;
     }
     const totalBytes = items.reduce((total, item) => total + item.size, 0) + files.reduce((total, file) => total + file.size, 0);
     if (maxTotalBytes !== undefined && totalBytes > maxTotalBytes) {
-      setInteractionError(labels.totalSizeExceeded);
+      reject(labels.totalSizeExceeded);
       return;
     }
     setInteractionError(undefined);

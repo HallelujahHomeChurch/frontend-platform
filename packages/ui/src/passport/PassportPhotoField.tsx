@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {Button} from '../controls.js';
 import {FileUploadField} from '../forms.js';
 
@@ -17,13 +17,15 @@ export type PassportPhotoFieldProps = {
   accept?: 'image/jpeg,image/png' | 'image/*';
   onPicking?: (picking: boolean) => void;
   onFile: (file: File) => void;
+  onRejected?: () => void;
   onRemove?: () => void;
 };
 
 export function PassportPhotoField({
   label, description, labels, selected, compact, isDisabled, pending, status, error, actions,
-  accept = 'image/jpeg,image/png', onPicking, onFile, onRemove
+  accept = 'image/jpeg,image/png', onPicking, onFile, onRejected, onRemove
 }: PassportPhotoFieldProps) {
+  const [tooMany, setTooMany] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
   const notify = useRef(onPicking);
   useLayoutEffect(() => { notify.current = onPicking; });
@@ -58,16 +60,18 @@ export function PassportPhotoField({
       <div className="hhc-passport-field__controls">
         <div ref={picker} className="hhc-passport-field__picker">
           <FileUploadField label={label} description={description} accept={accept}
-            maxFiles={1} items={[]} isDisabled={isDisabled} error={error}
+            maxFiles={1} items={[]} isDisabled={isDisabled} error={tooMany ? labels.tooManyFiles : error}
             labels={{...labels, add: selected && labels.replace ? labels.replace : labels.add,
               selectedFiles: label, totalSizeExceeded: labels.tooManyFiles,
               filesAdded: () => '', fileRemoved: () => ''}}
             removeLabel={() => labels.remove ?? ''} onRemove={() => {}}
-            onFilesAdded={files => onFile(files[0])} />
+            onFilesRejected={() => { setTooMany(true); onRejected?.(); }}
+            onFilesAdded={files => { setTooMany(false); onFile(files[0]); }} />
         </div>
         {actions}
         {onRemove && labels.remove && (
           <Button type="button" variant="ghost" isDisabled={isDisabled} onPress={() => {
+            setTooMany(false);
             picker.current?.querySelector('button')?.focus();
             onRemove();
           }}>{labels.remove}</Button>
