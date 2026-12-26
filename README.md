@@ -13,6 +13,14 @@ Shared, versioned frontend packages for HHC web applications:
 
 Packages are published to GitHub Packages from version tags.
 
+### Expandable header search
+
+Set `--hhc-search-action-size` on `.hhc-expandable-search` at the site's
+layout breakpoint. The default is 40px. The component positions the controls
+and reserves text space. Consumers own the surrounding header and search behavior.
+After packing, run `corepack pnpm test:consumers --search-browser` with Playwright
+Chromium installed to check the packed field at 36px, 40px and 44px.
+
 ### Device passport scanning
 
 Use `@hallelujahhomechurch/ui/passport` for the file picker, preview and

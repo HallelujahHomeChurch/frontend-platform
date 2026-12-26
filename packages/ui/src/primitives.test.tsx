@@ -1457,6 +1457,14 @@ describe('HHC UI primitives', () => {
     expect(styles).toMatch(/\.hhc-expandable-search\[data-expanded='true'\][^{]*\.hhc-expandable-search__trigger\[data-hovered\][^}]*background:\s*transparent/s);
   });
 
+  it('reserves both actions and suppresses the native search cancel button only inside the field', () => {
+    const styles = readFileSync('src/styles.css', 'utf8');
+    expect(styles).toMatch(/\.hhc-expandable-search__field input::-webkit-search-cancel-button\s*\{\s*display: none;/);
+    expect(styles).toMatch(/\.hhc-expandable-search__clear[^{]*\{[^}]*top: 50%; translate: 0 -50%;/);
+    expect(styles).toContain('padding-inline-end: calc(2 * var(--hhc-search-action-size))');
+    expect(styles).toMatch(/\.hhc-expandable-search__clear\s*\{\s*right: var\(--hhc-search-action-size\)/);
+  });
+
   it('marks header overlay search without changing the default inline variant', () => {
     const {rerender} = render(
       <ExpandableSearchField

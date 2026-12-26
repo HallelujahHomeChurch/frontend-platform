@@ -179,6 +179,40 @@ createRoot(document.getElementById('root')!).render(<>{player}<BulletinDocumentR
   `);
   run(vite, 'build');
 
+  if (process.argv.includes('--search-browser')) {
+    const {preview} = await import('vite');
+    const {chromium} = await import('playwright');
+    const {default: assert} = await import('node:assert/strict');
+    const browser = await chromium.launch();
+    const server = await preview({root: vite, configFile: false, preview: {host: '127.0.0.1', port: 0}});
+    try {
+      const page = await browser.newPage({reducedMotion: 'reduce'});
+      await page.goto(server.resolvedUrls.local[0]);
+      const search = page.locator('.hhc-expandable-search');
+      await search.getByRole('button', {name: 'Search'}).click();
+      const input = search.getByRole('searchbox');
+      const clear = search.getByRole('button', {name: 'Clear'});
+      for (const [size, height] of [[40, 40], [44, 44], [36, 38], [44, 46]]) {
+        await page.addStyleTag({content: `.hhc-expandable-search { box-sizing: border-box; --hhc-search-action-size: ${size}px; height: ${height}px; }`});
+        await input.fill('搜尋'.repeat(50));
+        const x = await clear.boundingBox();
+        const submit = await search.getByRole('button', {name: 'Submit'}).boundingBox();
+        const field = await input.boundingBox();
+        assert.equal(x.width, size);
+        assert.equal(x.y + x.height / 2, field.y + field.height / 2);
+        assert.equal(x.y, submit.y);
+        assert.equal(x.x + x.width, submit.x);
+        assert.equal(await input.evaluate(el => parseFloat(getComputedStyle(el).paddingRight)), 2 * size);
+        await clear.click({timeout: 2000});
+        assert.equal(await input.inputValue(), '');
+        assert.ok(await input.evaluate(el => document.activeElement === el));
+      }
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  }
+
   const next = resolve(temp, 'next');
   write(resolve(next, 'package.json'), JSON.stringify({
     private: true,
