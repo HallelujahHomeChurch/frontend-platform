@@ -185,7 +185,9 @@ export function drawCrop(image: ImageBitmap, ctx: CanvasRenderingContext2D, crop
   const width = Math.min(1600, w * 2)
   const scales = lighting === 'shadow' ? [1450, 1600, 1500, 1450, 1400]
     : lighting === 'glare' ? [1450, 1600, 1400, 1400] : [1450, 1600, 1480, 1600, 1450]
-  const scale = pass === 'checkName' ? 1400 : scales[pass]
+  // Check spelling at a distinct scale from both glare contrast passes.
+  const checkScale = lighting === 'glare' ? 1500 : 1400
+  const scale = pass === 'checkName' ? checkScale : scales[pass]
   draw(image, ctx, crop, Math.round(width * scale / 1600))
   const {height} = ctx.canvas
   const pixels = ctx.getImageData(0, 0, ctx.canvas.width, height)

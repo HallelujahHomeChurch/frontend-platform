@@ -80,7 +80,7 @@ try {
         if (sample.opacity === .8 && result.exact) strongExact++;
       }
     }
-    if (['shadow-90-600-0.5', 'shadow-180-300-0.8', 'shadow-270-300-0.8'].includes(sample.id) && !result.exact) process.exitCode = 1;
+    if (['shadow-90-600-0.5', 'shadow-180-300-0.8', 'shadow-270-300-0.8', 'white-90-380-0.78'].includes(sample.id) && !result.exact) process.exitCode = 1;
     if (result.attempts > 15 || result.unsafe || (required && !result.exact) ||
         (single && result.missing.some(key => key === 'number' || key === 'expiry')) ||
         (sample.blocked && !result.lighting) ||
