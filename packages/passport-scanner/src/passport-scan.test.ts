@@ -215,8 +215,15 @@ it.each([0, 1])('withholds a name repeated only by glare filter %i', async start
   vi.mocked(drawCrop).mockReturnValueOnce('glare')
   const misread = sample.replace('ANNA', 'ANNE')
   worker.recognize.mockImplementation(async () => ({
-    data: {text: (worker.recognize.mock.calls.length - 1) % 2 === start ? misread : ''},
+    data: {text: [start, start+2].includes(worker.recognize.mock.calls.length - 1) ? misread : ''},
   }))
   await expect(scanPassport(file, signal, assets)).resolves.toEqual({number: 'L898902C3', expiry: '2012-04-15'})
-  expect(worker.recognize).toHaveBeenCalledTimes(4)
+  expect(worker.recognize).toHaveBeenCalledTimes(start === 0 ? 5 : 4)
+})
+
+it('checks a repeated glare spelling at a second scale only after an empty check', async () => {
+  vi.mocked(drawCrop).mockReturnValueOnce('glare')
+  for (const text of [sample, '', sample, '', sample]) worker.recognize.mockResolvedValueOnce({data: {text}})
+  expect((await scanPassport(file, signal, assets))?.given).toBe('ANNA MARIA')
+  expect(vi.mocked(drawCrop).mock.calls.at(-1)?.slice(3)).toEqual([4, 'glare'])
 })

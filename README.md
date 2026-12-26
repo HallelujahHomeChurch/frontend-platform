@@ -42,6 +42,8 @@ contains only the number and expiry.
 On the strongest band, look for local clipping or faded strokes next to
 legible ink. For glare, cross-check local contrast against a moving mean
 and limit this band to three passes, or four with a plausible read.
+Only if one filter repeats a name and the other check is empty, try
+the other filter at one more scale.
 For shadows, keep the first contrast pass, then use a moving mean at up
 to three scales before retrying with local contrast. Even lighting keeps the original
 contrast passes. Keep the overall limit of 15 OCR jobs. Require

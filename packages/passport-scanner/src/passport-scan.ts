@@ -58,7 +58,7 @@ export async function scanPassport(file: File, signal: AbortSignal, assets: Pass
         attempts++
         signal.throwIfAborted()
         const mode = attempts === 1 ? 'detect' : index === 0 ? lighting : undefined
-        const issue = drawCrop(image, ctx, crop, readings.length === 2 ? 'checkName' : pass, mode)
+        const issue = drawCrop(image, ctx, crop, readings.length === 2 && mode !== 'glare' ? 'checkName' : pass, mode)
         if (attempts === 1) lighting = issue
         const glare = index === 0 && lighting === 'glare'
         if (glare && pass === 0) limit = 3
@@ -82,7 +82,11 @@ export async function scanPassport(file: File, signal: AbortSignal, assets: Pass
         }
         readings.push(parsed)
         limit = glare ? 4 : 5
-        if (sameFilter && sameName && pass === 2) continue
+        if (sameFilter && sameName && pass === 2) {
+          // Give the other filter one extra scale only if its first check is empty.
+          limit = 5
+          continue
+        }
         // Never let two brightness-corrected reads overrule a different
         // name. Recheck once with ordinary contrast on a located band.
         if (readings.length > 1) {
