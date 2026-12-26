@@ -39,6 +39,21 @@ core and MRZ model. Never log photos, MRZ text or field values. A valid TD3
 check digit does not validate spelling or punctuation. A partial result
 contains only the number and expiry.
 
+On the strongest band, look for local clipping or faded strokes next to
+legible ink. For glare, cross-check local contrast against a moving mean
+and limit this band to three passes, or four with a plausible read.
+Only if one filter repeats a name and the other check is empty, try
+the other filter at one more scale.
+For shadows, keep the first contrast pass, then use a moving mean at up
+to three scales before retrying with local contrast. Even lighting keeps the original
+contrast passes. Keep the overall limit of 15 OCR jobs. Require
+two consistent reads for the number and expiry and two matching names
+before offering names. Reject conflicting numbers or expiry dates. These
+passes never modify the file used for upload. An optional fourth argument to `scanPassport` receives
+a possible lighting issue only if the first ranked band suggests one and
+no checked reading survives. Use this to refine the existing failure
+message. Never delay upload, request camera access or require a retake.
+
 With Playwright browsers installed, run these synthetic checks from this repo.
 
 ```sh
@@ -50,7 +65,14 @@ corepack pnpm --filter @hallelujahhomechurch/passport-scanner bench --webkit
 The quick set requires six exact reads and one rejection. The full set
 also checks EXIF, glare, shadows, skew, single names and invalid documents.
 Inspect omissions separately from wrong values. The script fails on a
-wrong suggestion or a missed quick-set read. All samples come from canvas.
+wrong suggestion, a missed original two-name case, missing checked fields
+for a single name, missing hints on fully obscured samples, a mismatched
+hint or more than 15 attempts. The full suite requires 45/48 linear, 16/16 radial
+and 12/16 white glare cases, including at least 12/16 at the strongest
+original glare level. Use fewer than 237 OCR jobs for the original 64 glare
+cases. Require 42/48 linear and 16/16 radial shadow cases (15/16 radial in
+WebKit). These synthetic thresholds do not estimate real-world accuracy. Use `--full --webkit` for the same
+suite in WebKit. All samples come from canvas.
 
 ### Package history
 

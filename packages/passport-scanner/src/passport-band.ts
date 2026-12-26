@@ -90,13 +90,72 @@ export function findCrops(image: ImageBitmap, ctx: CanvasRenderingContext2D) {
   return [...ranked, ...bottom]
 }
 
+export type PassportLighting = 'glare' | 'shadow'
+
+// Sample the middle of the detected rows. Require a local change in the
+// paper itself: a uniformly bright page or a dark border is not glare.
+export function bandLighting(data: Uint8ClampedArray, width: number, height: number): PassportLighting | undefined {
+  const step = Math.max(1, Math.round(width / 40))
+  let dark = 0, bright = 0, normal = 0, ink = 0, streak = 0, faded = false
+  for (let left = step * 2; left + step <= width - step * 2; left += step) {
+    let paper = 0, clipped = 0, count = 0, black = 0, grayInk = 0
+    for (let y = Math.floor(height / 3); y < 2 * height / 3; y += 2) {
+      for (let x = left; x < left + step; x += 2) {
+        const i = 4 * (y * width + x)
+        const gray = (data[i] + 2 * data[i+1] + data[i+2]) / 4
+        if (gray > paper) paper = gray
+        if (gray >= 250) clipped++
+        if (gray < 80) black++
+        else if (gray < 200) grayInk++
+        count++
+      }
+    }
+    // Specular light can wash out ink before the paper clips. Require
+    // legible ink elsewhere so uniformly faint pages retain their normal path.
+    if (black > count * 0.02) ink++
+    const faint = black <= count * 0.02 && grayInk > count * 0.02 && count - black - grayInk > count / 4
+    streak = faint ? streak + 1 : 0
+    if (streak >= 2) faded = true
+    if (paper < 175) dark++
+    else if (clipped > count * 0.6) bright++
+    else if (paper > 200) normal++
+  }
+  if (normal < 8) return
+  if (dark >= 2) return 'shadow'
+  if (bright >= 2 || (ink >= 16 && faded)) return 'glare'
+}
+
+// A summed-area table keeps the moving mean around each stroke linear
+// in the pixel count, without seams at the boundaries of a shadow.
+function flatten(data: Uint8ClampedArray, width: number, height: number, gain = 3, offset = 4) {
+  const stride = width + 1
+  const sum = new Uint32Array(stride * (height + 1))
+  for(let y = 0; y < height; y++) {
+    let row = 0
+    for(let x = 0; x < width; x++) {
+      const i = 4*(y*width + x)
+      const gray = (data[i] + 2*data[i+1] + data[i+2]) >> 2
+      data[i] = gray
+      row += gray
+      sum[(y+1)*stride+x+1] = sum[y*stride+x+1] + row
+    }
+  }
+  const r = Math.max(1, Math.round(width / 96))
+  for (let y = 0; y < height; y++) {
+    const top = Math.max(0,y-r), bottom = Math.min(height,y+r+1)
+    for (let x = 0; x < width; x++) {
+      const left = Math.max(0,x-r), right = Math.min(width,x+r+1)
+      const avg = (sum[bottom*stride+right] - sum[bottom*stride+left] - sum[top*stride+right] + sum[top*stride+left])/((bottom-top)*(right-left))
+      const i = 4*(y*width+x)
+      data[i] = data[i+1] = data[i+2] = 255 + (data[i] - avg + offset)*gain
+    }
+  }
+}
+
 // Estimate paper and ink levels in patches about one glyph wide.
 // Limit gain on washed-out patches to avoid amplifying JPEG noise.
-function contrast(ctx: CanvasRenderingContext2D) {
-  const {width, height} = ctx.canvas
-  const pixels = ctx.getImageData(0, 0, width, height)
-  const {data} = pixels
-  const step = Math.round(width / 36)
+function contrast(data: Uint8ClampedArray, width: number, height: number, boost?: number, offset = 5) {
+  const step = Math.max(1, Math.round(width / (boost ? 72 : 36)))
   for (let top = 0; top < height; top += step) {
     for (let left = 0; left < width; left += step) {
       const end = Math.min(left + step, width)
@@ -110,20 +169,41 @@ function contrast(ctx: CanvasRenderingContext2D) {
           max = Math.max(max, gray)
         }
       }
-      const gain = 280 / Math.max(55, max - min)
+      const gain = boost ?? 280 / Math.max(55, max - min)
       for (let y = top; y < bottom; y++) {
         for (let i = 4*(y*width+left); i < 4*(y*width+end); i += 4) {
-          data[i] = data[i+1] = data[i+2] = 255 + (data[i] - max + 5) * gain
+          data[i] = data[i+1] = data[i+2] = 255 + (data[i] - max + offset) * gain
         }
       }
     }
   }
-  ctx.putImageData(pixels, 0, 0)
 }
 
-export function drawCrop(image: ImageBitmap, ctx: CanvasRenderingContext2D, crop: Crop, retry: boolean) {
+export function drawCrop(image: ImageBitmap, ctx: CanvasRenderingContext2D, crop: Crop,
+  pass: number | 'checkName', lighting?: 'detect' | PassportLighting) {
   const w = crop.turn % 2 ? image.height : image.width
   const width = Math.min(1600, w * 2)
-  draw(image, ctx, crop, retry ? width : Math.round(width * 1450 / 1600))
-  contrast(ctx)
+  const scales = lighting === 'shadow' ? [1450, 1600, 1500, 1450, 1400]
+    : lighting === 'glare' ? [1450, 1600, 1400, 1400, 1500] : [1450, 1600, 1480, 1600, 1450]
+  const scale = pass === 'checkName' ? 1400 : scales[pass]
+  draw(image, ctx, crop, Math.round(width * scale / 1600))
+  const {height} = ctx.canvas
+  const pixels = ctx.getImageData(0, 0, ctx.canvas.width, height)
+  const {data, width: size} = pixels
+  const issue = lighting === 'detect' && !crop.fallback ? bandLighting(data, size, height) : undefined
+  if (lighting === 'shadow' && pass !== 'checkName') {
+    // Keep the first ordinary read. Use a moving mean to remove the shadow edge.
+    if (pass === 4) contrast(data, size, height, 6)
+    else flatten(data, size, height, 6)
+  } else if (issue === 'glare' || lighting === 'glare') {
+    // Cross-check half-glyph contrast against a moving mean. The smaller
+    // retry trades a higher noise floor for a different stroke boundary.
+    if (pass === 0) contrast(data, size, height, 6)
+    else if (pass === 1) flatten(data, size, height, 12, 6)
+    else if (pass === 2) contrast(data, size, height, 10, 12)
+    else flatten(data, size, height, 6)
+  } else if (pass !== 'checkName' && pass >= 2) flatten(data, size, height)
+  else contrast(data, size, height)
+  ctx.putImageData(pixels, 0, 0)
+  return issue
 }
