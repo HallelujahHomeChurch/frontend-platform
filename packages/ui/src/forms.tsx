@@ -1,5 +1,5 @@
 import {ChevronDown, Trash2, Upload} from 'lucide-react';
-import {useEffect, useRef, useState, type ComponentProps} from 'react';
+import {useEffect, useId, useRef, useState, type ComponentProps} from 'react';
 import {
   Button as AriaButton,
   FieldError as AriaFieldError,
@@ -230,6 +230,7 @@ export type FileUploadFieldProps = {
   };
   removeLabel: (item: FileUploadItem) => string;
   onFilesAdded: (files: File[]) => void;
+  onFilesRejected?: (message: string) => void;
   onRemove: (id: string) => void;
 };
 
@@ -245,22 +246,28 @@ export function FileUploadField({
   labels,
   removeLabel,
   onFilesAdded,
+  onFilesRejected,
   onRemove
 }: FileUploadFieldProps) {
+  const descriptionId = useId();
+  const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setDragging] = useState(false);
   const [interactionError, setInteractionError] = useState<string>();
   const [announcement, setAnnouncement] = useState('');
+  const reject = onFilesRejected ?? setInteractionError;
+  const problem = error ?? interactionError;
+  const describedBy = [description && descriptionId, problem && errorId].filter(Boolean).join(' ') || undefined;
 
   function addFiles(files: File[]) {
     if (isDisabled || files.length === 0) return;
     if (maxFiles !== undefined && items.length + files.length > maxFiles) {
-      setInteractionError(labels.tooManyFiles);
+      reject(labels.tooManyFiles);
       return;
     }
     const totalBytes = items.reduce((total, item) => total + item.size, 0) + files.reduce((total, file) => total + file.size, 0);
     if (maxTotalBytes !== undefined && totalBytes > maxTotalBytes) {
-      setInteractionError(labels.totalSizeExceeded);
+      reject(labels.totalSizeExceeded);
       return;
     }
     setInteractionError(undefined);
@@ -271,7 +278,7 @@ export function FileUploadField({
   return (
     <div className="hhc-file-upload">
       <span className="hhc-field__label">{label}</span>
-      {description ? <span className="hhc-file-upload__description">{description}</span> : null}
+      {description ? <span className="hhc-file-upload__description" id={descriptionId}>{description}</span> : null}
       <div
         className="hhc-file-upload__dropzone"
         data-dragging={isDragging || undefined}
@@ -294,6 +301,7 @@ export function FileUploadField({
           className="hhc-sr-only"
           type="file"
           aria-label={label}
+          aria-describedby={describedBy}
           tabIndex={-1}
           accept={accept}
           multiple={maxFiles !== 1}
@@ -303,7 +311,7 @@ export function FileUploadField({
             event.currentTarget.value = '';
           }}
         />
-        <Button type="button" variant="secondary" isDisabled={isDisabled} onPress={() => inputRef.current?.click()}>
+        <Button type="button" variant="secondary" aria-describedby={describedBy} isDisabled={isDisabled} onPress={() => inputRef.current?.click()}>
           <Upload aria-hidden="true" />
           {labels.add}
         </Button>
@@ -334,7 +342,7 @@ export function FileUploadField({
           ))}
         </ul>
       ) : null}
-      {error ?? interactionError ? <span className="hhc-file-upload__error" role="alert">{error ?? interactionError}</span> : null}
+      {problem ? <span className="hhc-file-upload__error" id={errorId} role="alert">{problem}</span> : null}
       <span className="hhc-sr-only" role="status" aria-live="polite">{announcement}</span>
     </div>
   );

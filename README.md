@@ -3,6 +3,7 @@
 Shared, versioned frontend packages for HHC web applications:
 
 - `@hallelujahhomechurch/ui`
+- `@hallelujahhomechurch/passport-scanner`
 - `@hallelujahhomechurch/preferences`
 - `@hallelujahhomechurch/account-client`
 - `@hallelujahhomechurch/hhc-web-client`
@@ -11,6 +12,31 @@ Shared, versioned frontend packages for HHC web applications:
 - `@hallelujahhomechurch/operations-client`
 
 Packages are published to GitHub Packages from version tags.
+
+### Device passport scanning
+
+Use `@hallelujahhomechurch/ui/passport` for the file picker, preview and
+review controls. Each app owns consent, transport, field policy and the
+operation deadline. The scanner normalizes JPEG/PNG files locally and loads
+Tesseract only for recognition. Supply same-origin paths for the worker,
+core and MRZ model. Never log photos, MRZ text or field values. A valid TD3
+check digit does not validate spelling or punctuation. A partial result
+contains only the number and expiry.
+
+With Playwright browsers installed, run these synthetic checks from this repo.
+
+```sh
+corepack pnpm --filter @hallelujahhomechurch/passport-scanner bench
+corepack pnpm --filter @hallelujahhomechurch/passport-scanner bench --full
+corepack pnpm --filter @hallelujahhomechurch/passport-scanner bench --webkit
+```
+
+The quick set requires six exact reads and one rejection. The full set
+also checks EXIF, glare, shadows, skew, single names and invalid documents.
+Inspect omissions separately from wrong values. The script fails on a
+wrong suggestion or a missed quick-set read. All samples come from canvas.
+
+### Package history
 
 Version 1.1.90 adds admin.deadlines on the existing registration window
 client. Check canSetDeadlines and preview all three exclusive instants before

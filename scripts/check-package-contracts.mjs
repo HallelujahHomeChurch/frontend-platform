@@ -1,3 +1,4 @@
+import {packages} from './frontend-packages.mjs';
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -9,7 +10,7 @@ const packageDirs = (await readdir(packageRoot, { withFileTypes: true }))
   .map((entry) => entry.name)
   .sort()
 
-assert.equal(packageDirs.length, 7, 'expected seven frontend packages')
+assert.deepEqual(packageDirs, packages, 'unexpected frontend package list')
 
 for (const directory of packageDirs) {
   const manifestPath = new URL(`${directory}/package.json`, packageRoot)

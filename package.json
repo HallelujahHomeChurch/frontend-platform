@@ -1,6 +1,6 @@
 {
   "name": "hhc-frontend-platform",
-  "version": "1.1.92",
+  "version": "1.1.93",
   "private": true,
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.12.1",
@@ -9,6 +9,7 @@
   },
   "pnpm": {
     "overrides": {
+      "jsdom@29.1.1>parse5": "8.1.1",
       "js-yaml@4.2.0": "4.3.2",
       "undici@7.29.0": "7.30.1",
       "brace-expansion@2.1.4": "2.1.7",
