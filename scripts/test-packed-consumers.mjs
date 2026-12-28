@@ -1,5 +1,5 @@
 import {packages} from './frontend-packages.mjs';
-import {copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync} from 'node:fs';
+import {copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -20,28 +20,13 @@ export const bulletinV6 = structuredClone(bulletin);
 bulletinV6.layoutManifest.rendererVersion = 'v6';
 bulletinV6.layoutManifest.rendererArtifactSha256 = BULLETIN_RENDERER_V6_DIGEST;
 `;
-const tarballs = Object.fromEntries(
-  readdirSync(artifacts)
-    .filter((file) => file.startsWith('hallelujahhomechurch-') && file.endsWith('-' + version + '.tgz'))
-    .map((file) => {
-      const name = file.slice('hallelujahhomechurch-'.length, -('-' + version + '.tgz').length);
-      const path = resolve(temp, name + '.tgz');
-      // Keep file references short enough for pnpm's encoded store filenames.
-      copyFileSync(resolve(artifacts, file), path);
-      return [name, path];
-    })
-);
-
-for (const name of packages) {
-  if (!tarballs[name]) throw new Error(`Missing package tarball: ${name}`);
-}
-
-const packageDependencies = Object.fromEntries(
-  Object.entries(tarballs).map(([name, path]) => [
-    `@hallelujahhomechurch/${name}`,
-    `file:${path}`
-  ])
-);
+// Only install current release packages, even if a previous local pack left
+// extra tarballs in artifacts. Keep paths short for pnpm's encoded store names.
+const packageDependencies = Object.fromEntries(packages.map(name => {
+  const path = resolve(temp, name + '.tgz');
+  copyFileSync(resolve(artifacts, `hallelujahhomechurch-${name}-${version}.tgz`), path);
+  return [`@hallelujahhomechurch/${name}`, `file:${path}`];
+}));
 
 function write(path, contents) {
   mkdirSync(resolve(path, '..'), {recursive: true});
@@ -88,8 +73,7 @@ import {getInitialTheme, readAnonymousStatementDismissal, writeAnonymousStatemen
 import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField, SearchInput} from '@hallelujahhomechurch/ui';
 import {createRef} from 'react';
 import {PassportPhotoField, PassportScanReview, PassportPhotoPreview} from '@hallelujahhomechurch/ui/passport';
-import {preparePassportPhoto, scanPassport} from '@hallelujahhomechurch/passport-scanner';
-void [PassportPhotoField, PassportScanReview, PassportPhotoPreview, preparePassportPhoto, scanPassport];
+void [PassportPhotoField, PassportScanReview, PassportPhotoPreview];
 import {HlsPlayer, type PlayerLabels} from '@hallelujahhomechurch/ui/player';
 import '@hallelujahhomechurch/ui/player.css';
 import {createSandboxDonationClient} from '@hallelujahhomechurch/donation-client';
@@ -172,9 +156,8 @@ createRoot(document.getElementById('root')!).render(<>{player}<BulletinDocumentR
     await import('@hallelujahhomechurch/preferences');
     await import('@hallelujahhomechurch/donation-client');
     await import('@hallelujahhomechurch/donation-ui');
-    const scanner = await import('@hallelujahhomechurch/passport-scanner');
     const passport = await import('@hallelujahhomechurch/ui/passport');
-    if (typeof scanner.scanPassport !== 'function' || typeof passport.PassportPhotoField !== 'function') throw new Error('invalid passport entry');
+    if (typeof passport.PassportPhotoField !== 'function' || typeof passport.PassportPhotoPreview !== 'function' || typeof passport.PassportScanReview !== 'function') throw new Error('invalid passport entry');
     const player = await import('@hallelujahhomechurch/ui/player');
     if (typeof player.HlsPlayer !== 'function' || player.playerClock(65) !== '1:05' || player.liveWindow({length: 1, start: () => 0, end: () => 120}, 120)?.edge !== 30) throw new Error('invalid player ESM entry');
     const ui = await import('@hallelujahhomechurch/ui');
@@ -268,8 +251,7 @@ import {getInitialTheme, readAnonymousStatementDismissal, writeAnonymousStatemen
 import {AccountMenu, Button, ContextMenu, BulletinDocumentRenderer, ExpandableSearchField, SearchInput} from '@hallelujahhomechurch/ui';
 import {createRef} from 'react';
 import {PassportPhotoField, PassportScanReview, PassportPhotoPreview} from '@hallelujahhomechurch/ui/passport';
-import {preparePassportPhoto, scanPassport} from '@hallelujahhomechurch/passport-scanner';
-void [PassportPhotoField, PassportScanReview, PassportPhotoPreview, preparePassportPhoto, scanPassport];
+void [PassportPhotoField, PassportScanReview, PassportPhotoPreview];
 import {HlsPlayer, type PlayerLabels} from '@hallelujahhomechurch/ui/player';
 import '@hallelujahhomechurch/ui/player.css';
 import {bulletin, bulletinV6} from './bulletin';
