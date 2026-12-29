@@ -313,3 +313,13 @@ it('reads only the selected emergency revision with a fresh roster proof', async
   expect((await admin.emergencyDetail(body)).contact).toBeNull();
   expect(me).not.toHaveProperty('emergencyDetail');
 });
+
+it('keeps existing ticket commands assignable alongside deferred roster reads', async () => {
+  const {admin} = createRegistrationWindowsClient({...options,fetcher:async input=>{
+    expect((await (input as Request).json()).itinerary.action).toBe('draft');
+    return Response.json({});
+  }});
+  const request = {eventId,eventVersion,proofId:eventId,view:'tickets' as const,
+    itinerary:{action:'draft' as const,operationId:eventVersion}};
+  await admin.officeView(request);
+});
