@@ -3661,6 +3661,7 @@ components:
         entryId: { type: string, format: uuid }
         entryVersion: { type: string, format: uuid }
         state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
+        waitReason: { type: string, enum: [self, verifying, host, office] }
         mode: { type: string, enum: [trial, live] }
         submittedAt: { type: string, format: date-time }
     RegistrationWindowAnswer:
@@ -3678,6 +3679,7 @@ components:
         entryId: { type: string, format: uuid }
         entryVersion: { type: string, format: uuid }
         state: { type: string, enum: [pending, confirmed, cancel_pending, canceled, rejected] }
+        waitReason: { type: string, enum: [verifying, office] }
         mode: { type: string, enum: [trial, live] }
         submittedAt: { type: string, format: date-time }
         userId: { type: string, format: uuid }

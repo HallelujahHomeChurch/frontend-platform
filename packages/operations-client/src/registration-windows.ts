@@ -52,7 +52,7 @@ type WindowPaths = paths & {
 };
 export type RegistrationWindowPreview = components['schemas']['RegistrationWindowPreview'];
 export type RegistrationStayChoice = 'office' | 'family' | 'friends';
-type WaitReason = 'self'|'verifying'|'host'|'office';
+type WaitReason = NonNullable<RegistrationWindowReceipt['waitReason']>;
 export type RegistrationStay = {leaveFamily?:true; previewRevision?:string; choice: RegistrationStayChoice; code?: string; create?: true; familySubjects?:string[]};
 export type RegistrationStayQuery = {eventId: string} & (
   {stay: {action:'family'}} |
@@ -79,7 +79,7 @@ export type RegistrationStayDesk = {rows: (Omit<RegistrationStayResult,'locked'|
   {entryId:string;entryVersion:string;name:string;state:string;groups?:{groupId:string;people:number}[];vacancies?:number;unplaced?:number})[]; total:number;locked:boolean};
 export type RegistrationWindowQuery = components['schemas']['RegistrationWindowQuery'];
 export type RegistrationWindowList = Omit<components['schemas']['RegistrationWindowList'],'rows'> & {rows:RegistrationWindowSummary[];cleanup?:{eventId:string;purgeAt:string;pendingBookings?:number;status:"scheduled"|"running"|"complete"|"failed"}[];globalAdmin?:boolean};
-export type RegistrationWindowReceipt = components['schemas']['RegistrationWindowReceipt'] & {waitReason?:WaitReason};
+export type RegistrationWindowReceipt = components['schemas']['RegistrationWindowReceipt'];
 export type RegistrationWindowAnswer = components['schemas']['RegistrationWindowAnswer'];
 type PersonStay = {
   waitReason?:WaitReason;
@@ -97,7 +97,7 @@ export type RegistrationGuestPolicy = components['schemas']['WindowGuestPolicy']
 export type RegistrationGuestPolicyCommand = components['schemas']['WindowGuestPolicyCommand'];
 export type RegistrationGuestPolicyResult = components['schemas']['WindowGuestPolicyResult'];
 export type RegistrationPerson = AgentState & {guestType?:RegistrationGuestType;splitAuthority?:boolean;familyLocked?:boolean;familyHostName?:string;requiresCare?:boolean;entryState?:RegistrationWindowReceipt['state'];stay?:PersonStay;pendingStay?:PersonStay;ticketChange?:'pending'|'independent';bookingState?:'assigned'|'issued';subjectId:string;position?:number;revision?:string;state?:'active'|'cancel_pending'|'canceled'|'append_pending'|'reapply_pending'|'rejected'};
-export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {waitReason?:'verifying'|'office';participants?:RegistrationPerson[]};
+export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {participants?:RegistrationPerson[]};
 export type RegistrationWindowDeskQuery = components['schemas']['RegistrationWindowDeskQuery'] & OfficeAuthority & {entryId?:string};
 export type RegistrationWindowDesk = Omit<components['schemas']['RegistrationWindowDesk'],'rows'> & {rows:RegistrationWindowDeskRow[]};
 export type RegistrationWindowDecision = components['schemas']['RegistrationWindowDecision'] & OfficeAuthority & {stayRevision?:string;subjectId?:string;personRevision?:string};

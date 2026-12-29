@@ -3329,6 +3329,8 @@ export interface components {
             /** @enum {string} */
             state: "pending" | "confirmed" | "cancel_pending" | "canceled" | "rejected";
             /** @enum {string} */
+            waitReason?: "self" | "verifying" | "host" | "office";
+            /** @enum {string} */
             mode: "trial" | "live";
             /** Format: date-time */
             submittedAt: string;
@@ -3344,6 +3346,8 @@ export interface components {
             entryVersion: string;
             /** @enum {string} */
             state: "pending" | "confirmed" | "cancel_pending" | "canceled" | "rejected";
+            /** @enum {string} */
+            waitReason?: "verifying" | "office";
             /** @enum {string} */
             mode: "trial" | "live";
             /** Format: date-time */
