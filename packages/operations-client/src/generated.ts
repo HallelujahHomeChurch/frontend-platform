@@ -3299,6 +3299,10 @@ export interface components {
             trialCount: number;
             /** @description Admin-only availability hint for annual office views */
             officeTables?: boolean;
+            /** @enum {boolean} */
+            boundAnnualOffice?: true;
+            /** @enum {boolean} */
+            emergencyDetailEnabled?: true;
             /**
              * @description Admin-only permission and availability hint for the simplified all-participant workbook.
              * @enum {boolean}
@@ -3403,6 +3407,11 @@ export interface components {
             proofId: string;
             /** @enum {string} */
             view: "roster" | "tickets" | "missing";
+            /**
+             * @description Request contact details separately for an eligible people projection.
+             * @enum {boolean}
+             */
+            deferEmergency?: true;
         };
         RegistrationWindowOfficeTable: {
             /** Format: uuid */
@@ -3418,6 +3427,8 @@ export interface components {
             targets?: {
                 [key: string]: components["schemas"]["RegistrationOfficeTarget"];
             };
+            /** @enum {boolean} */
+            emergencyDeferred?: true;
         };
         RegistrationOfficeTarget: {
             /** Format: uuid */

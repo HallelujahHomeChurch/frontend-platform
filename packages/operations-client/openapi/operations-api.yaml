@@ -3630,6 +3630,8 @@ components:
         trialVersion: { type: string, format: uuid, description: Opaque version for reset only. Requery the desk before resetting. }
         trialCount: { type: integer, minimum: 0 }
         officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
+        boundAnnualOffice: { type: boolean, enum: [true] }
+        emergencyDetailEnabled: { type: boolean, enum: [true] }
         workingRosterEnabled: { type: boolean, enum: [true], description: Admin-only permission and availability hint for the simplified all-participant workbook. }
         liveCount: { type: integer, minimum: 0 }
     RegistrationWindowPreview:
@@ -3729,6 +3731,7 @@ components:
         eventVersion: { type: string, format: uuid }
         proofId: { type: string, format: uuid }
         view: { type: string, enum: [roster, tickets, missing] }
+        deferEmergency: { type: boolean, enum: [true], description: Request contact details separately for an eligible people projection. }
     RegistrationWindowOfficeTable:
       type: object
       additionalProperties: false
@@ -3741,6 +3744,7 @@ components:
         headers: { type: array, maxItems: 14, items: { type: string } }
         rows: { type: array, maxItems: 10000, items: { type: array, maxItems: 14, items: { type: string } } }
         targets: { type: object, additionalProperties: { $ref: '#/components/schemas/RegistrationOfficeTarget' } }
+        emergencyDeferred: { type: boolean, enum: [true] }
     RegistrationOfficeTarget:
       type: object
       additionalProperties: false
