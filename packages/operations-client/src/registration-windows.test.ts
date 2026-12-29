@@ -285,3 +285,18 @@ it('scopes individual room creation and invitation management to one adult revis
   for (const action of actions) expect((await me.personStay(action)).people).toBe(1);
   expect(sent).toEqual([create,...actions]);
 });
+
+it('binds a household exit and a friend join to the reviewed room', async () => {
+  const {me} = createRegistrationWindowsClient({...options, fetcher: async input => {
+    const {stay} = await (input as Request).json();
+    if (stay.action === 'preview') return Response.json({groupId:eventId,people:1,previewRevision:eventVersion});
+    expect(stay).toMatchObject({previewRevision:eventVersion,leaveFamily:true});
+    return Response.json({pending:{choice:'friends',waitReason:'host'}});
+  }});
+  const code='ABCDEFGHIJKLMNOP';
+  const {previewRevision} = await me.stay({eventId,stay:{action:'preview',code}});
+  const result = await me.stay({eventId,entryId:eventId,stay:{
+    action:'change',revision:eventId,choice:'friends',code,previewRevision,leaveFamily:true,
+  }});
+  expect(result.pending?.waitReason).toBe('host');
+});
