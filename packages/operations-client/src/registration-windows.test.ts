@@ -300,3 +300,16 @@ it('binds a household exit and a friend join to the reviewed room', async () => 
   }});
   expect(result.pending?.waitReason).toBe('host');
 });
+
+it('reads only the selected emergency revision with a fresh roster proof', async () => {
+  const body = {eventId,eventVersion,proofId:eventId,view:'roster' as const,
+    emergency:{entryId:eventId,subjectId:eventVersion,revision:eventId}};
+  const {admin,me} = createRegistrationWindowsClient({...options,fetcher:async input=>{
+    const req = input as Request;
+    expect(req.cache).toBe('no-store');
+    expect(await req.json()).toEqual(body);
+    return Response.json({eventId,eventVersion,...body.emergency,until:'2027-01-01',contact:null});
+  }});
+  expect((await admin.emergencyDetail(body)).contact).toBeNull();
+  expect(me).not.toHaveProperty('emergencyDetail');
+});

@@ -43,6 +43,12 @@ export type AnnualRoomCommand = WindowScope & {night:string} & (
 );
 export type AnnualAlignmentPreview = {view:'alignment';eventId:string;eventVersion:string;until:string;
   totals: Record<'orders'|'people'|'assigned'|'confirmed'|'independent'|'missing'|'eligible'|'exceptions',number>};
+type EmergencyTarget = {entryId:string; subjectId:string; revision:string};
+type EmergencyRequest = WindowScope & {proofId:string; view:'roster'; emergency:EmergencyTarget};
+export type EmergencyDetail = Pick<WindowScope,'eventId'|'eventVersion'> & EmergencyTarget & {
+  until:string; contact:{name:string; phone:string}|null;
+};
+type EmergencyEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<EmergencyRequest,EmergencyDetail>};
 type PreviewEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<WindowScope & {proofId:string;view:'alignment'},AnnualAlignmentPreview>};
 type SearchAgents = WindowScope & {action:'search';keyword:string};
 type AgentList = {rows:{accountId:string;name:string}[]};
@@ -172,7 +178,11 @@ export function registrationWindows(
         return unwrap((raw as unknown as Client<PreviewEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
           {...options, signal, body: {...body,view:'alignment'}}));
       },
-      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {participantRefs?:Record<string,{entryId:string;subjectId:string;ticketProgress?:'pending'|'booking'|'purchased';waitReason?:'verifying'|'office'}>;stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
+      emergencyDetail(body:EmergencyRequest, signal?:AbortSignal):Promise<EmergencyDetail> {
+        return unwrap((raw as unknown as Client<EmergencyEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
+          {...options,signal,body}));
+      },
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand;itinerary?:{action:'people'|'tickets';operationId:string}}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {participantRefs?:Record<string,{entryId:string;subjectId:string;emergencyRevision?:string;ticketProgress?:'pending'|'booking'|'purchased';waitReason?:'verifying'|'office'}>;stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
       },
       async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'] & OfficeAuthority, signal?: AbortSignal): Promise<Blob> {

@@ -1,3 +1,4 @@
+export * from './registration-refresh.js';
 export type * from './registration-windows.js';
 export * from './access.js';
 export * from './client.js';
