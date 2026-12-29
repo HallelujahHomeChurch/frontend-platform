@@ -151,6 +151,14 @@ it('rejects a disguised error page in place of the office workbook', async () =>
   await expect(admin.officeDownload({eventId, eventVersion, proofId: eventId})).rejects.toMatchObject({status: 502});
 });
 
+it('preserves optional viewer terms alongside older name-only family room peers', async () => {
+  const familyRoomPeers = [{name:'A',relationship:'spouse'}, {name:'B'}];
+  const {me} = createRegistrationWindowsClient({...options, fetcher: async () =>
+    Response.json({revision:eventVersion,choice:'family',locked:false,people:3,familyRoomPeers})});
+  const status = await me.stay({eventId,entryId:eventVersion,stay:{action:'status'}});
+  expect(status.familyRoomPeers?.map(peer=>peer.relationship)).toEqual(['spouse',undefined]);
+});
+
 it('sends room invitations only to the member query in a protected POST body', async () => {
   const {me} = createRegistrationWindowsClient({...options, fetcher: async input => {
     const request=input as Request;

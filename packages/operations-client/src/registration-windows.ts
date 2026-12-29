@@ -79,7 +79,7 @@ export type RegistrationPersonStayStatus = {
   code?:string; inviteUnavailable?:boolean;
 };
 export type RegistrationStayResult = {
-  canLeaveFamily?:boolean; familyRoomPeers?:{name:string}[];
+  canLeaveFamily?:boolean; familyRoomPeers?:{name:string;relationship?:string}[];
   invitationInvalid?:boolean; inviteUnavailable?:boolean;
   stayChangeUntil?:string;
   revision:string; choice:RegistrationStayChoice; groupId?:string; people:number; code?:string;
