@@ -97,7 +97,7 @@ export type RegistrationGuestPolicy = components['schemas']['WindowGuestPolicy']
 export type RegistrationGuestPolicyCommand = components['schemas']['WindowGuestPolicyCommand'];
 export type RegistrationGuestPolicyResult = components['schemas']['WindowGuestPolicyResult'];
 export type RegistrationPerson = AgentState & {guestType?:RegistrationGuestType;splitAuthority?:boolean;familyLocked?:boolean;familyHostName?:string;requiresCare?:boolean;entryState?:RegistrationWindowReceipt['state'];stay?:PersonStay;pendingStay?:PersonStay;ticketChange?:'pending'|'independent';bookingState?:'assigned'|'issued';subjectId:string;position?:number;revision?:string;state?:'active'|'cancel_pending'|'canceled'|'append_pending'|'reapply_pending'|'rejected'};
-export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {participants?:RegistrationPerson[]};
+export type RegistrationWindowDeskRow = components['schemas']['RegistrationWindowDeskRow'] & {waitReason?:'verifying'|'office';participants?:RegistrationPerson[]};
 export type RegistrationWindowDeskQuery = components['schemas']['RegistrationWindowDeskQuery'] & OfficeAuthority & {entryId?:string};
 export type RegistrationWindowDesk = Omit<components['schemas']['RegistrationWindowDesk'],'rows'> & {rows:RegistrationWindowDeskRow[]};
 export type RegistrationWindowDecision = components['schemas']['RegistrationWindowDecision'] & OfficeAuthority & {stayRevision?:string;subjectId?:string;personRevision?:string};
@@ -172,7 +172,7 @@ export function registrationWindows(
         return unwrap((raw as unknown as Client<PreviewEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
           {...options, signal, body: {...body,view:'alignment'}}));
       },
-      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
+      officeView(body: components['schemas']['RegistrationWindowOfficeView'] & OfficeAuthority & {booking?:BookingCommand}, signal?: AbortSignal): Promise<components['schemas']['RegistrationWindowOfficeTable'] & {participantRefs?:Record<string,{entryId:string;subjectId:string;ticketProgress?:'pending'|'booking'|'purchased';waitReason?:'verifying'|'office'}>;stayCases?:Record<string,number>;tracking?:Record<string,{bookingId:string;trackingVersion:string;revision:string;recipient:string;outcome?:'office'|'member'|'resolved';followAt?:string}>;batchId?:string;needs?:Record<string,string>;deliveryChanged?:string[];stays?:Record<string,{entryId:string;choice:RegistrationStayChoice;groupId?:string;room?:string;pending?:PersonStay}>}> {
         return unwrap(raw.POST('/api/admin/operations/registrations/windows/office-view', {...options, signal, body}));
       },
       async officeDownload(body: components['schemas']['RegistrationWindowOfficeDownload'] & OfficeAuthority, signal?: AbortSignal): Promise<Blob> {
