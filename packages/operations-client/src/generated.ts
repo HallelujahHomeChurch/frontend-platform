@@ -3299,6 +3299,11 @@ export interface components {
             trialCount: number;
             /** @description Admin-only availability hint for annual office views */
             officeTables?: boolean;
+            /**
+             * @description Admin-only permission and availability hint for the simplified all-participant workbook.
+             * @enum {boolean}
+             */
+            workingRosterEnabled?: true;
             liveCount: number;
         };
         RegistrationWindowPreview: {
@@ -3373,6 +3378,11 @@ export interface components {
             decision: "approve" | "reject";
         };
         RegistrationWindowOfficeDownload: {
+            /**
+             * @description Complete simplified working roster including overseas participants.
+             * @enum {boolean}
+             */
+            workingRoster?: true;
             /** Format: uuid */
             eventId: string;
             /** Format: uuid */

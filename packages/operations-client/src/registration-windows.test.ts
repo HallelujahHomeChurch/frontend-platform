@@ -134,6 +134,16 @@ it('keeps office proofs admin-only, no-store and single use even on a 401', asyn
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
+it('opts in to the working roster without legacy passport export settings', async () => {
+  const body = {eventId,eventVersion,proofId:eventId,workingRoster:true as const};
+  const {admin}=createRegistrationWindowsClient({...options,fetcher:async input=>{
+    const request=input as Request;
+    expect(await request.json()).toEqual(body);
+    return Response.json({}, {status: 403});
+  }});
+  await expect(admin.officeDownload(body)).rejects.toMatchObject({status:403});
+});
+
 it('rejects a disguised error page in place of the office workbook', async () => {
   const {admin} = createRegistrationWindowsClient({...options, fetcher: async () => new Response('unauthorized', {
     headers: {'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}

@@ -3630,6 +3630,7 @@ components:
         trialVersion: { type: string, format: uuid, description: Opaque version for reset only. Requery the desk before resetting. }
         trialCount: { type: integer, minimum: 0 }
         officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
+        workingRosterEnabled: { type: boolean, enum: [true], description: Admin-only permission and availability hint for the simplified all-participant workbook. }
         liveCount: { type: integer, minimum: 0 }
     RegistrationWindowPreview:
       type: object
@@ -3713,6 +3714,7 @@ components:
       additionalProperties: false
       required: [eventId, eventVersion, proofId]
       properties:
+        workingRoster: { type: boolean, enum: [true], description: Complete simplified working roster including overseas participants. }
         eventId: { type: string, format: uuid }
         eventVersion: { type: string, format: uuid }
         proofId: { type: string, format: uuid }
