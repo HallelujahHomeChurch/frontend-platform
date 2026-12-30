@@ -42,14 +42,16 @@ function searchOptions(query: ResourceSearchQuery, signal?: AbortSignal) {
 export class OperationsApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly retryAfter?: string;
   readonly question?: string;
   readonly person?: number;
 
-  constructor(status: number, code?: string, message = 'Operations request failed') {
+  constructor(status: number, code?: string, message = 'Operations request failed', retryAfter?: string) {
     super(message);
     this.name = 'OperationsApiError';
     this.status = status;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -453,7 +455,8 @@ async function apiError(response: Response, body: unknown): Promise<OperationsAp
   return new OperationsApiError(
     response.status,
     typeof record.error_code === 'string' ? record.error_code : typeof record.error === 'string' ? record.error : undefined,
-    typeof record.message === 'string' ? record.message : undefined
+    typeof record.message === 'string' ? record.message : undefined,
+    response.status === 429 ? response.headers.get('Retry-After') ?? undefined : undefined
   );
 }
 
