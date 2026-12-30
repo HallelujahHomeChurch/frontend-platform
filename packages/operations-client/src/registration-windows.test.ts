@@ -339,6 +339,17 @@ it('keeps overseas roster visibility specific to each event, including older res
   expect(result.rows.map(row => row.canViewOverseas)).toEqual([true, false, undefined]);
 });
 
+it('sends only scoped late registration commands on the existing staff endpoint', async () => {
+  const body = {eventId,eventVersion,authorityId:eventId,assignmentId:eventVersion,action:'lateSearch' as const,email:'sample@example.test'};
+  const {admin} = createRegistrationWindowsClient({...options,fetcher:async input=>{
+    const request=input as Request;
+    expect(request.url).toMatch(/windows\/agent$/);
+    expect(await request.json()).toEqual(body);
+    return Response.json({lateRows:[]});
+  }});
+  expect(await admin.lateRegistration(body)).toEqual({lateRows:[]});
+});
+
 it('reads flight settings with a scoped tickets proof and no passenger selection',async()=>{
   const binding={eventId,eventVersion,authorityId:eventId,proofId:eventVersion}
   const settings={kind:'flightSettings',eventId,eventVersion,until:'2027-04-01T10:00:00Z',flightChangesEnabled:true,flightGroups:[],flightSegments:[{id:eventId,default:true,direction:'back',airline:'Test',flight:'AA2',route:'KUL-TPE',date:'2027-04-08',time:'14:00',zone:'Asia/Kuala_Lumpur'}]}

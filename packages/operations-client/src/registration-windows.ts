@@ -68,11 +68,19 @@ type FlightSettingsEndpoint = {'/api/admin/operations/registrations/windows/offi
   Endpoint<FlightSettingsRequest & {view:'tickets';ticketDesk:{action:'flightSettings';flightAware:true}},FlightSettingsView>};
 type EmergencyEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<EmergencyRequest,EmergencyDetail>};
 type PreviewEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<WindowScope & {proofId:string;view:'alignment'},AnnualAlignmentPreview>};
+export type AnnualLateRegistration = components['schemas']['AnnualLateRegistration'];
+export type LateRegistrationCommand = WindowScope & {authorityId:string} & (
+  {action:'lateList';filter:'active'|'used'|'inactive';page:number} |
+  {action:'lateSearch';email:string} |
+  {action:'lateOpen';email:string;accountId:string;until:string;revision?:string} |
+  {action:'lateExtend';accountId:string;revision:string;until:string} |
+  {action:'lateRevoke';accountId:string;revision:string});
+type LateResult = {lateRows:AnnualLateRegistration[];more?:boolean};
 type SearchAgents = WindowScope & {action:'search';keyword:string};
 type AgentList = {rows:{accountId:string;name:string}[]};
 type WindowPaths = paths & {
   '/api/admin/operations/registrations/windows/managers': Endpoint<ManagerCommand,RegistrationManagers>;
-  '/api/admin/operations/registrations/windows/agent': Endpoint<AgentCommand|SearchAgents|DeadlineCommand|AnnualDeadlineCommand|StayDeadline|AnnualRoomCommand|AnnualTracking,(AgentState & {revision:string})|AgentList|AnnualRoomPlan|AnnualDeadlineReview|{stayChangeUntil:string}>;
+  '/api/admin/operations/registrations/windows/agent': Endpoint<LateRegistrationCommand|AgentCommand|SearchAgents|DeadlineCommand|AnnualDeadlineCommand|StayDeadline|AnnualRoomCommand|AnnualTracking,LateResult|(AgentState & {revision:string})|AgentList|AnnualRoomPlan|AnnualDeadlineReview|{stayChangeUntil:string}>;
 };
 export type RegistrationWindowPreview = components['schemas']['RegistrationWindowPreview'];
 export type RegistrationStayChoice = 'office' | 'family' | 'friends';
@@ -175,6 +183,11 @@ export function registrationWindows(
       },
       async deadline(body:DeadlineCommand,signal?:AbortSignal):Promise<{supplementUntil:string}> {
         return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as {supplementUntil:string};
+      },
+      async lateRegistration(body:LateRegistrationCommand,signal?:AbortSignal):Promise<LateResult> {
+        const result = await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body}));
+        if (!result || !('lateRows' in result) || !Array.isArray(result.lateRows)) throw new Error('Invalid late registration response');
+        return result;
       },
       async searchAgents(body:SearchAgents,signal?:AbortSignal):Promise<AgentList> {
         return await unwrap(extended.POST('/api/admin/operations/registrations/windows/agent',{...options,signal,body})) as AgentList;
