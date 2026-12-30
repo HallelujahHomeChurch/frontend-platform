@@ -3630,6 +3630,7 @@ components:
         trialVersion: { type: string, format: uuid, description: Opaque version for reset only. Requery the desk before resetting. }
         trialCount: { type: integer, minimum: 0 }
         officeTables: { type: boolean, description: Admin-only availability hint for annual office views }
+        canViewOverseas: { type: boolean, description: Staff visibility of overseas group registrations independent of flight choice. }
         boundAnnualOffice: { type: boolean, enum: [true] }
         emergencyDetailEnabled: { type: boolean, enum: [true] }
         workingRosterEnabled: { type: boolean, enum: [true], description: Admin-only permission and availability hint for the simplified all-participant workbook. }

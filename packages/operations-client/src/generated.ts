@@ -3299,6 +3299,8 @@ export interface components {
             trialCount: number;
             /** @description Admin-only availability hint for annual office views */
             officeTables?: boolean;
+            /** @description Staff visibility of overseas group registrations independent of flight choice. */
+            canViewOverseas?: boolean;
             /** @enum {boolean} */
             boundAnnualOffice?: true;
             /** @enum {boolean} */
