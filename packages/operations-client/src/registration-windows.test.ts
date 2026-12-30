@@ -331,3 +331,10 @@ it('keeps existing ticket commands assignable alongside deferred roster reads', 
     itinerary:{action:'draft' as const,operationId:eventVersion}};
   await admin.officeView(request);
 });
+
+it('keeps overseas roster visibility specific to each event, including older responses', async () => {
+  const rows = [{canViewOverseas: true}, {canViewOverseas: false}, {}];
+  const {admin} = createRegistrationWindowsClient({...options, fetcher: async () => Response.json({rows})});
+  const result = await admin.query({});
+  expect(result.rows.map(row => row.canViewOverseas)).toEqual([true, false, undefined]);
+});
