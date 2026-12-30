@@ -3613,11 +3613,23 @@ components:
         testerIds: { type: array, items: { type: string, format: uuid } }
         managerIds: { type: array, items: { type: string, format: uuid } }
         draft: { $ref: '#/components/schemas/RegistrationProgramDraft' }
+    AnnualLateRegistration:
+      type: object
+      required: [accountId, state, name]
+      properties:
+        accountId: {type: string, format: uuid}
+        name: {type: string}
+        revision: {type: string, format: uuid}
+        until: {type: string, format: date-time}
+        state: {type: string, enum: [eligible, registered, active, expired, revoked, used]}
+        entryId: {type: string, format: uuid}
+        registrationState: {type: string}
     RegistrationWindowSummary:
       type: object
       additionalProperties: false
       required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, paused, phase, trialCount, liveCount]
       properties:
+        canManageLateRegistration: {type: boolean}
         eventId: { type: string, format: uuid }
         eventVersion: { type: string, format: uuid }
         title: { type: string }
@@ -3844,6 +3856,13 @@ components:
       additionalProperties: false
       required: [eventId, eventVersion, title, opensAt, closesAt, endsAt, phase, mode, programRevision, surfaceRevision, layout]
       properties:
+        lateRegistration:
+          type: object
+          additionalProperties: false
+          required: [until, revision]
+          properties:
+            until: {type: string, format: date-time}
+            revision: {type: string, format: uuid}
         studioEnabled: { type: boolean }
         guestPolicy: {$ref: '#/components/schemas/WindowGuestPolicy'}
         eventId: { type: string, format: uuid }

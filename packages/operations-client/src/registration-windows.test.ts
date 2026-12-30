@@ -338,3 +338,14 @@ it('keeps overseas roster visibility specific to each event, including older res
   const result = await admin.query({});
   expect(result.rows.map(row => row.canViewOverseas)).toEqual([true, false, undefined]);
 });
+
+it('sends only scoped late registration commands on the existing staff endpoint', async () => {
+  const body = {eventId,eventVersion,authorityId:eventId,assignmentId:eventVersion,action:'lateSearch' as const,email:'sample@example.test'};
+  const {admin} = createRegistrationWindowsClient({...options,fetcher:async input=>{
+    const request=input as Request;
+    expect(request.url).toMatch(/windows\/agent$/);
+    expect(await request.json()).toEqual(body);
+    return Response.json({lateRows:[]});
+  }});
+  expect(await admin.lateRegistration(body)).toEqual({lateRows:[]});
+});

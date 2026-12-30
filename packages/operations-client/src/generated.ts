@@ -3274,7 +3274,22 @@ export interface components {
             managerIds: string[];
             draft: components["schemas"]["RegistrationProgramDraft"];
         };
+        AnnualLateRegistration: {
+            /** Format: uuid */
+            accountId: string;
+            name: string;
+            /** Format: uuid */
+            revision?: string;
+            /** Format: date-time */
+            until?: string;
+            /** @enum {string} */
+            state: "eligible" | "registered" | "active" | "expired" | "revoked" | "used";
+            /** Format: uuid */
+            entryId?: string;
+            registrationState?: string;
+        };
         RegistrationWindowSummary: {
+            canManageLateRegistration?: boolean;
             /** Format: uuid */
             eventId: string;
             /** Format: uuid */
@@ -3519,6 +3534,12 @@ export interface components {
             Text: string;
         };
         RegistrationWindowMember: {
+            lateRegistration?: {
+                /** Format: date-time */
+                until: string;
+                /** Format: uuid */
+                revision: string;
+            };
             studioEnabled?: boolean;
             guestPolicy?: components["schemas"]["WindowGuestPolicy"];
             /** Format: uuid */
