@@ -338,3 +338,25 @@ it('keeps overseas roster visibility specific to each event, including older res
   const result = await admin.query({});
   expect(result.rows.map(row => row.canViewOverseas)).toEqual([true, false, undefined]);
 });
+
+it('reads flight settings with a scoped tickets proof and no passenger selection',async()=>{
+  const binding={eventId,eventVersion,authorityId:eventId,proofId:eventVersion}
+  const settings={kind:'flightSettings',eventId,eventVersion,until:'2027-04-01T10:00:00Z',flightChangesEnabled:true,flightGroups:[],flightSegments:[{id:eventId,default:true,direction:'back',airline:'Test',flight:'AA2',route:'KUL-TPE',date:'2027-04-08',time:'14:00',zone:'Asia/Kuala_Lumpur'}]}
+  const {admin,me}=createRegistrationWindowsClient({...options,fetcher:async input=>{
+    const req=input as Request
+    expect(req.url).toMatch(/\/windows\/office-view$/)
+    expect(req.cache).toBe('no-store')
+    expect(await req.json()).toEqual({...binding,view:'tickets',ticketDesk:{action:'flightSettings',flightAware:true}})
+    return Response.json(settings)
+  }})
+  expect(me).not.toHaveProperty('flightSettings')
+  expect(await admin.flightSettings(binding)).toEqual(settings)
+})
+
+it('preserves the office Retry-After deadline for the single read scheduler',async()=>{
+  const fetcher=vi.fn(async()=>Response.json({error:'limited'},{status:429,headers:{'Retry-After':'41'}}))
+  const {admin}=createRegistrationWindowsClient({...options,fetcher})
+  await expect(admin.flightSettings({eventId,eventVersion,authorityId:eventId,proofId:eventVersion}))
+    .rejects.toMatchObject({status:429,retryAfter:'41'})
+  expect(fetcher).toHaveBeenCalledOnce()
+})

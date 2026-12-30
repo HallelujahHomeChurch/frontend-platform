@@ -52,6 +52,20 @@ type EmergencyRequest = WindowScope & {proofId:string; view:'roster'; emergency:
 export type EmergencyDetail = Pick<WindowScope,'eventId'|'eventVersion'> & EmergencyTarget & {
   until:string; contact:{name:string; phone:string}|null;
 };
+// A separate read on the existing route, like emergencyDetail. It provides no
+// passenger rows or authority to submit a change.
+export type FlightSettingsView = {
+  kind:'flightSettings'; eventId:string; eventVersion:string; until:string; flightChangesEnabled:boolean;
+  flightSegments:Array<{id:string;default:boolean;direction:'out'|'back';airline:string;flight:string;route:string;date:string;time:string;zone:string}>;
+  flightGroups:Array<{
+    id:string; version:string; name:string; default:boolean;
+    flight:{outDate:string;outTime:string;outRoute:string;outFlight:string;outZone?:string;
+      backDate:string;backTime:string;backRoute:string;backFlight:string;backZone?:string};
+  }>;
+};
+type FlightSettingsRequest = WindowScope & {authorityId:string;proofId:string};
+type FlightSettingsEndpoint = {'/api/admin/operations/registrations/windows/office-view':
+  Endpoint<FlightSettingsRequest & {view:'tickets';ticketDesk:{action:'flightSettings';flightAware:true}},FlightSettingsView>};
 type EmergencyEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<EmergencyRequest,EmergencyDetail>};
 type PreviewEndpoint = {'/api/admin/operations/registrations/windows/office-view': Endpoint<WindowScope & {proofId:string;view:'alignment'},AnnualAlignmentPreview>};
 type SearchAgents = WindowScope & {action:'search';keyword:string};
@@ -181,6 +195,10 @@ export function registrationWindows(
       alignmentPreview(body:WindowScope & {proofId:string}, signal?:AbortSignal):Promise<AnnualAlignmentPreview> {
         return unwrap((raw as unknown as Client<PreviewEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
           {...options, signal, body: {...body,view:'alignment'}}));
+      },
+      flightSettings({eventId,eventVersion,authorityId,assignmentId,proofId}:FlightSettingsRequest,signal?:AbortSignal):Promise<FlightSettingsView> {
+        return unwrap((raw as unknown as Client<FlightSettingsEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
+          {...options,signal,body:{eventId,eventVersion,authorityId,assignmentId,proofId,view:'tickets',ticketDesk:{action:'flightSettings',flightAware:true}}}));
       },
       emergencyDetail(body:EmergencyRequest, signal?:AbortSignal):Promise<EmergencyDetail> {
         return unwrap((raw as unknown as Client<EmergencyEndpoint>).POST('/api/admin/operations/registrations/windows/office-view',
